@@ -120,6 +120,50 @@ function seat(cv, x, y, s, col) {
     }, col);
 }
 
+
+function plug(cv, x, y, s, col) {
+    twoPass((c, g) => {
+        cv.line(x + 0.36 * s, y + 0.06 * s, x + 0.36 * s, y + 0.3 * s, 0.09 * s + g, c);
+        cv.line(x + 0.64 * s, y + 0.06 * s, x + 0.64 * s, y + 0.3 * s, 0.09 * s + g, c);
+        cv.roundRect(x + 0.2 * s - g / 2, y + 0.28 * s - g / 2, 0.6 * s + g, 0.32 * s + g, 0.1 * s, c);
+        cv.line(x + 0.5 * s, y + 0.6 * s, x + 0.5 * s, y + 0.78 * s, 0.1 * s + g, c);
+        cv.arc(x + 0.68 * s, y + 0.78 * s, 0.13 * s - g / 2, 0.23 * s + g / 2, 180, 270, c);
+    }, col);
+}
+
+function fuelPump(cv, x, y, s, col) {
+    twoPass((c, g) => {
+        cv.roundRect(x + 0.12 * s - g / 2, y + 0.1 * s - g / 2, 0.46 * s + g, 0.8 * s + g, 0.06 * s, c);
+        cv.line(x + 0.58 * s, y + 0.3 * s, x + 0.8 * s, y + 0.42 * s, 0.07 * s + g, c);
+        cv.line(x + 0.8 * s, y + 0.42 * s, x + 0.8 * s, y + 0.78 * s, 0.07 * s + g, c);
+        cv.line(x + 0.8 * s, y + 0.78 * s, x + 0.66 * s, y + 0.78 * s, 0.07 * s + g, c);
+    }, col);
+    // window on the pump
+    cv.fillRect(x + 0.2 * s, y + 0.2 * s, 0.3 * s, 0.2 * s, OUTLINE);
+}
+
+function engine(cv, x, y, s, col) {
+    twoPass((c, g) => {
+        cv.fillRect(x + 0.2 * s - g / 2, y + 0.36 * s - g / 2, 0.58 * s + g, 0.42 * s + g, c);
+        cv.fillRect(x + 0.32 * s - g / 2, y + 0.22 * s - g / 2, 0.3 * s + g, 0.14 * s + g, c);
+        cv.line(x + 0.4 * s, y + 0.16 * s, x + 0.54 * s, y + 0.16 * s, 0.08 * s + g, c);
+        cv.line(x + 0.06 * s, y + 0.46 * s, x + 0.06 * s, y + 0.7 * s, 0.08 * s + g, c);
+        cv.line(x + 0.06 * s, y + 0.58 * s, x + 0.2 * s, y + 0.58 * s, 0.08 * s + g, c);
+        cv.line(x + 0.78 * s, y + 0.5 * s, x + 0.94 * s, y + 0.42 * s, 0.08 * s + g, c);
+        cv.line(x + 0.94 * s, y + 0.42 * s, x + 0.94 * s, y + 0.74 * s, 0.08 * s + g, c);
+    }, col);
+}
+
+function bolt(cv, x, y, s, col) {
+    const pts = [[0.58, 0.04], [0.18, 0.56], [0.46, 0.56], [0.38, 0.96], [0.82, 0.4], [0.54, 0.4]].map((p) => [x + p[0] * s, y + p[1] * s]);
+    // two convex halves, outline first
+    const a = [pts[0], pts[1], pts[2], pts[5]];
+    const b = [pts[2], pts[3], pts[4], pts[5]];
+    cv.stroke(pts.concat([pts[0]]), 0.14 * s, OUTLINE);
+    cv.convex(a, col);
+    cv.convex(b, col);
+}
+
 /** Icon for a bottom-right metric mode ('soc12', 'soc', 'batt', 'gbx', 'v12', 'iat'). */
 function cornerRightIcon(cv, mode, x, y, s, col, t) {
     if (mode === 'soc') {
@@ -132,4 +176,4 @@ function cornerRightIcon(cv, mode, x, y, s, col, t) {
     return intakeAir(cv, x, y, s, col);
 }
 
-module.exports = { oilCan, coolant, gearbox, brakeDisc, battery, intakeAir, seat, cornerRightIcon };
+module.exports = { oilCan, coolant, gearbox, brakeDisc, battery, intakeAir, seat, plug, fuelPump, engine, bolt, cornerRightIcon };

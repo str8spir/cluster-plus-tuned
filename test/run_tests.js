@@ -729,7 +729,7 @@ function inBox(x, y, box) {
         modelA.telemetry.coolantTempC = 86;
         modelA.telemetry.stage = 'P';
         modelA.telemetry.gear = null;
-        rDefault.render(modelA, { enabled: true, clusterSlotMode: 'map_only', gearDisplay: 'next_to_d' }, 6100);
+        rDefault.render(modelA, { enabled: true, clusterSlotMode: 'map_only', mapLayout: 'classic', gearDisplay: 'next_to_d' }, 6100);
         await wait(40);
         assert.strictEqual(rDefault.lastSummary.panelAllowed, false, 'map_only must unmap 0x203');
         assert.strictEqual(rDefault.lastSummary.showMapOverlay, true, 'map_only must activate map_speed + map_left + map_right on 0x100');
@@ -760,52 +760,41 @@ function inBox(x, y, box) {
 
         modelA.telemetry.stage = 'D';
         modelA.telemetry.gear = 5;
-        rDefault.render(modelA, { enabled: true, clusterSlotMode: 'map_only', gearDisplay: 'next_to_d' }, 6200);
+        rDefault.render(modelA, { enabled: true, clusterSlotMode: 'map_only', mapLayout: 'classic', gearDisplay: 'next_to_d' }, 6200);
         await wait(30);
         assert.strictEqual(Buffer.compare(parkedLeftBuf, Buffer.from(rDefault.layers.map_left.cv.d)), 0,
             'map_left OIL/CL must NOT shift by a single pixel between Park and D5');
         assert.strictEqual(Buffer.compare(parkedSocRegion, extractSocRegion(rDefault.layers.map_right.cv.d)), 0,
             'map_right SOC % must NOT shift by a single pixel when D5 and brake segments appear');
 
-        // cluster-plus-tuned: per-block X/Y and size in map_only mode, clamped to the 1088x480 map slot
+        // cluster-plus-tuned: separate map widgets (default map layout), each with show / X / Y / size
         const tunedBase = { enabled: true, clusterSlotMode: 'map_only', gearDisplay: 'next_to_d' };
-        const spd0 = Object.assign({}, rDefault.layers.map_speed.rect);
-        const left0 = Object.assign({}, rDefault.layers.map_left.rect);
-        rDefault.render(modelA, Object.assign({}, tunedBase, { mapSpeedY: -200, mapSpeedX: 96, mapLeftScale: 150 }), 6250);
+        rDefault.render(modelA, Object.assign({}, tunedBase), 6250);
         await wait(30);
-        assert.strictEqual(rDefault.layers.map_speed.rect.y, spd0.y - 200, 'mapSpeedY must move the under-speed block up past the old +-12 px limit');
-        assert.strictEqual(rDefault.layers.map_speed.rect.x, spd0.x + 96);
-        assert.strictEqual(rDefault.layers.map_left.rect.w, Math.round(left0.w * 1.5), 'mapLeftScale 150 must enlarge the displayed block');
-        assert.strictEqual(rDefault.layers.map_left.cv.w, left0.w, 'scaled block must still be painted at its native image size');
-        assert(rDefault.layers.map_left.rect.y + rDefault.layers.map_left.rect.h <= 480, 'scaled block must stay inside the map slot');
-        rDefault.render(modelA, Object.assign({}, tunedBase, { mapRightX: 896, mapRightY: 400 }), 6260);
+        assert.strictEqual(rDefault.layers.map_left.visible, false, 'widgets layout must hide the classic blocks');
+        assert.strictEqual(rDefault.layers.mw_oil.visible, true, 'oil widget is on by default');
+        assert.strictEqual(rDefault.layers.mw_oil.target, 'map');
+        assert(!rDefault.layers.mw_hvkw || rDefault.layers.mw_hvkw.visible === false, 'PHEV widgets are off by default');
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mw_oil_x: 400, mw_oil_y: 120, mw_oil_size: 150, mw_hvkw_show: true, mw_soc_show: true }), 6260);
         await wait(30);
-        assert.strictEqual(rDefault.layers.map_right.rect.x, 1088 - rDefault.layers.map_right.rect.w, 'X must clamp to the map edge');
-        assert.strictEqual(rDefault.layers.map_right.rect.y, 480 - rDefault.layers.map_right.rect.h, 'Y must clamp to the map edge');
-        assert(!rDefault.layers.map_cabin || rDefault.layers.map_cabin.visible === false, 'map cabin block is off by default');
-        modelA.telemetry.cabinTempC = 21.5;
-        rDefault.render(modelA, Object.assign({}, tunedBase, { mapCabinShow: true, mapCabinX: 32, mapCabinY: 16 }), 6270);
+        assert.strictEqual(rDefault.layers.mw_oil.rect.x, 400);
+        assert.strictEqual(rDefault.layers.mw_oil.rect.y, 120);
+        assert.strictEqual(rDefault.layers.mw_oil.rect.w, 225, 'size 150% must scale the displayed widget');
+        assert.strictEqual(rDefault.layers.mw_oil.cv.w, 150, 'widget is painted at its base size');
+        assert.strictEqual(rDefault.layers.mw_hvkw.visible, true);
+        assert.strictEqual(rDefault.layers.mw_soc.visible, true);
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mw_oil_x: 1088, mw_oil_y: 480 }), 6270);
         await wait(30);
-        assert.strictEqual(rDefault.layers.map_cabin.visible, true, 'mapCabinShow must draw the cabin block on the map');
-        assert.strictEqual(rDefault.layers.map_cabin.target, 'map');
-        assert.strictEqual(rDefault.layers.map_cabin.rect.x, 40 + 32);
-        rDefault.render(modelA, Object.assign({}, tunedBase), 6280);
+        assert.strictEqual(rDefault.layers.mw_oil.rect.x, 1088 - 150, 'X must clamp to the map edge');
+        assert.strictEqual(rDefault.layers.mw_oil.rect.y, 480 - 36, 'Y must clamp to the map edge');
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mw_oil_show: false, mapIconStyle: 'text' }), 6280);
         await wait(30);
-        assert.strictEqual(rDefault.layers.map_cabin.visible, false, 'turning mapCabinShow off must hide it');
-        assert.strictEqual(rDefault.layers.map_speed.rect.y, spd0.y, 'offsets back at 0 must restore the upstream position');
-        assert.strictEqual(rDefault.layers.map_left.rect.w, left0.w);
-        assert.strictEqual(rDefault.lastSummary.panelAllowed, false, 'tuned map blocks must never take the 0x203 panel');
-        // cluster-plus-tuned 0.9.22: icons vs original text labels on the map blocks
-        rDefault.render(modelA, Object.assign({}, tunedBase, { mapIconStyle: 'text' }), 6290);
-        await wait(20);
-        const leftText = Buffer.from(rDefault.layers.map_left.cv.d);
-        rDefault.render(modelA, Object.assign({}, tunedBase, { mapIconStyle: 'icons', mapIconColor: 'white' }), 6300);
-        await wait(20);
-        const leftIcons = Buffer.from(rDefault.layers.map_left.cv.d);
-        assert.notStrictEqual(Buffer.compare(leftText, leftIcons), 0, 'icons mode must draw icons in place of OIL / CL');
-        const mrW2 = rDefault.layers.map_left.cv.w;
-        const valueCol = (buf) => { let n = 0; for (let py = 0; py < 30; py++) for (let px = 50; px < mrW2; px++) n += buf[(py * mrW2 + px) * 4 + 3] > 0 ? 1 : 0; return n; };
-        assert.strictEqual(valueCol(leftText), valueCol(leftIcons), 'icons must not move or change the values');
+        assert.strictEqual(rDefault.layers.mw_oil.visible, false, 'Show off must hide the widget');
+        assert.strictEqual(rDefault.lastSummary.panelAllowed, false, 'map widgets must never take the 0x203 panel');
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mapLayout: 'classic' }), 6290);
+        await wait(30);
+        assert.strictEqual(rDefault.layers.mw_cool.visible, false, 'classic layout must hide the widgets');
+        assert.strictEqual(rDefault.layers.map_left.visible, true);
 
         // Phase A3: HUD navigation auto-yield -> active route unmaps hud_main (0x323) so KOMBI4 restores BMW HUD directions (0x300)
         modelA.telemetry.navRouteActive = true;
@@ -3275,9 +3264,9 @@ function inBox(x, y, box) {
         const tmpWaze = path.join(os.tmpdir(), 'cm-waze-test27-' + process.pid + '.json');
         fs.writeFileSync(tmpWaze, JSON.stringify({ state: 'showing', target: 'map' }));
         const rMap = new OverlayRenderer({ allowPanel: true, wazeStatusPath: tmpWaze });
-        rMap.render(m, { enabled: true, clusterSlotMode: 'map_only', belowSpeedLine1: 'efficiency', belowSpeedLine2: 'power', gearDisplay: 'next_to_d' }, 5300);
+        rMap.render(m, { enabled: true, clusterSlotMode: 'map_only', mapLayout: 'classic', belowSpeedLine1: 'efficiency', belowSpeedLine2: 'power', gearDisplay: 'next_to_d' }, 5300);
         assert.strictEqual(rMap.layers.map_speed.visible, true);
-        rMap.render(m, { enabled: true, clusterSlotMode: 'map_only', belowSpeedLine1: 'off', belowSpeedLine2: 'off', gearDisplay: 'next_to_d' }, 5350);
+        rMap.render(m, { enabled: true, clusterSlotMode: 'map_only', mapLayout: 'classic', belowSpeedLine1: 'off', belowSpeedLine2: 'off', gearDisplay: 'next_to_d' }, 5350);
         assert.strictEqual(rMap.layers.map_speed.visible, false, 'both lines OFF must also hide map_speed in map_only mode');
         fs.unlinkSync(tmpWaze);
     });
@@ -6176,7 +6165,7 @@ function inBox(x, y, box) {
             }, {
                 enabled: true,
                 displayTarget: 'cluster',
-                clusterSlotMode: 'map_only',
+                clusterSlotMode: 'map_only', mapLayout: 'classic',
                 belowSpeedLine1: 'efficiency',
                 belowSpeedLine2: 'power',
                 cornerLeft: 'oil_coolant',
@@ -6536,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 23, 'Expected all 23 numeric settings (8 upstream + 15 cluster-plus-tuned map-layout) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 56, 'Expected 56 numeric settings (8 upstream + 16 map widgets x X/Y/Size) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -6551,21 +6540,9 @@ function inBox(x, y, box) {
             ['SET_HUDNUDGEY', 8, true],
             ['SET_CLUSTERNUDGEX', 6, true],
             ['SET_CLUSTERNUDGEY', 6, true],
-            ['SET_MAPSPEEDX', 112, true],
-            ['SET_MAPSPEEDY', 100, true],
-            ['SET_MAPSPEEDSCALE', 15, false],
-            ['SET_MAPLEFTX', 112, true],
-            ['SET_MAPLEFTY', 100, true],
-            ['SET_MAPLEFTSCALE', 15, false],
-            ['SET_MAPRIGHTX', 112, true],
-            ['SET_MAPRIGHTY', 100, true],
-            ['SET_MAPRIGHTSCALE', 15, false],
-            ['SET_MAPCABINX', 112, true],
-            ['SET_MAPCABINY', 100, true],
-            ['SET_MAPCABINSCALE', 15, false],
-            ['SET_MAPSOCX', 112, true],
-            ['SET_MAPSOCY', 100, true],
-            ['SET_MAPSOCSCALE', 15, false],
+            ['SET_MW_OIL_X', 136, false],
+            ['SET_MW_OIL_Y', 120, false],
+            ['SET_MW_OIL_SIZE', 15, false],
         ].forEach((row) => {
             const c = byName[row[0]];
             assert(c && c.type === 'slider', row[0] + ' must be native slider in uiDescription.json');

@@ -45,6 +45,7 @@ const {
 } = require('./image_decode');
 const { getCarTopSchematic } = require('./car_schematic');
 const mapIcons = require('./map_icons');
+const mapWidgets = require('./map_widgets');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
 const { computeIceBatteryCharge } = require('./signals');
 const { resolveTempThresholds } = require('./vehicle_profile');
@@ -169,7 +170,8 @@ const MAP_CABIN_RECT = { x: 40, y: 24, w: 51, h: 50 };
 const MAP_SOC_RECT = { x: 956, y: 20, w: 92, h: 56 };
 const MAP_W = 1088;
 const MAP_H = 480;
-const MAP_LAYER_NAMES = ['map_speed', 'map_left', 'map_right', 'map_cabin', 'map_soc'];
+const MAP_LAYER_NAMES = ['map_speed', 'map_left', 'map_right'];
+const MAP_WIDGET_LAYER_NAMES = mapWidgets.WIDGETS.map((w) => 'mw_' + w.id);
 
 /**
  * cluster-plus-tuned: place one map-mode block. Its own X/Y offset (setting `<prefix>X`/`<prefix>Y`) and size
@@ -2002,7 +2004,48 @@ class OverlayRenderer {
         }
 
         // 3. MAP SLOT SIDE-BOTTOM OVERLAYS (0x100, contend: false — optional Map-Slot-Only mode)
-        if (showMapOverlay) {
+        // cluster-plus-tuned: 'widgets' (default) draws every reading as its own movable, resizable widget;
+        // 'classic' keeps upstream's three fixed blocks.
+        const mapWidgetMode = s.mapLayout !== 'classic';
+        if (showMapOverlay && mapWidgetMode) {
+            MAP_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
+            const io = mapIconOpts(s);
+            const gearText = dGearText || (t.stage && t.stage !== 'D' ? String(t.stage)
+                : (t.stage === 'D' && (t.program === 'S' || t.program === 'M') && typeof t.gear === 'number' && t.gear >= 1
+                    ? (t.program + Math.round(t.gear)) : ''));
+            const wctx = {
+                t, units, lang, thresh: tempThresh, icons: io, profile, eff,
+                gearText,
+                status: formatEfficiencyStatus(t, eff, profile, units, lang),
+                iceChargeKw,
+                brake: { fg, litCount: brakeLit, absActive: Boolean(t.absActive), showNum: brakeMode === 'bar_num' && (brakeLit === 0 || !brakeHold) },
+                paintSpeed: (cv) => this._paintBelowSpeed(cv, hero, heroCol, heroUnitCol, subText, subCol, subBolt, bsGearStr,
+                    gearDisplay === 'below_speed', 84, showBsLine1, showBsLine2),
+            };
+            const helpers = { COL, drawTextOutline, fitTextLine, formatTemp, cabinHvacPalette, tr };
+            mapWidgets.WIDGETS.forEach((spec) => {
+                const name = 'mw_' + spec.id;
+                let want = mapWidgets.isShown(spec, s);
+                if (spec.id === 'speed' && !showBelowSpeed) want = false;
+                if (spec.id === 'brake' && !showBrakeRail) want = false;
+                if (spec.id === 'gear' && !gearText) want = false;
+                if (!want) {
+                    this._setVisible(name, false);
+                    return;
+                }
+                const rect = mapWidgets.widgetRect(spec, s);
+                const layer = this._ensureOrLocal(name, Object.assign({
+                    target: 'map', klass: 'overlay', contend: false, visible: true, z: 20,
+                }, rect));
+                if (!layer) return;
+                mapWidgets.paintWidget(spec.id, layer.cv, wctx, helpers);
+                this._setVisible(name, true);
+                this._upload(name);
+            });
+        } else {
+            MAP_WIDGET_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
+        }
+        if (showMapOverlay && !mapWidgetMode) {
             if (showBelowSpeed) {
                 const msRect = mapBlockRect(MAP_SPEED_RECT, s, 'mapSpeed', cx, cy);
                 const lMapSpd = this._ensureOrLocal('map_speed', Object.assign({
@@ -2047,41 +2090,6 @@ class OverlayRenderer {
                 this._upload('map_right');
             } else {
                 this._setVisible('map_right', false);
-            }
-
-            // cluster-plus-tuned: optional cabin temperature block in map mode
-            const showMapCabin = Boolean(
-                s.mapCabinShow === true &&
-                typeof t.cabinTempC === 'number' && isFinite(t.cabinTempC)
-            );
-            if (showMapCabin) {
-                const mcRect = mapBlockRect(MAP_CABIN_RECT, s, 'mapCabin', cx, cy);
-                const lMapCabin = this._ensureOrLocal('map_cabin', Object.assign({
-                    target: 'map', klass: 'overlay', contend: false, visible: true, z: 20,
-                }, mcRect));
-                this._paintCabinTemp(lMapCabin.cv, t.cabinTempC, units, t.cabinHvacMode, lang, mapIconOpts(s));
-                this._setVisible('map_cabin', true);
-                this._upload('map_cabin');
-            } else {
-                this._setVisible('map_cabin', false);
-            }
-
-            // cluster-plus-tuned: optional HV battery SoC % block in map mode (PHEV)
-            const showMapSoc = Boolean(
-                s.mapSocShow === true &&
-                profile && profile.vehicleType === 'phev' &&
-                typeof t.soc === 'number' && isFinite(t.soc)
-            );
-            if (showMapSoc) {
-                const mxRect = mapBlockRect(MAP_SOC_RECT, s, 'mapSoc', cx, cy);
-                const lMapSoc = this._ensureOrLocal('map_soc', Object.assign({
-                    target: 'map', klass: 'overlay', contend: false, visible: true, z: 20,
-                }, mxRect));
-                this._paintHvSocGauge(lMapSoc.cv, t.soc, lang, mapIconOpts(s));
-                this._setVisible('map_soc', true);
-                this._upload('map_soc');
-            } else {
-                this._setVisible('map_soc', false);
             }
         } else {
             MAP_LAYER_NAMES.forEach((n) => this._setVisible(n, false));

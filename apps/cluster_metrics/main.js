@@ -1356,8 +1356,26 @@ mgu.run({
             });
         }
 
+        // cluster-plus-tuned: one sub-menu per map widget (Show, Position X/Y, Size)
+        const mapWidgetsMod = require('./map_widgets');
+        const syncMapWidgetButtons = () => {
+            const lang = activeLang();
+            mapWidgetsMod.WIDGETS.forEach((w) => {
+                const on = mapWidgetsMod.isShown(w, settings.values);
+                const r = mapWidgetsMod.widgetRect(w, settings.values);
+                const size = Number(settings.get(mapWidgetsMod.settingKey(w.id, 'size'))) || 100;
+                setTwoRow('BTN_MW_' + w.id.toUpperCase(), trRhmi(lang, w.title),
+                    on ? ('On  ' + r.x + ', ' + r.y + '  ' + size + '%') : 'Off');
+            });
+        };
         ui.onClick('BTN_MAP_LAYOUT', () => {
+            syncMapWidgetButtons();
             ui.open('MAP_LAYOUT');
+        });
+        mapWidgetsMod.WIDGETS.forEach((w) => {
+            ui.onClick('BTN_MW_' + w.id.toUpperCase(), () => {
+                ui.open('MW_' + w.id.toUpperCase());
+            });
         });
 
         ui.onClick('TAB_HUD', () => {
@@ -1435,8 +1453,9 @@ mgu.run({
                     applyRhmiLanguage(activeLang(), true);
                     syncAlertPreviewStatus(computeModel(Date.now()));
                 }
-            } else if (name === 'HUD' || name === 'MAP_LAYOUT') {
+            } else if (name === 'HUD' || name === 'MAP_LAYOUT' || String(name).indexOf('MW_') === 0) {
                 if (shown) applyRhmiLanguage(activeLang(), true);
+                if (shown && name === 'MAP_LAYOUT') syncMapWidgetButtons();
             } else if (name === 'DIAG') {
                 diagVisible = shown;
                 runtime.diagVisible = shown;
