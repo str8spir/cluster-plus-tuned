@@ -357,6 +357,7 @@ function createBackgroundRuntime(bg) {
             const now = typeof nowMs === 'number' ? nowMs : Date.now();
             const model = state.computeModel(now);
             renderer.render(model, settings.values, now);
+            syncRampTimer();
             const animating = Boolean(
                 (model.telemetry && model.telemetry.hudNav && model.telemetry.hudNav.laneAnimating) ||
                 (typeof renderer.isPageDotsFading === 'function' && renderer.isPageDotsFading(now))
@@ -371,10 +372,31 @@ function createBackgroundRuntime(bg) {
             clearInterval(timer);
             clearTimeout(cjkWarmupTimer);
             syncLaneAnimTimer(false);
+            if (rampTimer) { clearInterval(rampTimer); rampTimer = null; rampFpsNow = 0; }
             hub.stop();
             renderer.close();
         },
     };
+
+    // cluster-plus-tuned: the HUD ramp gauge's own frames (10-20 fps, setting rampFps) between the full 4 Hz renders;
+    // runs only while the ramp shows (renderer.rampFps() is 0 otherwise)
+    let rampTimer = null;
+    let rampFpsNow = 0;
+    function syncRampTimer() {
+        const fps = typeof renderer.rampFps === 'function' ? renderer.rampFps() : 0;
+        if (fps === rampFpsNow) return;
+        if (rampTimer) { clearInterval(rampTimer); rampTimer = null; }
+        rampFpsNow = fps;
+        if (fps > 0) {
+            rampTimer = setInterval(() => {
+                try {
+                    const now = Date.now();
+                    renderer.renderRamp(hub.rampSnapshot(now), now);
+                } catch (e) { log.warn('ramp tick: ' + (e.message || e)); }
+            }, Math.round(1000 / fps));
+            if (rampTimer && typeof rampTimer.unref === 'function') rampTimer.unref();
+        }
+    }
 
     let laneAnimTimer = null;
     function syncLaneAnimTimer(active) {
@@ -1379,7 +1401,18 @@ mgu.run({
         });
 
         ui.onClick('TAB_HUD', () => {
+            syncRampButton();
             ui.open('HUD');
+        });
+        // cluster-plus-tuned: the HUD ramp gauge's own menu
+        const syncRampButton = () => {
+            const v = settings.get('hudRamp') || 'off';
+            const shows = { power: 'Power', rpm: 'RPM', auto: 'Auto' }[settings.get('rampShows') || 'power'] || 'Power';
+            setTwoRow('BTN_HUD_RAMP', trRhmi(activeLang(), 'Ramp gauge (hybrid)'),
+                v === 'off' ? 'Off' : (shows + '  ' + (Number(settings.get('rampSize')) || 100) + '%' + (settings.get('rampTest') ? '  test sweep' : '')));
+        };
+        ui.onClick('BTN_HUD_RAMP', () => {
+            ui.open('HUD_RAMP');
         });
 
         ui.onClick('WIDGET_CHARGING', () => {
@@ -1453,8 +1486,9 @@ mgu.run({
                     applyRhmiLanguage(activeLang(), true);
                     syncAlertPreviewStatus(computeModel(Date.now()));
                 }
-            } else if (name === 'HUD' || name === 'MAP_LAYOUT' || String(name).indexOf('MW_') === 0) {
+            } else if (name === 'HUD' || name === 'HUD_RAMP' || name === 'MAP_LAYOUT' || String(name).indexOf('MW_') === 0) {
                 if (shown) applyRhmiLanguage(activeLang(), true);
+                if (shown && name === 'HUD') syncRampButton();
                 if (shown && name === 'MAP_LAYOUT') syncMapWidgetButtons();
             } else if (name === 'DIAG') {
                 diagVisible = shown;

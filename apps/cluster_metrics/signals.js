@@ -4082,6 +4082,40 @@ class SignalHub {
         }
     }
 
+    /**
+     * cluster-plus-tuned: only what the HUD ramp gauge needs (hud_ramp.js), cheap enough to call at 10-20 fps
+     * between the full snapshots. Same sources and the same choices as snapshot() for each value.
+     */
+    rampSnapshot(nowMs) {
+        const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
+        if (this.isDemoActive()) return this.snapshot(now);
+        const l = this.live;
+        const ipcFresh = this.ipc.active;
+        const speedKmh = l.speedKmh !== undefined ? l.speedKmh : null;
+        const isMovingForFastKw = l.stage !== 'P' && speedKmh !== null && speedKmh >= 1.5 && (l.rpm || 0) < 350;
+        const fastKwVal = isMovingForFastKw ? this.fastKw.now(now) : null;
+        const hvKw = (ipcFresh && typeof this.ipc.kw === 'number') ? this.ipc.kw
+            : (fastKwVal !== null ? fastKwVal
+                : (l.udsKw !== undefined && now - (l.udsKwT || 0) < UDS_KW_KEEP_MS ? l.udsKw : null));
+        const soc = (ipcFresh && typeof this.ipc.soc === 'number') ? this.ipc.soc
+            : (l.udsSoc !== undefined ? l.udsSoc
+                : (l.someipSocPct !== undefined ? l.someipSocPct : null));
+        const needleFresh = now - (l.needleT || 0) < 2500;
+        return {
+            speedKmh,
+            rpm: l.rpm !== undefined ? l.rpm : 0,
+            torqueNm: l.torqueNm !== undefined ? l.torqueNm : null,
+            gear: l.gear !== undefined ? l.gear : l.guessedGear,
+            stage: l.stage || null,
+            program: l.mdriveProgram || l.program || 'D',
+            hvKw,
+            soc,
+            recupPct: (l.recupNeedlePct !== undefined && needleFresh) ? l.recupNeedlePct : 0,
+            drivePct: (l.driveNeedlePct !== undefined && needleFresh) ? l.driveNeedlePct : null,
+            kwPerPct: this.fastKw.n >= 3 ? [this.fastKw.theta[0], this.fastKw.theta[1]] : null,
+        };
+    }
+
     snapshot(nowMs) {
         const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
         const demoMode = (this.ctx.settings && this.ctx.settings.get('demo')) || 'auto';
@@ -4288,6 +4322,9 @@ class SignalHub {
             brakeHold: fb.brakeHold,
             absActive: fb.absActive,
             recupPct,
+            // cluster-plus-tuned (HUD ramp): BMW's own eDRIVE needle (%) and the learned kW per % (drive, recuperation)
+            drivePct: (l.driveNeedlePct !== undefined && now - (l.needleT || 0) < 2500) ? l.driveNeedlePct : null,
+            kwPerPct: this.fastKw.n >= 3 ? [this.fastKw.theta[0], this.fastKw.theta[1]] : null,
             opModeHybrid: l.opModeHybrid !== undefined ? l.opModeHybrid : null,
             iceStartReason: l.iceStartReason || null,
             hudNav,

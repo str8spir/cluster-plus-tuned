@@ -46,6 +46,7 @@ const {
 const { getCarTopSchematic } = require('./car_schematic');
 const mapIcons = require('./map_icons');
 const mapWidgets = require('./map_widgets');
+const hudRamp = require('./hud_ramp');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
 const { computeIceBatteryCharge } = require('./signals');
 const { resolveTempThresholds } = require('./vehicle_profile');
@@ -1930,8 +1931,20 @@ class OverlayRenderer {
             this._setVisible('hud_road', false);
         }
 
+        // 2a2. cluster-plus-tuned: HUD RAMP GAUGE (hud_ramp.js; 420x100 at 100 %, centred, Position / Size settings).
+        // 'on' takes the 3-line block's place; 'both' keeps it. Hidden with the HUD (its yields), and by default while
+        // Cluster+'s own HUD directions or an alert card are up (they share the glass).
+        const rampOpts = hudRamp.optsFrom(s);
+        const rampOn = rampOpts.hudRamp === 'on' || rampOpts.hudRamp === 'both';
+        const rampNavBusy = Boolean(showOwnHudNav || showHudAlertCard || showHudAlertPillOnly);
+        const showRamp = Boolean(showHud && rampOn && !(rampOpts.rampDuringNav === 'hide' && rampNavBusy));
+        this._rampState = { show: showRamp, o: rampOpts, contend: hudContend };
+        this.lastSummary.showRamp = showRamp;
+        if (showRamp) this._paintRamp(t, now);
+        else this._setVisible('hud_ramp', false);
+
         // 2b. HUD TELEMETRY LAYER (268x100 at y=100..200 <= 202 ACC; uniform non-jumping layout below hud_road & strictly left of hud_headway)
-        if (showHud) {
+        if (showHud && !(rampOn && rampOpts.hudRamp === 'on')) {
             const hudX = clamp(HUD_BASE.x + hx, 120, 140);
             const lHud = this._ensureOrLocal('hud_main', {
                 target: 'hud', klass: 'overlay', contend: hudContend,
@@ -2094,6 +2107,59 @@ class OverlayRenderer {
         } else {
             MAP_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
         }
+    }
+
+    /**
+     * cluster-plus-tuned: one frame of the HUD ramp gauge. t: a telemetry snapshot (full, or SignalHub.rampSnapshot);
+     * the layer is made again when its size changes. Never throws.
+     */
+    _paintRamp(t, now) {
+        try {
+            const st = this._rampState;
+            if (!st || !st.show) return false;
+            const o = st.o, rect = hudRamp.rectOf(o);
+            let layer = this.layers.hud_ramp;
+            if (layer && (layer.iw !== rect.w || layer.ih !== rect.h)) {
+                if (this.cr && typeof this.cr.drop === 'function') this.cr.drop(layer.ref);
+                delete this.layers.hud_ramp;
+                layer = null;
+            }
+            layer = this._ensureOrLocal('hud_ramp', {
+                target: 'hud', klass: 'overlay', contend: st.contend,
+                x: rect.x, y: rect.y, w: rect.w, h: rect.h, visible: true, z: 12,
+            });
+            if (!layer) return false;
+            if (!this._rampPainter || this._rampPainter.k !== o.k) {
+                this._rampPainter = new hudRamp.RampPainter(o.k);
+                this._rampKey = '';
+            }
+            if (!this._rampSmooth) this._rampSmooth = new hudRamp.Smoother(110);
+            const raw = o.rampTest ? hudRamp.testData(now, o) : hudRamp.dataFrom(t, o);
+            const d = this._rampSmooth.step(raw, now);
+            const key = hudRamp.frameKey(d, o);
+            if (key !== this._rampKey || !layer.prevBuf) {
+                this._rampPainter.paint(layer.cv, d, o);
+                this._rampKey = key;
+            }
+            this._setVisible('hud_ramp', true);
+            this._upload('hud_ramp');
+            return true;
+        } catch (e) {
+            if (!this._rampErr) { this._rampErr = true; this.log.warn('hud ramp: ' + (e && e.stack || e)); }
+            return false;
+        }
+    }
+
+    /** cluster-plus-tuned: the ramp's own faster frames between full renders (main.js). True while it shows. */
+    renderRamp(t, nowMs) {
+        const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
+        if (!this._rampState || !this._rampState.show) return false;
+        return this._paintRamp(t, now);
+    }
+
+    rampFps() {
+        const st = this._rampState;
+        return st && st.show ? Number(st.o.rampFps) || 15 : 0;
     }
 
     _ensureOrLocal(name, opts) {

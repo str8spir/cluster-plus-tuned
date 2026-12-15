@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.23",
+  "version": "0.9.24",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -914,6 +914,11 @@
       "title": "HUD",
       "repoLink": false,
       "settings": [
+        [
+          "tworow",
+          "BTN_HUD_RAMP",
+          "Ramp gauge (hybrid)"
+        ],
         "hudNavMode",
         "hudNavAlerts",
         "hudHeadway",
@@ -922,6 +927,35 @@
         "hudLine3",
         "hudNudgeX",
         "hudNudgeY"
+      ]
+    },
+    {
+      "name": "HUD_RAMP",
+      "kind": "menu",
+      "title": "Ramp gauge",
+      "repoLink": false,
+      "settings": [
+        "hudRamp",
+        "rampShows",
+        "rampPowerUnit",
+        "rampPowerMax",
+        "rampRpmMax",
+        "rampRedline",
+        "rampChargeMax",
+        "rampReadout",
+        "rampBattery",
+        "rampSocIcon",
+        "rampModeTag",
+        "rampGear",
+        "rampNeedle",
+        "rampPalette",
+        "rampTrack",
+        "rampDuringNav",
+        "rampX",
+        "rampY",
+        "rampSize",
+        "rampFps",
+        "rampTest"
       ]
     },
     {
@@ -1743,6 +1777,428 @@
         30,
         40
       ]
+    },
+    {
+      "key": "hudRamp",
+      "label": "Ramp gauge on the HUD",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "on",
+          "On (instead of the 3-line block)"
+        ],
+        [
+          "both",
+          "On, with the 3-line block"
+        ]
+      ]
+    },
+    {
+      "key": "rampShows",
+      "label": "Gauge shows",
+      "type": "choice",
+      "default": "power",
+      "options": [
+        [
+          "power",
+          "Power (engine + electric)"
+        ],
+        [
+          "rpm",
+          "Engine rpm (electric as a thin line)"
+        ],
+        [
+          "auto",
+          "Auto (power with the engine off, rpm once it runs)"
+        ]
+      ]
+    },
+    {
+      "key": "rampPowerUnit",
+      "label": "Power unit",
+      "type": "choice",
+      "default": "kw",
+      "options": [
+        [
+          "kw",
+          "kW"
+        ],
+        [
+          "hp",
+          "hp"
+        ],
+        [
+          "ps",
+          "PS"
+        ]
+      ]
+    },
+    {
+      "key": "rampPowerMax",
+      "label": "Power scale up to",
+      "type": "number",
+      "unit": "kW",
+      "default": 0,
+      "labels": {
+        "0": "Auto (300 kW)"
+      },
+      "steps": [
+        0,
+        150,
+        200,
+        250,
+        300,
+        350,
+        400,
+        500
+      ]
+    },
+    {
+      "key": "rampRpmMax",
+      "label": "Rev scale up to",
+      "type": "number",
+      "unit": "rpm",
+      "default": 7000,
+      "steps": [
+        5000,
+        6000,
+        7000,
+        8000
+      ]
+    },
+    {
+      "key": "rampRedline",
+      "label": "Red zone from",
+      "type": "number",
+      "unit": "rpm",
+      "default": 6500,
+      "steps": [
+        4500,
+        5000,
+        5500,
+        6000,
+        6500,
+        7000,
+        7500
+      ]
+    },
+    {
+      "key": "rampChargeMax",
+      "label": "Charge scale (full slope)",
+      "type": "number",
+      "unit": "kW",
+      "default": 0,
+      "labels": {
+        "0": "Auto (BMW's recuperation needle)"
+      },
+      "steps": [
+        0,
+        20,
+        30,
+        40,
+        50,
+        60,
+        80,
+        100
+      ]
+    },
+    {
+      "key": "rampReadout",
+      "label": "Big number",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto (as the gauge)"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "rpm",
+          "Engine rpm"
+        ],
+        [
+          "battery",
+          "Battery power (+ out, - in)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "rampBattery",
+      "label": "Battery line",
+      "type": "choice",
+      "default": "soc_kw",
+      "options": [
+        [
+          "soc_kw",
+          "Charge % and kW"
+        ],
+        [
+          "soc",
+          "Charge %"
+        ],
+        [
+          "kw",
+          "kW"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "rampSocIcon",
+      "label": "Battery icon at the foot of the slope",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "rampModeTag",
+      "label": "Mode tag (EV, BOOST, REGEN, CHARGE)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "rampGear",
+      "label": "Gear",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "rampNeedle",
+      "label": "Red needle at the tip",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "rampPalette",
+      "label": "Colours",
+      "type": "choice",
+      "default": "classic",
+      "options": [
+        [
+          "classic",
+          "Classic (cream, blue, green)"
+        ],
+        [
+          "bmwi",
+          "BMW i (white, blue, cyan)"
+        ],
+        [
+          "amber",
+          "Night amber"
+        ]
+      ]
+    },
+    {
+      "key": "rampTrack",
+      "label": "Unlit gauge",
+      "type": "choice",
+      "default": "dim",
+      "options": [
+        [
+          "dim",
+          "Dim"
+        ],
+        [
+          "hidden",
+          "Hidden"
+        ]
+      ]
+    },
+    {
+      "key": "rampDuringNav",
+      "label": "While HUD directions or an alert show",
+      "type": "choice",
+      "default": "hide",
+      "options": [
+        [
+          "hide",
+          "Hide the gauge"
+        ],
+        [
+          "keep",
+          "Keep the gauge"
+        ]
+      ]
+    },
+    {
+      "key": "rampX",
+      "label": "Position left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "labels": {
+        "0": "Centre"
+      },
+      "steps": [
+        -300,
+        -290,
+        -280,
+        -270,
+        -260,
+        -250,
+        -240,
+        -230,
+        -220,
+        -210,
+        -200,
+        -190,
+        -180,
+        -170,
+        -160,
+        -150,
+        -140,
+        -130,
+        -120,
+        -110,
+        -100,
+        -90,
+        -80,
+        -70,
+        -60,
+        -50,
+        -40,
+        -30,
+        -20,
+        -10,
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200,
+        210,
+        220,
+        230,
+        240,
+        250,
+        260,
+        270,
+        280,
+        290,
+        300
+      ]
+    },
+    {
+      "key": "rampY",
+      "label": "Position up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "labels": {
+        "0": "Top of the HUD"
+      },
+      "steps": [
+        -100,
+        -90,
+        -80,
+        -70,
+        -60,
+        -50,
+        -40,
+        -30,
+        -20,
+        -10,
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200,
+        210,
+        220,
+        230,
+        240,
+        250,
+        260,
+        270,
+        280
+      ]
+    },
+    {
+      "key": "rampSize",
+      "label": "Size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180
+      ]
+    },
+    {
+      "key": "rampFps",
+      "label": "Frame rate",
+      "type": "number",
+      "unit": "fps",
+      "default": 15,
+      "steps": [
+        10,
+        15,
+        20
+      ]
+    },
+    {
+      "key": "rampTest",
+      "label": "Test sweep (parked: placement and look)",
+      "type": "bool",
+      "default": false
     },
     {
       "key": "clusterNudgeX",

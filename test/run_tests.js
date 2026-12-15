@@ -6525,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 56, 'Expected 56 numeric settings (8 upstream + 16 map widgets x X/Y/Size) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 64, 'Expected 64 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 8 HUD ramp) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -7442,6 +7442,90 @@ function inBox(x, y, box) {
             assert(r.layers.corner_right && countPix(r.layers.corner_right.cv) > 40, 'zh-CN corner_right must draw non-zero pixels');
             assert(r.layers.cabin_temp && countPix(r.layers.cabin_temp.cv) > 40, 'zh-CN cabin_temp must draw non-zero pixels');
         }
+    });
+
+    /* cluster-plus-tuned: HUD ramp gauge (hud_ramp.js) */
+    await test('HUD ramp gauge: hybrid data, placement inside the HUD window, layer swap with the 3-line block, fast frames', () => {
+        const hudRamp = require(path.join(APP_DIR, 'hud_ramp'));
+        const o = hudRamp.optsFrom({ hudRamp: 'on' });
+        // EV: engine off, BMW's eDRIVE needle at 40 % (0.85 kW / %)
+        let d = hudRamp.dataFrom({ rpm: 0, stage: 'D', gear: 3, drivePct: 40, recupPct: 0, hvKw: 30, soc: 70 }, o);
+        assert.strictEqual(d.mode, 'EV');
+        assert(Math.abs(d.elecKw - 34) < 0.01 && d.engKw === 0 && d.chargeFrac === 0);
+        // regen: recuperation needle 50 % = 27.5 kW of a 55 kW slope
+        d = hudRamp.dataFrom({ rpm: 0, stage: 'D', gear: 4, drivePct: 0, recupPct: 50, hvKw: -20, soc: 70 }, o);
+        assert.strictEqual(d.mode, 'REGEN');
+        assert(Math.abs(d.chargeFrac - 0.5) < 0.01);
+        // engine charging the battery: no needle, battery -15 kW
+        d = hudRamp.dataFrom({ rpm: 1800, torqueNm: 150, stage: 'D', gear: 6, recupPct: 0, hvKw: -15 }, o);
+        assert.strictEqual(d.mode, 'CHARGE');
+        assert(Math.abs(d.engKw - 150 * 1800 / 9549) < 0.01);
+        // boost: engine plus more than 5 kW electric
+        d = hudRamp.dataFrom({ rpm: 4000, torqueNm: 400, stage: 'D', gear: 3, program: 'S', drivePct: 80, hvKw: 70 }, o);
+        assert.strictEqual(d.mode, 'BOOST');
+        assert.deepStrictEqual(d.gear, { big: '3', small: 'S' });
+        // a petrol car: no hybrid parts
+        d = hudRamp.dataFrom({ rpm: 3000, torqueNm: 300, stage: 'D', gear: 5 }, o);
+        assert.strictEqual(d.electric, false);
+        assert.strictEqual(d.mode, 'ENGINE');
+
+        // default placement: inside the HUD window, clear of BMW's Assisted Driving row (y >= 202)
+        const r0 = hudRamp.rectOf(hudRamp.optsFrom({}));
+        const win = visible.HUD_WINDOW;
+        assert(r0.x >= win.x && r0.x + r0.w <= win.x + win.w && r0.y >= win.y, 'ramp outside HUD_WINDOW: ' + JSON.stringify(r0));
+        assert(r0.y + r0.h <= visible.HUD_ACC_ASSIST[1], 'ramp hits Assisted Driving / ACC display');
+        // any size and offset stays on the 800x480 scene
+        [50, 100, 180].forEach((size) => [-300, 300].forEach((x) => [-100, 280].forEach((y) => {
+            const r = hudRamp.rectOf(hudRamp.optsFrom({ rampSize: size, rampX: x, rampY: y }));
+            assert(r.x >= 0 && r.y >= 0 && r.x + r.w <= 800 && r.y + r.h <= 480, 'ramp off the scene ' + JSON.stringify(r));
+        })));
+
+        // every look paints, at several sizes, and the background cache gives the same frame as a fresh paint
+        const count = (cv) => { let n = 0; for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 0) n++; return n; };
+        ['power', 'rpm', 'auto'].forEach((shows) => ['classic', 'bmwi', 'amber'].forEach((pal) => [60, 100, 150].forEach((size) => {
+            const oo = hudRamp.optsFrom({ hudRamp: 'on', rampShows: shows, rampPalette: pal, rampSize: size });
+            const p = new hudRamp.RampPainter(oo.k);
+            const cv = new Canvas(p.w, p.h);
+            const dd = hudRamp.dataFrom({ rpm: 3000, torqueNm: 300, stage: 'D', gear: 4, drivePct: 30, hvKw: 25, soc: 55 }, oo);
+            p.paint(cv, dd, oo);
+            const first = Buffer.from(cv.d);
+            assert(count(cv) > 1500 * oo.k * oo.k, shows + '/' + pal + '/' + size + ' paints too little');
+            p.paint(cv, dd, oo);
+            assert(Buffer.from(cv.d).equals(first), 'cached background must give the same frame');
+        })));
+
+        // the renderer: 'on' swaps the 3-line block for the ramp; 'off' leaves upstream as it was
+        const model = {
+            lang: 'en', units: unitsMod.METRIC_PRESET,
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, alerts: [] },
+            efficiency: { evKmPerKwh: 6.4, fuelLPer100km: 0, isDfco: false },
+            telemetry: { speedKmh: 50, rpm: 0, gear: 3, stage: 'D', program: 'D', hvKw: 25, soc: 60, drivePct: 30, recupPct: 0 },
+        };
+        const r = new OverlayRenderer({ allowPanel: true });
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'on' }, 1000);
+        assert(r.layers.hud_ramp && r.layers.hud_ramp.visible, 'ramp layer expected');
+        assert.strictEqual(r.layers.hud_ramp.target, 'hud');
+        assert(!r.layers.hud_main || !r.layers.hud_main.visible, '3-line block must give way to the ramp');
+        assert(r.rampFps() === 15);
+        assert.strictEqual(r.renderRamp({ rpm: 2500, torqueNm: 200, stage: 'D', gear: 4, hvKw: 10, soc: 60 }, 1100), true);
+        // size change: the layer is made again at the new size
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'on', rampSize: 150 }, 1200);
+        assert.strictEqual(r.layers.hud_ramp.rect.w, 630);
+        assert.strictEqual(r.layers.hud_ramp.cv.w, 630);
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'both' }, 1300);
+        assert(r.layers.hud_main && r.layers.hud_main.visible && r.layers.hud_ramp.visible, "'both' shows both");
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'off' }, 1400);
+        assert(!r.layers.hud_ramp.visible && r.layers.hud_main.visible);
+        assert.strictEqual(r.rampFps(), 0);
+        assert.strictEqual(r.renderRamp(model.telemetry, 1500), false);
+        // displayTarget cluster: no HUD, no ramp
+        r.render(model, { enabled: true, displayTarget: 'cluster', hudRamp: 'on' }, 1600);
+        assert(!r.layers.hud_ramp.visible);
+
+        // the test sweep covers every mode
+        const seen = {};
+        for (let t = 0; t < 9000; t += 100) seen[hudRamp.testData(t, o).mode] = true;
+        ['REGEN', 'EV', 'BOOST', 'ENGINE'].forEach((m) => assert(seen[m], 'test sweep misses ' + m));
     });
 
     console.log('\nAll ' + passed + ' tests passed.');
