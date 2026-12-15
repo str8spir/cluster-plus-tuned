@@ -418,7 +418,9 @@ function barModel(id, ctx) {
         // valueDistributionLongitudinalTorqueRearAxisFrontAxis: the front axle's share in %, the rear gets the rest
         const fp = isNum(t.xdriveFrontPct) && t.xdriveFrontPct >= 0 && t.xdriveFrontPct <= 100 ? t.xdriveFrontPct : null;
         const v = fp === null ? null : id === 'g_front' ? fp : 100 - fp;
-        return { label: id === 'g_front' ? 'FRONT' : 'REAR', value: v === null ? '--%' : Math.round(v) + '%', segs: v ? [[0, v / 100, COL.white]] : [],
+        // from the transfer case (no split signal): an estimate, shown with a ~
+        const approx = t.xdriveSrc === 'lmv' ? '~' : '';
+        return { label: id === 'g_front' ? 'FRONT' : 'REAR', value: v === null ? '--%' : approx + Math.round(v) + '%', segs: v ? [[0, v / 100, COL.white]] : [],
             zones: [0.5], family: 'drive', col: v === null ? COL.dim : COL.white, scale: [0, 50, 100] };
     }
     return { label: '', value: '', segs: [], zones: [], col: COL.white };

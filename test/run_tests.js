@@ -4277,6 +4277,11 @@ function inBox(x, y, box) {
         assert.strictEqual(bds.roadGripMu, 0.92);
         assert(Math.abs(bds.ibsV12 - 14.2) < 0.01);
         assert(Math.abs(bds.xdriveFrontPct - 30) < 0.01);
+        { const est = require(path.join(APP_DIR, 'signals.js')).estimateXdriveFront;
+          assert.strictEqual(est(3, { gear: 3, torqueNm: 300 }), 0);                       // clutch open: all rear
+          assert(Math.abs(est(257.16, { gear: 3, torqueNm: 300 }) - 40) < 0.1);            // 300 Nm x 2.143 -> 40 % front
+          assert.strictEqual(est(100, { gear: 0, torqueNm: 300 }), null);                  // no gear: can't tell
+          assert(Math.abs(est(300, { gear: 6, torqueNm: 400, bdsEmotorTorqueNm: 200, bdsEmotorT: Date.now() }) - 50) < 0.1); }
         // 0.01 % rear-share encoding (xDrive Studio): 6200 = 62 % rear, 38 % front
         { const fn = decodeBasicDataSetExtras;
           assert(Math.abs(fn({ qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis: 1, valueDistributionLongitudinalTorqueRearAxisFrontAxis: 6200 }).xdriveFrontPct - 38) < 0.01); }
