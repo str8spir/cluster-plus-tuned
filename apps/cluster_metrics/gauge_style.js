@@ -6,6 +6,7 @@
  * marks, an icon with the label, text that can run along the bar, and boxed gear cells.
  */
 const icons = require('./map_icons');
+const design = require('./design');
 
 const c01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -42,6 +43,8 @@ const RAMPS = {
 const ICONS = {
     g_oil: icons.oilCan, g_cool: icons.coolant, g_gbx: icons.gearbox, g_btemp: (cv, x, y, s, col) => icons.battery(cv, x, y, s, col, {}),
     g_soc: (cv, x, y, s, col) => icons.battery(cv, x, y, s, col, {}), g_brake: icons.brakeDisc, g_regen: icons.bolt, g_power: icons.engine, g_rpm: icons.engine,
+    g_hvkw: icons.bolt, g_pedal: icons.engine, g_torque: icons.engine, g_boost: icons.intakeAir, g_iat: icons.intakeAir,
+    g_v12: (cv, x, y, s, col) => icons.battery(cv, x, y, s, col, {}), g_erange: icons.plug,
 };
 
 /** The level cut: s + d * k is constant along a screen-level line (horizontal for upright bars, vertical for flat ones). */
@@ -54,52 +57,78 @@ function cutSlope(path) {
 }
 
 /**
- * Paint a segmented bar. m: barModel ({ segs, ramp, col, zones, blink }); T: half thickness.
- * blinkOn: the lit segments' blink phase (rpm at the shift point).
+ * Paint a segmented bar (design.js tokens). m: barModel ({ segs: [[from, to, colour]], family, warnCol, center, blink }).
+ * A segment is lit when its middle lies in one of m.segs (so two-sided "balance" bars light from the centre).
+ * T: half thickness. blinkOn: the blink phase (shift point, warnings).
  */
 function paintSegments(cv, geo, m, T, blinkOn) {
     const f = geo.field, path = geo.path, L = path.all, S = f.S, D = f.D, idx = f.idx, w = cv.w;
     const k = geo.cut === undefined ? (geo.cut = cutSlope(path)) : geo.cut;
-    const n = Math.max(6, Math.round(L / 15)), segLen = L / n, gap = Math.max(2, segLen * 0.22);
-    let frac = 0;
-    (m.segs || []).forEach((sg) => { frac = Math.max(frac, sg[1]); });
-    const base = m.ramp ? RAMPS[m.ramp] : null;
+    const n = Math.max(6, Math.round(L / design.TOKENS.segPitch)), segLen = L / n, gap = Math.max(2, segLen * design.TOKENS.segGap);
+    const segs = m.segs || [];
+    const fam = design.FAMILY[m.family] || null;
+    const base = m.ramp ? RAMPS[m.ramp] : (fam && fam.ramp) || null;
+    const litAt = (pos) => {
+        for (let q = 0; q < segs.length; q++) if (pos >= segs[q][0] - 0.5 / n && pos <= segs[q][1] + 0.5 / n && segs[q][1] - segs[q][0] > 0.002) return segs[q];
+        return null;
+    };
+    let litLo = 1, litHi = 0;
+    segs.forEach((q) => { if (q[1] - q[0] > 0.002) { litLo = Math.min(litLo, q[0]); litHi = Math.max(litHi, q[1]); } });
+    const colOf = (pos, sg) => {
+        if (m.warnCol) return rgba(m.warnCol);
+        if (m.family === 'balance' || !base) return rgba(sg[2]);
+        return rampAt(base, pos);
+    };
+    const tk = design.TOKENS;
     const frameCol = mix(base ? rampAt(base, 0.6) : rgba(m.col || '#e8edf3'), [0, 0, 0, 255], 0.25);
-    frameCol[3] = 220;
+    frameCol[3] = tk.frame.alpha;
     const dark = [2, 6, 12, 170];
+    const fr0 = T + tk.frame.gap, fr1 = fr0 + tk.frame.width, g1 = fr1 + tk.glow.width;
     for (let j = 0; j < idx.length; j++) {
         const i = idx[j], s = S[i], d = D[i], ad = Math.abs(d);
-        if (ad > T + 4) continue;
+        if (ad > g1 + 0.5) continue;
         const sp = s + d * k;
-        if (sp < -4 || sp > L + 4) continue;
+        if (sp < -g1 || sp > L + g1) continue;
         const x = i % w, y = (i / w) | 0;
         const inner = ad <= T && sp >= 0 && sp <= L;
         if (!inner) {
-            // the frame: a thin line round the bar, a dark hairline inside it
-            const fr = (ad > T + 1.5 && ad <= T + 3.2 && sp >= -3.2 && sp <= L + 3.2) || ((sp < -1.5 || sp > L + 1.5) && ad <= T + 3.2);
-            if (fr) cv._blend(x, y, frameCol, c01(T + 3.7 - ad) * c01(sp + 3.7) * c01(L + 3.7 - sp));
-            else cv._blend(x, y, dark, 1);
+            const fr = (ad > fr0 && ad <= fr1 && sp >= -fr1 && sp <= L + fr1) || ((sp < -fr0 || sp > L + fr0) && sp >= -fr1 && sp <= L + fr1 && ad <= fr1);
+            if (fr) { cv._blend(x, y, frameCol, c01(fr1 + 0.5 - ad) * c01(sp + fr1 + 0.5) * c01(L + fr1 + 0.5 - sp)); continue; }
+            if (ad <= fr0 && sp >= -fr0 && sp <= L + fr0) { cv._blend(x, y, dark, 1); continue; }
+            // the glow: round the lit stretch only, fading out
+            const pos = c01(sp / L);
+            if (litHi > litLo && pos >= litLo && pos <= litHi && !(m.blink && !blinkOn)) {
+                const sg = litAt(pos);
+                if (sg) {
+                    const gc = colOf(pos, sg).slice();
+                    const out = Math.max(ad - fr1, sp < 0 ? -sp - fr1 : 0, sp > L ? sp - L - fr1 : 0);
+                    gc[3] = Math.round(tk.glow.alpha * c01(1 - out / tk.glow.width));
+                    if (gc[3] > 2) cv._blend(x, y, gc, 1);
+                }
+            }
             continue;
         }
         const seg = Math.floor(sp / segLen), r = sp - seg * segLen;
         if (r > segLen - gap) { cv._blend(x, y, dark, 1); continue; }
         const pos = (seg + 0.5) / n;
+        const sg = litAt(pos);
         let col;
-        if (pos <= frac + 0.5 / n && frac > 0.002) {
-            if (m.warnCol) col = rgba(m.warnCol);
-            else if (base) col = rampAt(base, pos);
-            else {
-                const sg = (m.segs || []).find((q) => pos >= q[0] - 0.5 / n && pos <= q[1] + 0.5 / n) || m.segs[m.segs.length - 1];
-                col = rgba(sg[2]);
-            }
+        if (sg) {
+            col = colOf(pos, sg);
             if (m.blink && !blinkOn) col = mix(col, [0, 0, 0, 255], 0.65);
-            // a little light on the leading edge of each segment
-            if (r < 1.5) col = mix(col, '#ffffff', 0.25);
+            if (r < 1.5) col = mix(col, '#ffffff', tk.leadingEdge);
         } else {
-            const c0 = base ? rampAt(base, pos) : rgba(m.col || '#9aa4b2');
-            col = [c0[0], c0[1], c0[2], 52];
+            const c0 = base ? rampAt(base, pos) : (m.family === 'balance' && fam ? rgba(pos < 0.5 ? fam.left : fam.right) : rgba(m.col || '#9aa4b2'));
+            col = [c0[0], c0[1], c0[2], tk.unlitAlpha];
         }
         cv._blend(x, y, col, c01(T + 0.5 - ad));
+    }
+    // a two-sided bar: a bright zero mark in the middle
+    if (m.center) {
+        for (let j = 0; j < idx.length; j++) {
+            const i = idx[j], sp = S[i] + D[i] * k;
+            if (Math.abs(D[i]) <= T + 1 && Math.abs(sp - L / 2) <= 1) cv._blend(i % w, (i / w) | 0, [255, 255, 255, 230], 1);
+        }
     }
 }
 
@@ -143,7 +172,8 @@ function paintTicks(cv, geo, m, T, drawText, pointAt) {
     const L = geo.path.all;
     [[0, m.scale[0]], [0.5, m.scale[1]], [1, m.scale[2]]].forEach((tk) => {
         if (tk[1] === undefined || tk[1] === null || tk[1] === '') return;
-        const fr = frameAt(geo.path, tk[0] * L, T + 10, pointAt);
+        // with the text along the bar (inner side) the marks go on the outer side
+        const fr = frameAt(geo.path, tk[0] * L, (geo.label === 'along' ? -(geo.side || 1) : 1) * (T + 10), pointAt);
         drawText(cv, String(tk[1]), fr.x, fr.y + 4, 11, [200, 210, 222, 230], { font: 'bold', align: 'center' });
     });
 }
@@ -151,15 +181,16 @@ function paintTicks(cv, geo, m, T, drawText, pointAt) {
 /** Label along the bar (turned with it, never upside down), the value upright past the bar's middle. */
 function paintAlong(cv, geo, m, T, ctx, pointAt, icon) {
     const L = geo.path.all, o = geo.off || [0, 0, 0, 0];
-    const mid = frameAt(geo.path, L * 0.42, -(T + 14), pointAt);
+    const sd = geo.side || 1;              // the side facing the map's middle (geometry)
+    const mid = frameAt(geo.path, L * 0.36, sd * (T + 14), pointAt);
     let ang = mid.ang;
     if (Math.cos(ang) < -0.01 || (Math.abs(Math.cos(ang)) <= 0.01 && Math.sin(ang) > 0)) ang += Math.PI;
     rotText(cv, m.label, mid.x + o[0], mid.y + o[1], ang, 15, ctx.COL.tagBlue, ctx.drawText, { font: 'bold', spacing: 1 });
     if (icon) {
-        const e = frameAt(geo.path, L * 0.9, -(T + 16), pointAt);
+        const e = frameAt(geo.path, L * 0.95, sd * (T + 15), pointAt);
         icon(cv, e.x - 9 + o[0], e.y - 9 + o[1], 18, ctx.COL.tagBlue);
     }
-    const v = frameAt(geo.path, L * 0.66, T + 38, pointAt);
+    const v = frameAt(geo.path, L * 0.78, sd * (T + 32), pointAt);
     ctx.drawText(cv, m.value, v.x + o[2], v.y + 8 + o[3], 22, m.col, { font: 'bold', align: 'center' });
 }
 
@@ -184,6 +215,15 @@ function paintGearBoxes(cv, geo, g, ctx, state, pointAt) {
         cv.strokeRoundRect(p[0] - bw / 2, p[1] - bh / 2, bw, bh, 4, cur ? 2 : 1.2, border);
         ctx.drawText(cv, cells[i], p[0], p[1] + 7, cur ? 20 : 17, cur ? [255, 255, 255, 255] : [235, 240, 246, 220], { font: 'bold', align: 'center' });
     }
+    // caption under the row (the asset sheet's "SHIFT <> M4"): arrows are drawn, the font may not have them
+    const mid = pointAt(path, L / 2), cy = mid[1] + 34;
+    const now = g.gearIdx >= 4 ? (g.electric ? 'EV ' : g.stageLetter) + (g.gearIdx - 3) : g.stageLetter;
+    const capCol = [158, 197, 235, 220], hot = g.hintIdx > 0 && blink;
+    ctx.drawText(cv, 'SHIFT', mid[0] - 16, cy, 12, capCol, { font: 'bold', align: 'right', spacing: 1 });
+    const tri = (x, dir, col) => { for (let k = 0; k <= 5; k++) { const h = 1 + k * 1.6; cv.fillRect(x + (dir < 0 ? k : 5 - k), cy - 4.5 - h / 2, 1, h, col); } };
+    tri(mid[0] - 11, -1, capCol);
+    tri(mid[0] + 3, 1, hot ? rgba('#ef4444') : capCol);
+    ctx.drawText(cv, now, mid[0] + 16, cy, 13, hot ? rgba('#ef4444') : [255, 255, 255, 240], { font: 'bold', align: 'left' });
     return anim;
 }
 

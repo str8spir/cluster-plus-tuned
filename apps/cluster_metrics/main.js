@@ -919,7 +919,7 @@ mgu.run({
 
             // cluster-plus-tuned: map-area gauges and the Layout studio
             const gOn = require('./map_gauges').GAUGES.filter((g) => require('./map_gauges').isShown(g, settings.values)).length;
-            setTwoRow('TAB_GAUGES', trRhmi(lang, 'Gauges (map area)'), gOn + ' / 10 ' + trRhmi(lang, 'shown'));
+            setTwoRow('TAB_GAUGES', trRhmi(lang, 'Gauges (map area)'), gOn + ' / ' + require('./map_gauges').GAUGES.length + ' ' + trRhmi(lang, 'shown'));
             setTwoRow('TAB_WIDGET', trRhmi(lang, 'Home widget'), trRhmi(lang, { drive: 'Ramp gauge and gears', temps: 'Temperatures', phev: 'Battery and ranges' }[settings.get('homeWidget') || 'drive'] || 'Ramp gauge and gears') + '  |  ' + trRhmi(lang, 'Add it on the home screen: widgets, Cluster+'));
             setTwoRow('TAB_STUDIO', trRhmi(lang, 'Layout studio (map area)'), trRhmi(lang, 'Picture of the map area: place and size each item'));
 
@@ -1484,9 +1484,12 @@ mgu.run({
         }));
         // cluster-plus-tuned: "Along the map edge" presets set the bar's shape, angle and position
         settings.onChange((k, v) => {
-            const m = /^mw_(g_[a-z0-9]+)_edge$/.exec(k);
+            // (and again when its lane, thickness, size or text changes, so it stays on its edge)
+            const m = /^mw_(g_[a-z0-9]+)_(edge|lane|thick|size|label|ticks|icon)$/.exec(k);
             if (!m) return;
-            const patch = mapGaugesMod.edgePatch(mapGaugesMod.BY_ID[m[1]], v, settings.values);
+            const edge = settings.values['mw_' + m[1] + '_edge'];
+            if (!edge || edge === 'free') return;
+            const patch = mapGaugesMod.edgePatch(mapGaugesMod.BY_ID[m[1]], edge, settings.values, m[2] === 'edge');
             if (patch) Object.keys(patch).forEach((pk) => { if (settings.values[pk] !== patch[pk]) settings.set(pk, patch[pk], 'edge'); });
         });
         ui.onClick('BTN_LS_OPTIONS', () => {

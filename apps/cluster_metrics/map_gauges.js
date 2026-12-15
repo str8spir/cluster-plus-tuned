@@ -27,6 +27,7 @@
  */
 const hudRamp = require('./hud_ramp');
 const style = require('./gauge_style');
+const design = require('./design');
 
 const MAP_W = 1088, MAP_H = 480;
 const BAR_L = 200, BAR_T = 10;
@@ -46,6 +47,16 @@ const GAUGES = [
     { id: 'g_btemp', title: 'Gauge: battery temperature', kind: 'bar', x: 688, y: 380, on: false, phev: true },
     { id: 'g_soc', title: 'Gauge: battery charge', kind: 'bar', x: 880, y: 24, on: false, phev: true },
     { id: 'g_rpm', title: 'Gauge: rpm / shift', kind: 'bar', x: 820, y: 300, on: false },
+    // 0.9.34: more values, each in its design family (design.js)
+    { id: 'g_hvkw', title: 'Gauge: battery power (charge / use)', kind: 'bar', x: 432, y: 330, on: false, phev: true },
+    { id: 'g_pedal', title: 'Gauge: accelerator pedal', kind: 'bar', x: 432, y: 280, on: false },
+    { id: 'g_torque', title: 'Gauge: engine torque', kind: 'bar', x: 200, y: 230, on: false },
+    { id: 'g_boost', title: 'Gauge: boost pressure', kind: 'bar', x: 432, y: 230, on: false },
+    { id: 'g_glat', title: 'Gauge: cornering g', kind: 'bar', x: 688, y: 230, on: false },
+    { id: 'g_glong', title: 'Gauge: accel / brake g', kind: 'bar', x: 688, y: 180, on: false },
+    { id: 'g_iat', title: 'Gauge: intake air temperature', kind: 'bar', x: 200, y: 180, on: false },
+    { id: 'g_v12', title: 'Gauge: 12V battery', kind: 'bar', x: 432, y: 180, on: false },
+    { id: 'g_erange', title: 'Gauge: electric range', kind: 'bar', x: 880, y: 74, on: false, phev: true },
     { id: 'g_gears', title: 'Gauge: gear strip', kind: 'gears', x: 384, y: 16, on: false },
     { id: 'g_ramp', title: 'Gauge: ramp (power / rpm)', kind: 'ramp', x: 360, y: 300, on: false },
 ];
@@ -158,6 +169,12 @@ function paintBarLabel(cv, geo, m, ctx, T, icon) {
         return tw + 22;
     };
     const val = (str, x, y, size, col, op) => text(cv, str, x + o[2], y + o[3], size, col, op);
+    if (mode === 'inline') {
+        const P = geo.path.pts, pa = P[0], pb = P[P.length - 1], lft = pa[0] <= pb[0] ? pa : pb, rgt = lft === pa ? pb : pa;
+        lab(m.label, lft[0] - T - 10, lft[1] + 5, 13, COL.tagBlue, { font: 'bold', align: 'right', spacing: 1 });
+        val(m.value, rgt[0] + T + 10, rgt[1] + 7, 20, m.col, { font: 'bold', align: 'left' });
+        return;
+    }
     if (mode === 'above') {
         const p = pointAt(geo.path, 0);
         const lx = Math.max(2, p[0] - T), ly = geo.labelY - T - 6;
@@ -193,6 +210,7 @@ function paintBarLabel(cv, geo, m, ctx, T, icon) {
 /* ---------- geometry per gauge (cached by its look) ---------- */
 const TEXT_H = 28;     // room above the start for the label and value (bars)
 const SIDE_W = 112;    // room beside the bar for a label on the right / left
+const INLINE_LW = 128, INLINE_VW = 104;   // inline: room for the label before the bar, the value after it
 const geoCache = new Map();
 
 /** A gauge's geometry from its settings: canvas size, the path inside it, the field. Cached. */
@@ -205,7 +223,7 @@ function geometry(spec, s) {
     const bend = curved ? clamp(num(s, key(spec.id, 'bend'), 30), -90, 90) : 0;
     const angle = clamp(num(s, key(spec.id, 'angle'), 0), -180, 180);
     const L = spec.kind === 'gears' ? 300 : BAR_L;
-    const lab = spec.kind === 'bar' ? String(s[key(spec.id, 'label')] || 'above') : '';
+    const lab = spec.kind === 'bar' ? String(s[key(spec.id, 'label')] || 'inline') : '';
     // label / value offsets (0.9.32): each moves on its own, -80..80 px, the bar stays where it is
     const off = spec.kind === 'bar' ? ['lx', 'ly', 'vx', 'vy'].map((f) => clamp(Math.round(num(s, key(spec.id, f), 0)), -80, 80)) : [0, 0, 0, 0];
     // 0.9.33: the look (segments | line; gear strip boxes | text), bar thickness, scale marks, icon
@@ -214,7 +232,14 @@ function geometry(spec, s) {
     const BT = segs ? clamp(Math.round(num(s, key(spec.id, 'thick'), 20) / 2) * 2, 12, 32) : BAR_T;
     const ticks = segs && s[key(spec.id, 'ticks')] !== false && lab !== 'off';
     const icon = spec.kind === 'bar' && s[key(spec.id, 'icon')] !== false && lab !== 'off' && lab !== 'stacked';
-    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab + '|' + off.join(',') + '|' + look + BT + ticks + icon;
+    // 'along' text goes on the side of the bar that faces the map's middle, so the cutout never hides it (0.9.34)
+    let side = 1;
+    if (lab === 'along') {
+        const am = (angle + bend / 2) * Math.PI / 180, nx = -Math.sin(am), ny = Math.cos(am);
+        const mx = num(s, key(spec.id, 'x'), spec.x) + Math.cos(am) * L / 2, my = num(s, key(spec.id, 'y'), spec.y) + Math.sin(am) * L / 2;
+        side = nx * (MAP_W / 2 - mx) + ny * (MAP_H / 2 - my) < 0 ? -1 : 1;
+    }
+    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab + side + '|' + off.join(',') + '|' + look + BT + ticks + icon;
     const hit = geoCache.get(gk);
     if (hit) return hit;
     const p = makePath(L, angle, bend);
@@ -230,18 +255,34 @@ function geometry(spec, s) {
     const bx = [x0, y0, x1, y1];
     if (spec.kind === 'bar') {
         if (lab === 'above') { y0 = Math.min(y0, topNear - BT / 2 - TEXT_H); x1 = Math.max(x1, 150 + (icon ? 24 : 0)); }
-        else if (lab === 'along') { x0 -= 60; y0 -= 40; x1 += 60; y1 += 40; }
+        else if (lab === 'along') {
+            // a band one text row (label) plus one more (value) deep, on the inner side only
+            const n = p.pts.length;
+            p.pts.forEach((q, i) => {
+                const a2 = i < n - 1 ? Math.atan2(p.pts[i + 1][1] - q[1], p.pts[i + 1][0] - q[0]) : Math.atan2(q[1] - p.pts[i - 1][1], q[0] - p.pts[i - 1][0]);
+                const ex = q[0] - Math.sin(a2) * side * (BT / 2 + 36), ey = q[1] + Math.cos(a2) * side * (BT / 2 + 36);
+                x0 = Math.min(x0, ex - 26); x1 = Math.max(x1, ex + 26); y0 = Math.min(y0, ey - 18); y1 = Math.max(y1, ey + 18);
+            });
+        }
+        else if (lab === 'inline') {
+            // label before the bar's left end, value after its right end (the design language's default)
+            const pa = p.pts[0], pb = p.pts[p.pts.length - 1], lft = pa[0] <= pb[0] ? pa : pb, rgt = lft === pa ? pb : pa;
+            x0 = Math.min(x0, lft[0] - BT / 2 - 12 - INLINE_LW - (icon ? 22 : 0)); x1 = Math.max(x1, rgt[0] + BT / 2 + 12 + INLINE_VW);
+            y0 = Math.min(y0, Math.min(lft[1], rgt[1]) - 16); y1 = Math.max(y1, Math.max(lft[1], rgt[1]) + 16);
+        }
         else if (lab === 'below') { y1 += TEXT_H; x1 = Math.max(x1, x0 + 150 + (icon ? 24 : 0)); }
         else if (lab === 'right') { x1 += SIDE_W; y1 = Math.max(y1, y0 + 44); }
         else if (lab === 'left') { x0 -= SIDE_W; y1 = Math.max(y1, y0 + 44); }
         else if (lab === 'stacked') { x0 -= 20; y1 += 24; x1 = Math.max(x1, x0 + 80); }
         // scale marks beside the bar (the side away from an 'along' label)
-        if (ticks && lab !== 'along') { x0 -= 16; y0 -= 16; x1 += 16; y1 += 16; }
+        if (ticks) { x0 -= 16; y0 -= 16; x1 += 16; y1 += 16; }
         // room for moved text: grow the canvas the way the label / value moved
         const lo = Math.min(0, off[0], off[2]), hi = Math.max(0, off[0], off[2]);
         const up = Math.min(0, off[1], off[3]), dn = Math.max(0, off[1], off[3]);
         x0 += lo; x1 += hi; y0 += up; y1 += dn;
     }
+    // the boxed gear row has a caption under it (SHIFT, two arrows, M4)
+    if (spec.kind === 'gears' && look === 'boxes') y1 += 24;
     // where the bar's box would sit in the default layout (label above, no offsets): X / Y keep the bar there
     const ay0 = spec.kind === 'bar' ? Math.min(bx[1], topNear - BT / 2 - TEXT_H) : y0;
     const pad = spec.kind === 'bar' ? [bx[0] - x0, ay0 - y0] : [0, 0];
@@ -249,7 +290,7 @@ function geometry(spec, s) {
     const path = shift(p, -x0, -y0);
     const g = {
         kind: spec.kind, w, h, path, field: buildField(path, w, h, reach + 1), key: gk, origin: [-x0, -y0], labelY: topNear - y0,
-        label: lab, box: [bx[0] - x0, bx[1] - y0, bx[2] - x0, bx[3] - y0], off, pad, look, T: BT / 2, ticks, icon,
+        label: lab, box: [bx[0] - x0, bx[1] - y0, bx[2] - x0, bx[3] - y0], off, pad, look, T: BT / 2, ticks, icon, side,
     };
     if (geoCache.size > 40) geoCache.clear();
     geoCache.set(gk, g);
@@ -270,7 +311,7 @@ function gaugeRect(spec, s, geo) {
 }
 
 /* ---------- what each bar shows ---------- */
-const POWER_MAX = 300, REGEN_MAX = 60;
+const POWER_MAX = 300, REGEN_MAX = 60, HV_MAX = 100, G_MAX = 1.0, TQ_MAX = 600, BOOST_MAX = 1.6, ERANGE_MAX = 90;
 /**
  * { label, value text, frac (0..1), col, segs: [[from, to, colour]] (stacked fills), zones: [frac] (ticks), warn }
  * ctx: { t, units, thresh, formatTemp, COL, brake: { fg, absActive } }
@@ -322,6 +363,53 @@ function barModel(id, ctx) {
         const f = c01(rpm / max), at = rpm >= shiftAt && rpm > 500;
         return { label: 'RPM / SHIFT', value: rpm > 50 ? (rpm / 1000).toFixed(1) + 'k rpm' : '0 rpm', segs: f > 0.003 ? [[0, f, at ? COL.red : COL.white]] : [],
             zones: [shiftAt / max], col: at ? COL.red : COL.white, ramp: 'shift', blink: at, scale: [0, (max / 2000).toFixed(1) + 'k', (max / 1000) + 'k'] };
+    }
+    // 0.9.34 values. family = colour meaning (design.js); a two-sided bar (center) lights out from its middle
+    const side = (v, lim, lc, rc) => {
+        if (!isNum(v)) return [];
+        const f = clamp(v / lim, -1, 1) / 2;
+        return Math.abs(f) < 0.004 ? [] : f < 0 ? [[0.5 + f, 0.5, lc]] : [[0.5, 0.5 + f, rc]];
+    };
+    if (id === 'g_hvkw') {
+        // negative = into the battery (charging / regen), positive = out of it (driving)
+        const kw = isNum(t.hvKw) ? t.hvKw : null, B = design.FAMILY.balance;
+        const val = kw === null ? '-- kW' : kw < -0.5 ? '+' + Math.round(-kw) + ' kW' : Math.round(kw) + ' kW';
+        return { label: kw !== null && kw < -0.5 ? 'CHARGING' : 'BATTERY kW', value: val, segs: side(kw, HV_MAX, B.left, B.right), zones: [0.5], center: true,
+            family: 'balance', col: kw === null ? COL.dim : kw < -0.5 ? B.left : COL.white, scale: ['-' + HV_MAX, 0, '+' + HV_MAX] };
+    }
+    if (id === 'g_glat' || id === 'g_glong') {
+        const lat = id === 'g_glat', v = isNum(lat ? t.gLat : t.gLong) ? (lat ? t.gLat : t.gLong) : null;
+        const lc = lat ? design.FAMILY.balance.left : design.FAMILY.brake.text, rc = lat ? design.FAMILY.balance.right : design.FAMILY.drive.text;
+        return { label: lat ? 'CORNERING' : 'ACCEL / BRAKE', value: v === null ? '-- g' : Math.abs(v).toFixed(2) + ' g', segs: side(v, G_MAX, lc, rc), zones: [0.5],
+            center: true, family: 'balance', col: v === null ? COL.dim : COL.white, scale: [G_MAX.toFixed(1), 0, G_MAX.toFixed(1)] };
+    }
+    if (id === 'g_pedal') {
+        const v = isNum(t.pedalPct) ? clamp(t.pedalPct, 0, 100) : null;
+        return { label: 'PEDAL', value: v === null ? '--%' : Math.round(v) + '%', segs: v ? [[0, v / 100, COL.white]] : [], zones: [0.5], family: 'drive',
+            col: v === null ? COL.dim : COL.white, scale: [0, 50, 100] };
+    }
+    if (id === 'g_torque') {
+        const v = isNum(t.torqueNm) ? Math.max(0, t.torqueNm) : null;
+        return { label: 'TORQUE', value: v === null ? '-- Nm' : Math.round(v) + ' Nm', segs: v ? [[0, c01(v / TQ_MAX), COL.white]] : [], zones: [0.5], family: 'drive',
+            col: v === null ? COL.dim : COL.white, scale: [0, TQ_MAX / 2, TQ_MAX] };
+    }
+    if (id === 'g_boost') {
+        const v = isNum(t.boostBar) ? Math.max(0, t.boostBar) : null;
+        return { label: 'BOOST', value: v === null ? '-- bar' : v.toFixed(2) + ' bar', segs: v ? [[0, c01(v / BOOST_MAX), COL.white]] : [], zones: [0.5], family: 'drive',
+            col: v === null ? COL.dim : COL.white, scale: [0, (BOOST_MAX / 2).toFixed(1), BOOST_MAX.toFixed(1)] };
+    }
+    if (id === 'g_iat') return Object.assign(tempBar('INTAKE AIR', t.iatC, -10, 80, 0, 55, 65), { family: 'thermal' });
+    if (id === 'g_v12') {
+        const v = isNum(t.v12) ? t.v12 : null, f = v === null ? 0 : c01((v - 11) / 4);
+        const col = v === null ? COL.dim : v < 11.8 ? COL.red : v < 12.2 ? COL.amber : COL.cyan;
+        return { label: '12V', value: v === null ? '-- V' : v.toFixed(1) + ' V', segs: v === null ? [] : [[0, f, col]], zones: [0.3, 0.8], family: 'electric',
+            col, warnCol: v !== null && v < 12.2 ? col : null, scale: [11, 13, 15] };
+    }
+    if (id === 'g_erange') {
+        const v = isNum(t.erangeKm) ? Math.max(0, t.erangeKm) : null, mi = ctx.units && ctx.units.distUnit === 'mi';
+        const shown = v === null ? null : mi ? v * 0.621371 : v, max = mi ? 50 : ERANGE_MAX;
+        return { label: 'EV RANGE', value: shown === null ? '--' : Math.round(shown) + (mi ? ' mi' : ' km'), segs: shown ? [[0, c01(shown / max), COL.cyan]] : [],
+            zones: [0.25], family: 'electric', col: v === null ? COL.dim : COL.cyan, warnCol: v !== null && v < 8 ? COL.amber : null, scale: [0, max / 2, max] };
     }
     return { label: '', value: '', segs: [], zones: [], col: COL.white };
 }
@@ -438,7 +526,7 @@ const EDGE_LABELS = {
     free: 'Free (your own position)', top_l: 'Top edge, left', top_r: 'Top edge, right', upper_l: 'Upper left slant',
     upper_r: 'Upper right slant', lower_l: 'Lower left slant', lower_r: 'Lower right slant', bottom_l: 'Bottom edge, left', bottom_r: 'Bottom edge, right',
 };
-const LABEL_MODES = [['above', 'Above the bar'], ['below', 'Below the bar'], ['right', 'Right of the bar'], ['left', 'Left of the bar'],
+const LABEL_MODES = [['inline', 'Label before, value after the bar'], ['above', 'Above the bar'], ['below', 'Below the bar'], ['right', 'Right of the bar'], ['left', 'Left of the bar'],
     ['stacked', 'Letters down the side (for upright bars)'], ['along', 'Along the bar (turns with it)'], ['off', 'Hidden']];
 const ANCHORS = [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']];
 const EDGE_SETTING = (id) => ({ key: key(id, 'edge'), label: 'Along the map edge', type: 'choice', default: 'free', options: EDGE_IDS.map((e) => [e, EDGE_LABELS[e]]) });
@@ -468,12 +556,14 @@ function settingsSchema() {
                 out.push({ key: key(g.id, 'icon'), label: 'Icon with the label', type: 'bool', default: true });
             }
             if (g.kind === 'bar') {
-                out.push({ key: key(g.id, 'label'), label: 'Label and value', type: 'choice', default: 'above', options: LABEL_MODES });
+                out.push({ key: key(g.id, 'label'), label: 'Label and value', type: 'choice', default: 'inline', options: LABEL_MODES });
                 out.push({ key: key(g.id, 'lx'), label: 'Label: move left / right', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
                 out.push({ key: key(g.id, 'ly'), label: 'Label: move up / down', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
                 out.push({ key: key(g.id, 'vx'), label: 'Value: move left / right', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
                 out.push({ key: key(g.id, 'vy'), label: 'Value: move up / down', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
                 out.push(EDGE_SETTING(g.id));
+                out.push({ key: key(g.id, 'lane'), label: 'Edge lane (stack along the edge)', type: 'choice', default: 0,
+                    options: [[0, 'On the edge'], [1, '2nd, one bar in'], [2, '3rd'], [3, '4th']] });
                 out.push({ key: key(g.id, 'pair'), label: 'Pair with (side by side)', type: 'choice', default: 'none',
                     options: [['none', 'None (on its own)']].concat(GAUGES.filter((o) => o.kind === 'bar' && o.id !== g.id).map((o) => [o.id, o.title])) });
                 out.push({ key: key(g.id, 'gap'), label: 'Pair distance', type: 'number', unit: 'px', default: 28, steps: range(-80, 80, 4) });
@@ -529,18 +619,29 @@ function effective(s) {
 }
 
 /** The settings an edge preset sets for a bar gauge (keeps its size); null for 'free' or a non-bar. */
-function edgePatch(spec, edge, s) {
+function edgePatch(spec, edge, s, picked) {
     const e = EDGES[edge];
     if (!e || !spec || spec.kind !== 'bar') return null;
     const look = {};
+    // picked = the edge was just chosen: on a slanted edge the default label (before / after the bar) would hang
+    // outside the cutout, so the text goes along the bar instead (the mock-up look). Later label picks are kept.
+    if (picked && e.a !== 0 && String((s || {})[key(spec.id, 'label')] || 'inline') === 'inline') look[key(spec.id, 'label')] = 'along';
     look[key(spec.id, 'style')] = 'straight';
     look[key(spec.id, 'angle')] = e.a;
     look[key(spec.id, 'anchor')] = 'tl';
-    const geo = geometry(spec, Object.assign({}, s || {}, look));
+    const geo = geometry(spec, Object.assign({}, s || {}, look, { [key(spec.id, 'x')]: e.x, [key(spec.id, 'y')]: e.y }));
     const sc = clamp(num(s || {}, key(spec.id, 'size'), 100), 50, 200) / 100;
     // X / Y place the canvas minus its pad (gaugeRect): aim the bar's start at the preset point
-    const rx = Math.round(e.x - (geo.origin[0] - geo.pad[0]) * sc);
-    const ry = Math.round(e.y - (geo.origin[1] - geo.pad[1]) * sc);
+    // lanes (0.9.34): several bars stacked parallel along one edge, each lane one bar plus a gap further in
+    const lane = clamp(Math.round(num(s || {}, key(spec.id, 'lane'), 0)), 0, 3);
+    const BT = clamp(Math.round(num(s || {}, key(spec.id, 'thick'), 20) / 2) * 2, 12, 32);
+    const a = e.a * Math.PI / 180;
+    let nx = -Math.sin(a), ny = Math.cos(a);
+    if (nx * (MAP_W / 2 - e.x) + ny * (MAP_H / 2 - e.y) < 0) { nx = -nx; ny = -ny; }
+    // one bar plus a gap per lane; with text along the bars (inner side) a text band too, so the lanes don't cover it
+    const step = lane * (BT + 14 + (geo.ticks ? 12 : 0) + (geo.label === 'along' ? 60 : 0)) * sc;
+    const rx = Math.round(e.x + nx * step - (geo.origin[0] - geo.pad[0]) * sc);
+    const ry = Math.round(e.y + ny * step - (geo.origin[1] - geo.pad[1]) * sc);
     const cx = clamp(Math.round(rx / 8) * 8, 0, MAP_W), cy = clamp(Math.round(ry / 4) * 4, 0, MAP_H);
     look[key(spec.id, 'x')] = cx;
     look[key(spec.id, 'y')] = cy;
@@ -550,7 +651,7 @@ function edgePatch(spec, edge, s) {
 }
 
 const FAST_KINDS = { gears: true, ramp: true };
-const FAST_IDS = { g_brake: true, g_regen: true, g_power: true, g_rpm: true };
+const FAST_IDS = { g_brake: true, g_regen: true, g_power: true, g_rpm: true, g_hvkw: true, g_pedal: true, g_glat: true, g_glong: true };
 /** Gauges worth drawing between the full 4 Hz renders. */
 const isFast = (spec) => Boolean(FAST_KINDS[spec.kind] || FAST_IDS[spec.id]);
 

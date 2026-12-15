@@ -366,7 +366,22 @@
     "Thickness (segments)": "粗细（分段）",
     "Scale marks": "刻度",
     "Icon with the label": "标签带图标",
-    "Along the bar (turns with it)": "沿条方向（随之旋转）"
+    "Along the bar (turns with it)": "沿条方向（随之旋转）",
+    "2nd, one bar in": "第2条，向内一条",
+    "3rd": "第3条",
+    "4th": "第4条",
+    "Edge lane (stack along the edge)": "边缘车道（沿边缘叠放）",
+    "Gauge: 12V battery": "仪表：12V 电池",
+    "Gauge: accel / brake g": "仪表：加速 / 制动 g",
+    "Gauge: accelerator pedal": "仪表：油门踏板",
+    "Gauge: battery power (charge / use)": "仪表：电池功率（充电 / 使用）",
+    "Gauge: boost pressure": "仪表：增压压力",
+    "Gauge: cornering g": "仪表：过弯 g",
+    "Gauge: electric range": "仪表：纯电续航",
+    "Gauge: engine torque": "仪表：发动机扭矩",
+    "Gauge: intake air temperature": "仪表：进气温度",
+    "Label before, value after the bar": "标签在前，数值在条后",
+    "On the edge": "在边缘上"
   },
   "runtime": {
     "langName.en": "英语",

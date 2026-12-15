@@ -121,11 +121,17 @@ class LayoutStudio {
             if (it.kind !== 'gauge' || it.spec.kind !== 'bar') return;
             const ids = mapGauges.EDGE_IDS.filter((e) => e !== 'free');
             const cur = ids.indexOf(s[k('edge')]);
-            const d = dx || dy;
-            const nxt = ids[((cur < 0 ? (d > 0 ? -1 : 0) : cur) + d + ids.length) % ids.length];
-            set(k('edge'), nxt);
+            let nxt = s[k('edge')];
+            if (dx || cur < 0) {
+                const d = dx || 1;
+                nxt = ids[((cur < 0 ? (d > 0 ? -1 : 0) : cur) + d + ids.length) % ids.length];
+                set(k('edge'), nxt);
+            } else {
+                // Up / Down: the lane, stacking bars along the same edge (Down = further in)
+                set(k('lane'), clamp(Math.round(num(s[k('lane')], 0)) + dy, 0, 3));
+            }
             // without main.js's listener (tests, bench) apply it here too
-            const patch = mapGauges.edgePatch(it.spec, nxt, s);
+            const patch = mapGauges.edgePatch(it.spec, nxt, s, Boolean(dx || cur < 0));
             if (patch) Object.keys(patch).forEach((pk) => set(pk, patch[pk]));
             return;
         }
@@ -271,7 +277,7 @@ class LayoutStudio {
             : (this.mode === 'label' || this.mode === 'value') ? (it.kind === 'gauge' && it.spec.kind === 'bar'
                 ? ('Arrows move the ' + this.mode + ' 2 px  (' + num(s['mw_' + it.id + '_' + this.mode[0] + 'x'], 0) + ', ' + num(s['mw_' + it.id + '_' + this.mode[0] + 'y'], 0) + ')')
                 : 'Only bar gauges have a separate label and value')
-                : (it.spec.kind === 'bar' ? 'Arrows: along the map edge - ' + (mapGauges.EDGE_LABELS[s['mw_' + it.id + '_edge']] || 'pick one')
+                : (it.spec.kind === 'bar' ? 'Edge: ' + (mapGauges.EDGE_LABELS[s['mw_' + it.id + '_edge']] || 'Left / Right pick one') + '  lane ' + (num(s['mw_' + it.id + '_lane'], 0) + 1)
                     : 'Edge presets are for the bar gauges');
         cv.roundRect(PX, y - 4, PW, 34, 8, [28, 34, 44, 255]);
         cv.text(modeText, PX + 12, y + 21, 20, WHITE, { font: 'label' });

@@ -366,7 +366,22 @@
     "Thickness (segments)": "Grosor (segmentos)",
     "Scale marks": "Marcas de escala",
     "Icon with the label": "Icono con la etiqueta",
-    "Along the bar (turns with it)": "A lo largo de la barra (gira con ella)"
+    "Along the bar (turns with it)": "A lo largo de la barra (gira con ella)",
+    "2nd, one bar in": "2.º, una barra hacia dentro",
+    "3rd": "3.º",
+    "4th": "4.º",
+    "Edge lane (stack along the edge)": "Carril del borde (apilar a lo largo del borde)",
+    "Gauge: 12V battery": "Indicador: batería 12V",
+    "Gauge: accel / brake g": "Indicador: g de aceleración / frenada",
+    "Gauge: accelerator pedal": "Indicador: pedal del acelerador",
+    "Gauge: battery power (charge / use)": "Indicador: potencia de batería (carga / uso)",
+    "Gauge: boost pressure": "Indicador: presión del turbo",
+    "Gauge: cornering g": "Indicador: g en curva",
+    "Gauge: electric range": "Indicador: autonomía eléctrica",
+    "Gauge: engine torque": "Indicador: par motor",
+    "Gauge: intake air temperature": "Indicador: temperatura del aire de admisión",
+    "Label before, value after the bar": "Etiqueta antes, valor después de la barra",
+    "On the edge": "En el borde"
   },
   "runtime": {
     "langName.en": "Inglés",
