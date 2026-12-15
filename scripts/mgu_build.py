@@ -380,13 +380,20 @@ def build_ui(spec):
 def promote_unicode_resources(ui, strings):
     """Promote static non-empty Text cells to stable StringIds + reserve dynamic UTF-8 slots."""
     counter = [0]
+    # cluster-plus-tuned 0.9.33: one StringId per distinct text (the gauge menus repeat the same labels and
+    # options many times; the HMI allows 1024 strings). Identical texts translate identically, so a shared id
+    # stays right when the runtime rewrites it in another language.
+    by_text = {}
 
     def visit(obj):
         if isinstance(obj, dict):
             val = obj.get('value')
             if obj.get('type') == 'Text' and isinstance(val, str) and val:
-                s_id = 'SID_CN_STATIC_%04d' % counter[0]
-                counter[0] += 1
+                s_id = by_text.get(val)
+                if s_id is None:
+                    s_id = 'SID_CN_STATIC_%04d' % counter[0]
+                    counter[0] += 1
+                    by_text[val] = s_id
                 strings[s_id] = val
                 obj.update(value=s_id, type='StringId')
             else:

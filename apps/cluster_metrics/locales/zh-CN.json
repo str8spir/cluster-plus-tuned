@@ -356,7 +356,17 @@
     "Label: move left / right": "标签：左右移动",
     "Label: move up / down": "标签：上下移动",
     "Value: move left / right": "数值：左右移动",
-    "Value: move up / down": "数值：上下移动"
+    "Value: move up / down": "数值：上下移动",
+    "Gauge: rpm / shift": "仪表：转速 / 换挡",
+    "Look": "外观",
+    "Segments in a frame": "框内分段",
+    "Thin line": "细线",
+    "Boxed gears, green to red": "方框挡位，绿到红",
+    "Letters on a line": "线上字母",
+    "Thickness (segments)": "粗细（分段）",
+    "Scale marks": "刻度",
+    "Icon with the label": "标签带图标",
+    "Along the bar (turns with it)": "沿条方向（随之旋转）"
   },
   "runtime": {
     "langName.en": "英语",

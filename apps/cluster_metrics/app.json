@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.32",
+  "version": "0.9.33",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -605,6 +605,11 @@
         ],
         [
           "tworow",
+          "BTN_MW_G_RPM",
+          "Gauge: rpm / shift"
+        ],
+        [
+          "tworow",
           "BTN_MW_G_GEARS",
           "Gauge: gear strip"
         ],
@@ -922,17 +927,21 @@
         "mw_g_brake_fx",
         "mw_g_brake_fy",
         "mw_g_brake_size",
+        "mw_g_brake_look",
+        "mw_g_brake_thick",
         "mw_g_brake_angle",
+        "mw_g_brake_style",
+        "mw_g_brake_bend",
+        "mw_g_brake_edge",
+        "mw_g_brake_pair",
+        "mw_g_brake_gap",
         "mw_g_brake_label",
         "mw_g_brake_lx",
         "mw_g_brake_ly",
         "mw_g_brake_vx",
         "mw_g_brake_vy",
-        "mw_g_brake_style",
-        "mw_g_brake_bend",
-        "mw_g_brake_edge",
-        "mw_g_brake_pair",
-        "mw_g_brake_gap"
+        "mw_g_brake_ticks",
+        "mw_g_brake_icon"
       ]
     },
     {
@@ -948,17 +957,21 @@
         "mw_g_regen_fx",
         "mw_g_regen_fy",
         "mw_g_regen_size",
+        "mw_g_regen_look",
+        "mw_g_regen_thick",
         "mw_g_regen_angle",
+        "mw_g_regen_style",
+        "mw_g_regen_bend",
+        "mw_g_regen_edge",
+        "mw_g_regen_pair",
+        "mw_g_regen_gap",
         "mw_g_regen_label",
         "mw_g_regen_lx",
         "mw_g_regen_ly",
         "mw_g_regen_vx",
         "mw_g_regen_vy",
-        "mw_g_regen_style",
-        "mw_g_regen_bend",
-        "mw_g_regen_edge",
-        "mw_g_regen_pair",
-        "mw_g_regen_gap"
+        "mw_g_regen_ticks",
+        "mw_g_regen_icon"
       ]
     },
     {
@@ -974,17 +987,21 @@
         "mw_g_power_fx",
         "mw_g_power_fy",
         "mw_g_power_size",
+        "mw_g_power_look",
+        "mw_g_power_thick",
         "mw_g_power_angle",
+        "mw_g_power_style",
+        "mw_g_power_bend",
+        "mw_g_power_edge",
+        "mw_g_power_pair",
+        "mw_g_power_gap",
         "mw_g_power_label",
         "mw_g_power_lx",
         "mw_g_power_ly",
         "mw_g_power_vx",
         "mw_g_power_vy",
-        "mw_g_power_style",
-        "mw_g_power_bend",
-        "mw_g_power_edge",
-        "mw_g_power_pair",
-        "mw_g_power_gap"
+        "mw_g_power_ticks",
+        "mw_g_power_icon"
       ]
     },
     {
@@ -1000,17 +1017,21 @@
         "mw_g_oil_fx",
         "mw_g_oil_fy",
         "mw_g_oil_size",
+        "mw_g_oil_look",
+        "mw_g_oil_thick",
         "mw_g_oil_angle",
+        "mw_g_oil_style",
+        "mw_g_oil_bend",
+        "mw_g_oil_edge",
+        "mw_g_oil_pair",
+        "mw_g_oil_gap",
         "mw_g_oil_label",
         "mw_g_oil_lx",
         "mw_g_oil_ly",
         "mw_g_oil_vx",
         "mw_g_oil_vy",
-        "mw_g_oil_style",
-        "mw_g_oil_bend",
-        "mw_g_oil_edge",
-        "mw_g_oil_pair",
-        "mw_g_oil_gap"
+        "mw_g_oil_ticks",
+        "mw_g_oil_icon"
       ]
     },
     {
@@ -1026,17 +1047,21 @@
         "mw_g_cool_fx",
         "mw_g_cool_fy",
         "mw_g_cool_size",
+        "mw_g_cool_look",
+        "mw_g_cool_thick",
         "mw_g_cool_angle",
+        "mw_g_cool_style",
+        "mw_g_cool_bend",
+        "mw_g_cool_edge",
+        "mw_g_cool_pair",
+        "mw_g_cool_gap",
         "mw_g_cool_label",
         "mw_g_cool_lx",
         "mw_g_cool_ly",
         "mw_g_cool_vx",
         "mw_g_cool_vy",
-        "mw_g_cool_style",
-        "mw_g_cool_bend",
-        "mw_g_cool_edge",
-        "mw_g_cool_pair",
-        "mw_g_cool_gap"
+        "mw_g_cool_ticks",
+        "mw_g_cool_icon"
       ]
     },
     {
@@ -1052,17 +1077,21 @@
         "mw_g_gbx_fx",
         "mw_g_gbx_fy",
         "mw_g_gbx_size",
+        "mw_g_gbx_look",
+        "mw_g_gbx_thick",
         "mw_g_gbx_angle",
+        "mw_g_gbx_style",
+        "mw_g_gbx_bend",
+        "mw_g_gbx_edge",
+        "mw_g_gbx_pair",
+        "mw_g_gbx_gap",
         "mw_g_gbx_label",
         "mw_g_gbx_lx",
         "mw_g_gbx_ly",
         "mw_g_gbx_vx",
         "mw_g_gbx_vy",
-        "mw_g_gbx_style",
-        "mw_g_gbx_bend",
-        "mw_g_gbx_edge",
-        "mw_g_gbx_pair",
-        "mw_g_gbx_gap"
+        "mw_g_gbx_ticks",
+        "mw_g_gbx_icon"
       ]
     },
     {
@@ -1078,17 +1107,21 @@
         "mw_g_btemp_fx",
         "mw_g_btemp_fy",
         "mw_g_btemp_size",
+        "mw_g_btemp_look",
+        "mw_g_btemp_thick",
         "mw_g_btemp_angle",
+        "mw_g_btemp_style",
+        "mw_g_btemp_bend",
+        "mw_g_btemp_edge",
+        "mw_g_btemp_pair",
+        "mw_g_btemp_gap",
         "mw_g_btemp_label",
         "mw_g_btemp_lx",
         "mw_g_btemp_ly",
         "mw_g_btemp_vx",
         "mw_g_btemp_vy",
-        "mw_g_btemp_style",
-        "mw_g_btemp_bend",
-        "mw_g_btemp_edge",
-        "mw_g_btemp_pair",
-        "mw_g_btemp_gap"
+        "mw_g_btemp_ticks",
+        "mw_g_btemp_icon"
       ]
     },
     {
@@ -1104,17 +1137,50 @@
         "mw_g_soc_fx",
         "mw_g_soc_fy",
         "mw_g_soc_size",
+        "mw_g_soc_look",
+        "mw_g_soc_thick",
         "mw_g_soc_angle",
+        "mw_g_soc_style",
+        "mw_g_soc_bend",
+        "mw_g_soc_edge",
+        "mw_g_soc_pair",
+        "mw_g_soc_gap",
         "mw_g_soc_label",
         "mw_g_soc_lx",
         "mw_g_soc_ly",
         "mw_g_soc_vx",
         "mw_g_soc_vy",
-        "mw_g_soc_style",
-        "mw_g_soc_bend",
-        "mw_g_soc_edge",
-        "mw_g_soc_pair",
-        "mw_g_soc_gap"
+        "mw_g_soc_ticks",
+        "mw_g_soc_icon"
+      ]
+    },
+    {
+      "name": "MW_G_RPM",
+      "kind": "menu",
+      "title": "Gauge: rpm / shift",
+      "settings": [
+        "mw_g_rpm_show",
+        "mw_g_rpm_anchor",
+        "mw_g_rpm_x",
+        "mw_g_rpm_y",
+        "mw_g_rpm_fx",
+        "mw_g_rpm_fy",
+        "mw_g_rpm_size",
+        "mw_g_rpm_look",
+        "mw_g_rpm_thick",
+        "mw_g_rpm_angle",
+        "mw_g_rpm_style",
+        "mw_g_rpm_bend",
+        "mw_g_rpm_edge",
+        "mw_g_rpm_pair",
+        "mw_g_rpm_gap",
+        "mw_g_rpm_label",
+        "mw_g_rpm_lx",
+        "mw_g_rpm_ly",
+        "mw_g_rpm_vx",
+        "mw_g_rpm_vy",
+        "mw_g_rpm_ticks",
+        "mw_g_rpm_icon"
       ]
     },
     {
@@ -1130,6 +1196,7 @@
         "mw_g_gears_fx",
         "mw_g_gears_fy",
         "mw_g_gears_size",
+        "mw_g_gears_look",
         "mw_g_gears_angle",
         "mw_g_gears_style",
         "mw_g_gears_bend"
@@ -8195,6 +8262,54 @@
       ]
     },
     {
+      "key": "mw_g_brake_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_brake_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_brake_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_brake_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_brake_label",
       "label": "Label and value",
       "type": "choice",
@@ -8219,6 +8334,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -8667,6 +8786,10 @@
         [
           "g_soc",
           "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
@@ -9248,6 +9371,54 @@
       ]
     },
     {
+      "key": "mw_g_regen_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_regen_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_regen_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_regen_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_regen_label",
       "label": "Label and value",
       "type": "choice",
@@ -9272,6 +9443,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -9720,6 +9895,10 @@
         [
           "g_soc",
           "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
@@ -10301,6 +10480,54 @@
       ]
     },
     {
+      "key": "mw_g_power_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_power_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_power_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_power_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_power_label",
       "label": "Label and value",
       "type": "choice",
@@ -10325,6 +10552,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -10773,6 +11004,10 @@
         [
           "g_soc",
           "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
@@ -11354,6 +11589,54 @@
       ]
     },
     {
+      "key": "mw_g_oil_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_oil_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_oil_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_oil_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_oil_label",
       "label": "Label and value",
       "type": "choice",
@@ -11378,6 +11661,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -11826,6 +12113,10 @@
         [
           "g_soc",
           "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
@@ -12407,6 +12698,54 @@
       ]
     },
     {
+      "key": "mw_g_cool_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_cool_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_cool_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_cool_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_cool_label",
       "label": "Label and value",
       "type": "choice",
@@ -12431,6 +12770,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -12879,6 +13222,10 @@
         [
           "g_soc",
           "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
@@ -13460,6 +13807,54 @@
       ]
     },
     {
+      "key": "mw_g_gbx_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_gbx_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_gbx_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_gbx_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_gbx_label",
       "label": "Label and value",
       "type": "choice",
@@ -13484,6 +13879,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -13932,6 +14331,10 @@
         [
           "g_soc",
           "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
@@ -14513,6 +14916,54 @@
       ]
     },
     {
+      "key": "mw_g_btemp_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_btemp_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_btemp_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_btemp_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_btemp_label",
       "label": "Label and value",
       "type": "choice",
@@ -14537,6 +14988,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -14985,6 +15440,10 @@
         [
           "g_soc",
           "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
@@ -15566,6 +16025,54 @@
       ]
     },
     {
+      "key": "mw_g_soc_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_soc_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_soc_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_soc_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "mw_g_soc_label",
       "label": "Label and value",
       "type": "choice",
@@ -15590,6 +16097,10 @@
         [
           "stacked",
           "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
         ],
         [
           "off",
@@ -16038,11 +16549,1124 @@
         [
           "g_btemp",
           "Gauge: battery temperature"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
         ]
       ]
     },
     {
       "key": "mw_g_soc_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rpm_show",
+      "label": "Show",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "mw_g_rpm_x",
+      "label": "Position X",
+      "type": "number",
+      "unit": "px",
+      "default": 824,
+      "steps": [
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80,
+        88,
+        96,
+        104,
+        112,
+        120,
+        128,
+        136,
+        144,
+        152,
+        160,
+        168,
+        176,
+        184,
+        192,
+        200,
+        208,
+        216,
+        224,
+        232,
+        240,
+        248,
+        256,
+        264,
+        272,
+        280,
+        288,
+        296,
+        304,
+        312,
+        320,
+        328,
+        336,
+        344,
+        352,
+        360,
+        368,
+        376,
+        384,
+        392,
+        400,
+        408,
+        416,
+        424,
+        432,
+        440,
+        448,
+        456,
+        464,
+        472,
+        480,
+        488,
+        496,
+        504,
+        512,
+        520,
+        528,
+        536,
+        544,
+        552,
+        560,
+        568,
+        576,
+        584,
+        592,
+        600,
+        608,
+        616,
+        624,
+        632,
+        640,
+        648,
+        656,
+        664,
+        672,
+        680,
+        688,
+        696,
+        704,
+        712,
+        720,
+        728,
+        736,
+        744,
+        752,
+        760,
+        768,
+        776,
+        784,
+        792,
+        800,
+        808,
+        816,
+        824,
+        832,
+        840,
+        848,
+        856,
+        864,
+        872,
+        880,
+        888,
+        896,
+        904,
+        912,
+        920,
+        928,
+        936,
+        944,
+        952,
+        960,
+        968,
+        976,
+        984,
+        992,
+        1000,
+        1008,
+        1016,
+        1024,
+        1032,
+        1040,
+        1048,
+        1056,
+        1064,
+        1072,
+        1080,
+        1088
+      ]
+    },
+    {
+      "key": "mw_g_rpm_y",
+      "label": "Position Y",
+      "type": "number",
+      "unit": "px",
+      "default": 300,
+      "steps": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80,
+        84,
+        88,
+        92,
+        96,
+        100,
+        104,
+        108,
+        112,
+        116,
+        120,
+        124,
+        128,
+        132,
+        136,
+        140,
+        144,
+        148,
+        152,
+        156,
+        160,
+        164,
+        168,
+        172,
+        176,
+        180,
+        184,
+        188,
+        192,
+        196,
+        200,
+        204,
+        208,
+        212,
+        216,
+        220,
+        224,
+        228,
+        232,
+        236,
+        240,
+        244,
+        248,
+        252,
+        256,
+        260,
+        264,
+        268,
+        272,
+        276,
+        280,
+        284,
+        288,
+        292,
+        296,
+        300,
+        304,
+        308,
+        312,
+        316,
+        320,
+        324,
+        328,
+        332,
+        336,
+        340,
+        344,
+        348,
+        352,
+        356,
+        360,
+        364,
+        368,
+        372,
+        376,
+        380,
+        384,
+        388,
+        392,
+        396,
+        400,
+        404,
+        408,
+        412,
+        416,
+        420,
+        424,
+        428,
+        432,
+        436,
+        440,
+        444,
+        448,
+        452,
+        456,
+        460,
+        464,
+        468,
+        472,
+        476,
+        480
+      ]
+    },
+    {
+      "key": "mw_g_rpm_fx",
+      "label": "Fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "key": "mw_g_rpm_fy",
+      "label": "Fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "key": "mw_g_rpm_size",
+      "label": "Size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200
+      ]
+    },
+    {
+      "key": "mw_g_rpm_style",
+      "label": "Shape",
+      "type": "choice",
+      "default": "straight",
+      "options": [
+        [
+          "straight",
+          "Straight"
+        ],
+        [
+          "curved",
+          "Curved (follow the map edge)"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rpm_bend",
+      "label": "Curve (end to end)",
+      "type": "number",
+      "unit": "°",
+      "default": 30,
+      "steps": [
+        -90,
+        -85,
+        -80,
+        -75,
+        -70,
+        -65,
+        -60,
+        -55,
+        -50,
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90
+      ]
+    },
+    {
+      "key": "mw_g_rpm_angle",
+      "label": "Angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
+        -90,
+        -85,
+        -80,
+        -75,
+        -70,
+        -65,
+        -60,
+        -55,
+        -50,
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_rpm_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rpm_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rpm_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_rpm_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_rpm_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_rpm_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
+        ],
+        [
+          "off",
+          "Hidden"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rpm_lx",
+      "label": "Label: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rpm_ly",
+      "label": "Label: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rpm_vx",
+      "label": "Value: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rpm_vy",
+      "label": "Value: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rpm_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rpm_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rpm_gap",
       "label": "Pair distance",
       "type": "number",
       "unit": "px",
@@ -16615,6 +18239,22 @@
         [
           "br",
           "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_gears_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "boxes",
+      "options": [
+        [
+          "boxes",
+          "Boxed gears, green to red"
+        ],
+        [
+          "text",
+          "Letters on a line"
         ]
       ]
     },

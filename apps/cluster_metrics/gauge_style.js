@@ -1,0 +1,190 @@
+'use strict';
+/**
+ * gauge_style.js - cluster-plus-tuned 0.9.33: the "segments" look for the map-area bar gauges, after Sorin's
+ * mock-up (2026-12-15): chunky LED-ladder segments inside a thin frame, the segment cuts level with the screen
+ * (so a slanted bar ends like a parallelogram along the map's cut-out), a colour ramp along the bar, scale
+ * marks, an icon with the label, text that can run along the bar, and boxed gear cells.
+ */
+const icons = require('./map_icons');
+
+const c01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const { Canvas } = require('./lib/canvas');
+
+const hexCache = Object.create(null);
+function rgba(c) {
+    if (Array.isArray(c)) return c.length === 4 ? c : [c[0], c[1], c[2], 255];
+    if (hexCache[c]) return hexCache[c];
+    const s = String(c).replace('#', '');
+    const v = [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16), s.length >= 8 ? parseInt(s.slice(6, 8), 16) : 255];
+    hexCache[c] = v;
+    return v;
+}
+function mix(a, b, t) { a = rgba(a); b = rgba(b); return [0, 1, 2, 3].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)); }
+function rampAt(stops, f) {
+    if (!stops || !stops.length) return [255, 255, 255, 255];
+    if (stops.length === 1) return rgba(stops[0]);
+    const x = c01(f) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x));
+    return mix(stops[i], stops[i + 1], x - i);
+}
+
+// colour ramps along the bar (start -> end)
+const RAMPS = {
+    amber: ['#8a5a12', '#e0a530', '#ffd95a'],
+    green: ['#1f7a3a', '#35c95f', '#9cff9e'],
+    red: ['#7a1f1f', '#e04040', '#ff8a7a'],
+    cyan: ['#1d5f8a', '#38c7ff', '#a8ecff'],
+    shift: ['#2fbf4f', '#9be33a', '#ffd23a', '#ff8a2a', '#ff3b30'],
+    white: ['#9aa4b2', '#e8edf3', '#ffffff'],
+};
+
+// the icon each gauge shows beside its label
+const ICONS = {
+    g_oil: icons.oilCan, g_cool: icons.coolant, g_gbx: icons.gearbox, g_btemp: (cv, x, y, s, col) => icons.battery(cv, x, y, s, col, {}),
+    g_soc: (cv, x, y, s, col) => icons.battery(cv, x, y, s, col, {}), g_brake: icons.brakeDisc, g_regen: icons.bolt, g_power: icons.engine, g_rpm: icons.engine,
+};
+
+/** The level cut: s + d * k is constant along a screen-level line (horizontal for upright bars, vertical for flat ones). */
+function cutSlope(path) {
+    const P = path.pts, a = P[0], b = P[Math.min(P.length - 1, 4)];
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const k = Math.abs(s) > Math.abs(c) ? c / s : -s / c;
+    return clamp(k, -1.2, 1.2);
+}
+
+/**
+ * Paint a segmented bar. m: barModel ({ segs, ramp, col, zones, blink }); T: half thickness.
+ * blinkOn: the lit segments' blink phase (rpm at the shift point).
+ */
+function paintSegments(cv, geo, m, T, blinkOn) {
+    const f = geo.field, path = geo.path, L = path.all, S = f.S, D = f.D, idx = f.idx, w = cv.w;
+    const k = geo.cut === undefined ? (geo.cut = cutSlope(path)) : geo.cut;
+    const n = Math.max(6, Math.round(L / 15)), segLen = L / n, gap = Math.max(2, segLen * 0.22);
+    let frac = 0;
+    (m.segs || []).forEach((sg) => { frac = Math.max(frac, sg[1]); });
+    const base = m.ramp ? RAMPS[m.ramp] : null;
+    const frameCol = mix(base ? rampAt(base, 0.6) : rgba(m.col || '#e8edf3'), [0, 0, 0, 255], 0.25);
+    frameCol[3] = 220;
+    const dark = [2, 6, 12, 170];
+    for (let j = 0; j < idx.length; j++) {
+        const i = idx[j], s = S[i], d = D[i], ad = Math.abs(d);
+        if (ad > T + 4) continue;
+        const sp = s + d * k;
+        if (sp < -4 || sp > L + 4) continue;
+        const x = i % w, y = (i / w) | 0;
+        const inner = ad <= T && sp >= 0 && sp <= L;
+        if (!inner) {
+            // the frame: a thin line round the bar, a dark hairline inside it
+            const fr = (ad > T + 1.5 && ad <= T + 3.2 && sp >= -3.2 && sp <= L + 3.2) || ((sp < -1.5 || sp > L + 1.5) && ad <= T + 3.2);
+            if (fr) cv._blend(x, y, frameCol, c01(T + 3.7 - ad) * c01(sp + 3.7) * c01(L + 3.7 - sp));
+            else cv._blend(x, y, dark, 1);
+            continue;
+        }
+        const seg = Math.floor(sp / segLen), r = sp - seg * segLen;
+        if (r > segLen - gap) { cv._blend(x, y, dark, 1); continue; }
+        const pos = (seg + 0.5) / n;
+        let col;
+        if (pos <= frac + 0.5 / n && frac > 0.002) {
+            if (m.warnCol) col = rgba(m.warnCol);
+            else if (base) col = rampAt(base, pos);
+            else {
+                const sg = (m.segs || []).find((q) => pos >= q[0] - 0.5 / n && pos <= q[1] + 0.5 / n) || m.segs[m.segs.length - 1];
+                col = rgba(sg[2]);
+            }
+            if (m.blink && !blinkOn) col = mix(col, [0, 0, 0, 255], 0.65);
+            // a little light on the leading edge of each segment
+            if (r < 1.5) col = mix(col, '#ffffff', 0.25);
+        } else {
+            const c0 = base ? rampAt(base, pos) : rgba(m.col || '#9aa4b2');
+            col = [c0[0], c0[1], c0[2], 52];
+        }
+        cv._blend(x, y, col, c01(T + 0.5 - ad));
+    }
+}
+
+/** Text drawn on its own canvas and turned by ang (radians) about its centre (cx, cy). */
+function rotText(cv, str, cx, cy, ang, size, col, drawText, opts) {
+    const tw = Math.ceil(cv.textWidth(str, size, opts) + 8), th = Math.ceil(size * 1.6);
+    if (tw < 4) return;
+    const tc = new Canvas(tw, th);
+    drawText(tc, str, 4, Math.round(size * 1.15), size, col, Object.assign({}, opts, { align: 'left' }));
+    const ca = Math.cos(ang), sa = Math.sin(ang), hw = tw / 2, hh = th / 2;
+    const ex = Math.abs(ca) * hw + Math.abs(sa) * hh, ey = Math.abs(sa) * hw + Math.abs(ca) * hh;
+    const d = tc.d;
+    for (let py = Math.floor(cy - ey); py <= Math.ceil(cy + ey); py++) {
+        for (let px = Math.floor(cx - ex); px <= Math.ceil(cx + ex); px++) {
+            const dx = px + 0.5 - cx, dy = py + 0.5 - cy;
+            const u = dx * ca + dy * sa + hw - 0.5, v = -dx * sa + dy * ca + hh - 0.5;
+            if (u < 0 || v < 0 || u >= tw - 1 || v >= th - 1) continue;
+            const iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv;
+            const a = (iv * tw + iu) * 4, b = a + 4, e = a + tw * 4, g = e + 4;
+            const wa = (1 - fu) * (1 - fv), wb = fu * (1 - fv), we = (1 - fu) * fv, wg = fu * fv;
+            const al = d[a + 3] * wa + d[b + 3] * wb + d[e + 3] * we + d[g + 3] * wg;
+            if (al < 2) continue;
+            const c = [0, 1, 2].map((q) => (d[a + q] * d[a + 3] * wa + d[b + q] * d[b + 3] * wb + d[e + q] * d[e + 3] * we + d[g + q] * d[g + 3] * wg) / al);
+            c.push(255);
+            cv._blend(px, py, c, al / 255);
+        }
+    }
+}
+
+/** The direction of the path at s (radians), and the point there offset d across it. */
+function frameAt(path, s, d, pointAt) {
+    const L = path.all, p0 = pointAt(path, clamp(s - 3, 0, L)), p1 = pointAt(path, clamp(s + 3, 0, L));
+    const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    const p = pointAt(path, clamp(s, 0, L));
+    return { ang, x: p[0] - Math.sin(ang) * d, y: p[1] + Math.cos(ang) * d };
+}
+
+/** Scale marks (0 / half / full) beside the bar, small and upright. */
+function paintTicks(cv, geo, m, T, drawText, pointAt) {
+    if (!m.scale) return;
+    const L = geo.path.all;
+    [[0, m.scale[0]], [0.5, m.scale[1]], [1, m.scale[2]]].forEach((tk) => {
+        if (tk[1] === undefined || tk[1] === null || tk[1] === '') return;
+        const fr = frameAt(geo.path, tk[0] * L, T + 10, pointAt);
+        drawText(cv, String(tk[1]), fr.x, fr.y + 4, 11, [200, 210, 222, 230], { font: 'bold', align: 'center' });
+    });
+}
+
+/** Label along the bar (turned with it, never upside down), the value upright past the bar's middle. */
+function paintAlong(cv, geo, m, T, ctx, pointAt, icon) {
+    const L = geo.path.all, o = geo.off || [0, 0, 0, 0];
+    const mid = frameAt(geo.path, L * 0.42, -(T + 14), pointAt);
+    let ang = mid.ang;
+    if (Math.cos(ang) < -0.01 || (Math.abs(Math.cos(ang)) <= 0.01 && Math.sin(ang) > 0)) ang += Math.PI;
+    rotText(cv, m.label, mid.x + o[0], mid.y + o[1], ang, 15, ctx.COL.tagBlue, ctx.drawText, { font: 'bold', spacing: 1 });
+    if (icon) {
+        const e = frameAt(geo.path, L * 0.9, -(T + 16), pointAt);
+        icon(cv, e.x - 9 + o[0], e.y - 9 + o[1], 18, ctx.COL.tagBlue);
+    }
+    const v = frameAt(geo.path, L * 0.66, T + 38, pointAt);
+    ctx.drawText(cv, m.value, v.x + o[2], v.y + 8 + o[3], 22, m.col, { font: 'bold', align: 'center' });
+}
+
+/** Boxed gear cells: the stage letter, then 1..8 shaded green to red, the current one lit. */
+function paintGearBoxes(cv, geo, g, ctx, state, pointAt) {
+    const path = geo.path, L = path.all;
+    const cells = [g.stageLetter, '1', '2', '3', '4', '5', '6', '7', '8'];
+    const n = cells.length, pitch = L / (n - 1);
+    const blink = Math.floor((ctx.now || 0) / 90) % 2 === 0;
+    let anim = false;
+    for (let i = 0; i < n; i++) {
+        const p = pointAt(path, i * pitch);
+        const gearNo = i;                       // 0 = stage letter
+        const cur = i === 0 ? g.gearIdx < 0 : g.gearIdx === 3 + i;
+        const shade = i === 0 ? rgba('#9aa4b2') : rampAt(RAMPS.shift, (i - 1) / 7);
+        let fill = cur ? (g.electric ? rgba('#3d9bff') : shade) : [shade[0], shade[1], shade[2], 70];
+        let border = cur ? [255, 255, 255, 255] : [shade[0], shade[1], shade[2], 150];
+        if (g.hintIdx === 3 + gearNo && gearNo > 0) { anim = true; border = blink ? rgba('#ef4444') : [239, 68, 68, 80]; fill = blink ? [239, 68, 68, 140] : fill; }
+        const bw = Math.min(30, pitch - 3), bh = 30;
+        cv.roundRect(p[0] - bw / 2, p[1] - bh / 2, bw, bh, 4, [2, 6, 12, 200]);
+        cv.roundRect(p[0] - bw / 2 + 1.5, p[1] - bh / 2 + 1.5, bw - 3, bh - 3, 3, fill);
+        cv.strokeRoundRect(p[0] - bw / 2, p[1] - bh / 2, bw, bh, 4, cur ? 2 : 1.2, border);
+        ctx.drawText(cv, cells[i], p[0], p[1] + 7, cur ? 20 : 17, cur ? [255, 255, 255, 255] : [235, 240, 246, 220], { font: 'bold', align: 'center' });
+    }
+    return anim;
+}
+
+module.exports = { RAMPS, ICONS, paintSegments, rotText, paintTicks, paintAlong, paintGearBoxes, cutSlope, rampAt, frameAt };

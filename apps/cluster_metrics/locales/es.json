@@ -356,7 +356,17 @@
     "Label: move left / right": "Etiqueta: mover izquierda / derecha",
     "Label: move up / down": "Etiqueta: mover arriba / abajo",
     "Value: move left / right": "Valor: mover izquierda / derecha",
-    "Value: move up / down": "Valor: mover arriba / abajo"
+    "Value: move up / down": "Valor: mover arriba / abajo",
+    "Gauge: rpm / shift": "Indicador: rpm / cambio",
+    "Look": "Aspecto",
+    "Segments in a frame": "Segmentos en un marco",
+    "Thin line": "Línea fina",
+    "Boxed gears, green to red": "Marchas en cajas, de verde a rojo",
+    "Letters on a line": "Letras en una línea",
+    "Thickness (segments)": "Grosor (segmentos)",
+    "Scale marks": "Marcas de escala",
+    "Icon with the label": "Icono con la etiqueta",
+    "Along the bar (turns with it)": "A lo largo de la barra (gira con ella)"
   },
   "runtime": {
     "langName.en": "Inglés",

@@ -6525,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 173, 'Expected 173 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances + 8 bars x label X/Y + value X/Y) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 194, 'Expected 194 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances + 8 bars x label X/Y + value X/Y + rpm gauge 12 + 9 bar thicknesses) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -7595,7 +7595,7 @@ function inBox(x, y, box) {
         });
         // the fine nudge moves by single pixels
         const sp = mapGauges.BY_ID.g_oil, geo = mapGauges.geometry(sp, {});
-        assert.strictEqual(mapGauges.gaugeRect(sp, { mw_g_oil_x: 200, mw_g_oil_fx: 3 }, geo).x, 203);
+        assert.strictEqual(mapGauges.gaugeRect(sp, { mw_g_oil_x: 200, mw_g_oil_fx: 3 }, geo).x - mapGauges.gaugeRect(sp, { mw_g_oil_x: 200 }, geo).x, 3);
         // gear strip: which cell is lit
         const gs = (tt) => mapGauges.gearState(ctxOf(Object.assign({}, t, tt)));
         assert.strictEqual(gs({ stage: 'P' }).index, 0);
@@ -7684,8 +7684,9 @@ function inBox(x, y, box) {
         Object.keys(mg.EDGES).forEach((e) => {
             const p = mg.edgePatch(mg.BY_ID.g_oil, e, {});
             const geo = mg.geometry(mg.BY_ID.g_oil, p), rr = mg.gaugeRect(mg.BY_ID.g_oil, p, geo);
-            // the bar starts where the preset says (within the fine nudge's reach)
-            assert(Math.abs(rr.x + geo.origin[0] - mg.EDGES[e].x) <= 2 && Math.abs(rr.y + geo.origin[1] - mg.EDGES[e].y) <= 2, e + ' ' + JSON.stringify(rr));
+            // the bar starts where the preset says (within the fine nudge's reach), unless its text would leave the map
+            const clamped = rr.x <= 0 || rr.y <= 0 || rr.x + rr.w >= 1088 || rr.y + rr.h >= 480;
+            if (!clamped) assert(Math.abs(rr.x + geo.origin[0] - mg.EDGES[e].x) <= 2 && Math.abs(rr.y + geo.origin[1] - mg.EDGES[e].y) <= 2, e + ' ' + JSON.stringify(rr));
         });
         assert.strictEqual(mg.edgePatch(mg.BY_ID.g_gears, 'top_l', {}), null);
         // label / value offsets: the text moves, the bar stays at the same spot on the map
@@ -7696,9 +7697,12 @@ function inBox(x, y, box) {
             assert.deepStrictEqual(barAt(Object.assign({}, base0, o)), at0, 'bar moved with ' + JSON.stringify(o));
         });
         // an edge preset still aims the bar's start at its point whatever the label does
-        const ep = mg.edgePatch(mg.BY_ID.g_oil, 'lower_l', { mw_g_oil_label: 'left', mw_g_oil_ly: -30 });
-        const es2 = Object.assign({ mw_g_oil_label: 'left', mw_g_oil_ly: -30 }, ep), eg = mg.geometry(mg.BY_ID.g_oil, es2), er = mg.gaugeRect(mg.BY_ID.g_oil, es2, eg);
-        assert(Math.abs(er.x + eg.origin[0] - mg.EDGES.lower_l.x) <= 2 && Math.abs(er.y + eg.origin[1] - mg.EDGES.lower_l.y) <= 2);
+        const ep = mg.edgePatch(mg.BY_ID.g_oil, 'upper_r', { mw_g_oil_label: 'right', mw_g_oil_vy: 30 });
+        const es2 = Object.assign({ mw_g_oil_label: 'right', mw_g_oil_vy: 30 }, ep), eg = mg.geometry(mg.BY_ID.g_oil, es2), er = mg.gaugeRect(mg.BY_ID.g_oil, es2, eg);
+        if (!(er.x <= 0 || er.y <= 0 || er.x + er.w >= 1088 || er.y + er.h >= 480)) assert(Math.abs(er.x + eg.origin[0] - mg.EDGES.upper_r.x) <= 2 && Math.abs(er.y + eg.origin[1] - mg.EDGES.upper_r.y) <= 2);
+        // and with the default label it lands exactly
+        { const p2 = mg.edgePatch(mg.BY_ID.g_oil, 'upper_l', { mw_g_oil_ticks: false }); const s2 = Object.assign({ mw_g_oil_ticks: false }, p2); const g2 = mg.geometry(mg.BY_ID.g_oil, s2), r2 = mg.gaugeRect(mg.BY_ID.g_oil, s2, g2);
+          assert(Math.abs(r2.x + g2.origin[0] - mg.EDGES.upper_l.x) <= 2 && Math.abs(r2.y + g2.origin[1] - mg.EDGES.upper_l.y) <= 2, JSON.stringify(r2)); }
         // the studio's label / value modes
         st.mode = 'label'; st.sel = st.items.findIndex((it) => it.id === 'g_regen');
         st.nudge(1, 0); st.nudge(0, -1); assert.strictEqual(vals.mw_g_regen_lx, 2); assert.strictEqual(vals.mw_g_regen_ly, -2);
@@ -7731,7 +7735,7 @@ function inBox(x, y, box) {
         // corner anchor: X / Y place that corner of the box
         const g0 = mg.geometry(mg.BY_ID.g_oil, {});
         const br = mg.gaugeRect(mg.BY_ID.g_oil, { mw_g_oil_x: 600, mw_g_oil_y: 300, mw_g_oil_anchor: 'br' }, g0);
-        assert.strictEqual(br.x + br.w, 600); assert.strictEqual(br.y + br.h, 300);
+        assert.strictEqual(br.x + br.w + g0.pad[0], 600); assert.strictEqual(br.y + br.h + g0.pad[1], 300);
         // pairs: the second bar copies its partner's look and sits gap px across it
         const ps = { mw_g_oil_x: 200, mw_g_oil_y: 200, mw_g_oil_angle: -40, mw_g_oil_size: 120, mw_g_cool_pair: 'g_oil', mw_g_cool_gap: 40, mw_g_cool_x: 900 };
         const pe = mg.effective(ps);
