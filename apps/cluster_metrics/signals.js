@@ -1454,8 +1454,13 @@ function decodeBasicDataSetExtras(v) {
     if (!isQualifierInvalid(v.qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis) &&
         typeof v.valueDistributionLongitudinalTorqueRearAxisFrontAxis === 'number' &&
         isFinite(v.valueDistributionLongitudinalTorqueRearAxisFrontAxis) &&
-        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis <= 100) {
-        out.xdriveFrontPct = v.valueDistributionLongitudinalTorqueRearAxisFrontAxis;
+        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis >= 0 &&
+        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis <= 10000) {
+        // alexp50's xDrive Studio reads this as the REAR share in 0.01 % (0..10000). A value up to 100 is kept
+        // as the old front-% reading (a rear share under 1 % never happens on a rear-biased xDrive).
+        const raw = v.valueDistributionLongitudinalTorqueRearAxisFrontAxis;
+        out.xdriveRaw = raw;
+        out.xdriveFrontPct = raw > 100 ? 100 - raw * 0.01 : raw;
     }
     return out;
 }

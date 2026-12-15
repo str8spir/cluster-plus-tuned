@@ -4277,6 +4277,9 @@ function inBox(x, y, box) {
         assert.strictEqual(bds.roadGripMu, 0.92);
         assert(Math.abs(bds.ibsV12 - 14.2) < 0.01);
         assert.strictEqual(bds.xdriveFrontPct, 30);
+        // 0.01 % rear-share encoding (xDrive Studio): 6200 = 62 % rear, 38 % front
+        { const fn = decodeBasicDataSetExtras;
+          assert(Math.abs(fn({ qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis: 1, valueDistributionLongitudinalTorqueRearAxisFrontAxis: 6200 }).xdriveFrontPct - 38) < 0.01); }
 
         // 4. Extended ResetLogic3 BCData3 fields (coasting, tripDist, avgSpeed, tripMinutes)
         const rl = decodeResetLogicData({
