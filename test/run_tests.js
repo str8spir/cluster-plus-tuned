@@ -795,6 +795,17 @@ function inBox(x, y, box) {
         assert.strictEqual(rDefault.layers.map_speed.rect.y, spd0.y, 'offsets back at 0 must restore the upstream position');
         assert.strictEqual(rDefault.layers.map_left.rect.w, left0.w);
         assert.strictEqual(rDefault.lastSummary.panelAllowed, false, 'tuned map blocks must never take the 0x203 panel');
+        // cluster-plus-tuned 0.9.22: icons vs original text labels on the map blocks
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mapIconStyle: 'text' }), 6290);
+        await wait(20);
+        const leftText = Buffer.from(rDefault.layers.map_left.cv.d);
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mapIconStyle: 'icons', mapIconColor: 'white' }), 6300);
+        await wait(20);
+        const leftIcons = Buffer.from(rDefault.layers.map_left.cv.d);
+        assert.notStrictEqual(Buffer.compare(leftText, leftIcons), 0, 'icons mode must draw icons in place of OIL / CL');
+        const mrW2 = rDefault.layers.map_left.cv.w;
+        const valueCol = (buf) => { let n = 0; for (let py = 0; py < 30; py++) for (let px = 50; px < mrW2; px++) n += buf[(py * mrW2 + px) * 4 + 3] > 0 ? 1 : 0; return n; };
+        assert.strictEqual(valueCol(leftText), valueCol(leftIcons), 'icons must not move or change the values');
 
         // Phase A3: HUD navigation auto-yield -> active route unmaps hud_main (0x323) so KOMBI4 restores BMW HUD directions (0x300)
         modelA.telemetry.navRouteActive = true;

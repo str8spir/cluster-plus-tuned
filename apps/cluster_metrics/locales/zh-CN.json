@@ -204,7 +204,14 @@
     "Map-area layout": "地图区域布局",
     "Map-area layout (per block)": "地图区域布局（按区块）",
     "Map: show cabin temperature": "地图：显示车内温度",
-    "Map: show HV battery %": "地图：显示高压电池 %"
+    "Map: show HV battery %": "地图：显示高压电池 %",
+    "Map labels": "地图标签",
+    "Icons": "图标",
+    "Text (original)": "文字（原版）",
+    "Icon colour": "图标颜色",
+    "Blue": "蓝色",
+    "White": "白色",
+    "Same as the value (warns too)": "与数值相同（含警告色）"
   },
   "runtime": {
     "langName.en": "英语",

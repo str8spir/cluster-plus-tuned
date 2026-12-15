@@ -44,6 +44,7 @@ const {
     paintWingMaskPreview,
 } = require('./image_decode');
 const { getCarTopSchematic } = require('./car_schematic');
+const mapIcons = require('./map_icons');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
 const { computeIceBatteryCharge } = require('./signals');
 const { resolveTempThresholds } = require('./vehicle_profile');
@@ -183,6 +184,22 @@ function mapBlockRect(base, s, prefix, cx, cy) {
     const x = clamp(Math.round(base.x + cx + num(s[prefix + 'X'], 0)), 0, MAP_W - w);
     const y = clamp(Math.round(base.y + cy + num(s[prefix + 'Y'], 0)), 0, MAP_H - h);
     return { x, y, w, h, iw: base.w, ih: base.h, sampling: scale === 1 ? 'nearest' : 'bilinear' };
+}
+
+/**
+ * cluster-plus-tuned: icon settings for the map blocks. Returns null for the original text labels, else
+ * { col(valueCol) } giving each icon's colour (BMW-style blue, white, or the value's own colour).
+ */
+function mapIconOpts(s) {
+    if (!s || s.mapIconStyle === 'text') return null;
+    const mode = s.mapIconColor || 'blue';
+    return {
+        col(valueCol) {
+            if (mode === 'white') return COL.white;
+            if (mode === 'value') return valueCol || COL.white;
+            return COL.tagBlue;
+        },
+    };
 }
 
 const COL = {
@@ -2005,7 +2022,7 @@ class OverlayRenderer {
                 visible: cornerLeftMode !== 'off', z: 20,
             }, mlRect));
             if (cornerLeftMode !== 'off') {
-                this._paintMapLeft(lMapLeft.cv, t, units, cornerLeftMode, tempThresh, lang);
+                this._paintMapLeft(lMapLeft.cv, t, units, cornerLeftMode, tempThresh, lang, mapIconOpts(s));
                 this._setVisible('map_left', true);
                 this._upload('map_left');
             } else {
@@ -2024,7 +2041,7 @@ class OverlayRenderer {
                 this._paintMapRight(
                     lMapRight.cv, gearOnMapRight, t, units, cornerRightMode,
                     showBrakeRail, brakeMode === 'bar_num' && (brakeLit === 0 || !brakeHold),
-                    fg, brakeLit, Boolean(t.absActive), alertMap, iceChargeKw, lang, tempThresh
+                    fg, brakeLit, Boolean(t.absActive), alertMap, iceChargeKw, lang, tempThresh, mapIconOpts(s)
                 );
                 this._setVisible('map_right', true);
                 this._upload('map_right');
@@ -2042,7 +2059,7 @@ class OverlayRenderer {
                 const lMapCabin = this._ensureOrLocal('map_cabin', Object.assign({
                     target: 'map', klass: 'overlay', contend: false, visible: true, z: 20,
                 }, mcRect));
-                this._paintCabinTemp(lMapCabin.cv, t.cabinTempC, units, t.cabinHvacMode, lang);
+                this._paintCabinTemp(lMapCabin.cv, t.cabinTempC, units, t.cabinHvacMode, lang, mapIconOpts(s));
                 this._setVisible('map_cabin', true);
                 this._upload('map_cabin');
             } else {
@@ -2060,7 +2077,7 @@ class OverlayRenderer {
                 const lMapSoc = this._ensureOrLocal('map_soc', Object.assign({
                     target: 'map', klass: 'overlay', contend: false, visible: true, z: 20,
                 }, mxRect));
-                this._paintHvSocGauge(lMapSoc.cv, t.soc, lang);
+                this._paintHvSocGauge(lMapSoc.cv, t.soc, lang, mapIconOpts(s));
                 this._setVisible('map_soc', true);
                 this._upload('map_soc');
             } else {
@@ -2209,7 +2226,7 @@ class OverlayRenderer {
      *   - `'heating'` (Heating/Defrost) -> Orange (`#ff9f43`)
      *   - `'fan'` / `'off'` / `null` -> White (`#f2f5fa`)
      */
-    _paintCabinTemp(cv, cabinTempC, units, hvacMode, lang) {
+    _paintCabinTemp(cv, cabinTempC, units, hvacMode, lang, icons) {
         cv.clear(COL.clear);
         const tf = formatTemp(cabinTempC, units);
         const numPart = String(tf.value);
@@ -2217,7 +2234,8 @@ class OverlayRenderer {
         const pal = cabinHvacPalette(hvacMode);
         const cx = Math.round(cv.w / 2);
 
-        drawTextOutline(cv, tr(lang, 'ov.cabin', 'CABIN'), cx, 17, 11, '#9ab0c9', { font: 'bold', align: 'center' });
+        if (icons) mapIcons.seat(cv, cx - 10, 0, 21, icons.col(pal.val));
+        else drawTextOutline(cv, tr(lang, 'ov.cabin', 'CABIN'), cx, 17, 11, '#9ab0c9', { font: 'bold', align: 'center' });
 
         let numSz = 20;
         let unitSz = 14;
@@ -2239,11 +2257,12 @@ class OverlayRenderer {
      * PHEV-only HV Battery State of Charge (%) centered in the upper dark pocket of the bottom-right HV battery gauge,
      * with the 'SOC' micro-label tucked tightly above the digits and ample clearance above the '50' mark.
      */
-    _paintHvSocGauge(cv, soc, lang) {
+    _paintHvSocGauge(cv, soc, lang, icons) {
         cv.clear(COL.clear);
         const pct = clamp(Math.round(soc), 0, 100);
         const col = pct <= 10 ? COL.red : (pct <= 20 ? COL.amber : COL.white);
-        drawTextOutline(cv, tr(lang, 'ov.soc', 'SOC'), 46, 20, 13, COL.tagBlue, { font: 'bold', align: 'center' });
+        if (icons) mapIcons.battery(cv, 30, -1, 30, icons.col(col), { level: pct / 100, fillCol: col === COL.white ? COL.cyan : col });
+        else drawTextOutline(cv, tr(lang, 'ov.soc', 'SOC'), 46, 20, 13, COL.tagBlue, { font: 'bold', align: 'center' });
         drawTextOutline(cv, pct + '%', 46, 47, 29, col, { font: 'num', align: 'center' });
     }
 
@@ -4229,7 +4248,7 @@ class OverlayRenderer {
         }
     }
 
-    _paintMapLeft(cv, t, units, mode, coldOrThresh, lang) {
+    _paintMapLeft(cv, t, units, mode, coldOrThresh, lang, icons) {
         cv.clear(COL.clear);
         const thresh = (coldOrThresh && typeof coldOrThresh === 'object')
             ? coldOrThresh
@@ -4239,7 +4258,8 @@ class OverlayRenderer {
         const isCritOil = typeof t.oilTempC === 'number' && t.oilTempC >= thresh.oilWarnC + 14;
         const isHotOil = typeof t.oilTempC === 'number' && t.oilTempC >= thresh.oilWarnC;
         const colOil = isColdOil ? COL.icyBlue : (isCritOil ? COL.red : (isHotOil ? COL.amber : COL.white));
-        drawTextOutline(cv, tr(lang, 'ov.tag.oil', 'OIL'), 4, 27, 18, COL.tagBlue, { font: 'bold', align: 'left' });
+        if (icons) mapIcons.oilCan(cv, 10, 4, 26, icons.col(colOil));
+        else drawTextOutline(cv, tr(lang, 'ov.tag.oil', 'OIL'), 4, 27, 18, COL.tagBlue, { font: 'bold', align: 'left' });
         drawTextOutline(cv, oil.text, 50, 28, 24, colOil, { font: 'bold', align: 'left' });
 
         if (mode === 'oil_gbx') {
@@ -4247,17 +4267,19 @@ class OverlayRenderer {
             const colGbx = (typeof t.gearboxOilC === 'number' && t.gearboxOilC >= thresh.gearboxWarnC + 10)
                 ? COL.red
                 : ((typeof t.gearboxOilC === 'number' && t.gearboxOilC >= thresh.gearboxWarnC) ? COL.amber : COL.white);
-            drawTextOutline(cv, tr(lang, 'ov.tag.gbx', 'GBX'), 4, 58, 18, COL.tagBlue, { font: 'bold', align: 'left' });
+            if (icons) mapIcons.gearbox(cv, 12, 37, 22, icons.col(colGbx));
+            else drawTextOutline(cv, tr(lang, 'ov.tag.gbx', 'GBX'), 4, 58, 18, COL.tagBlue, { font: 'bold', align: 'left' });
             drawTextOutline(cv, gbx.text, 50, 59, 24, colGbx, { font: 'bold', align: 'left' });
         } else {
             const cool = formatTemp(t.coolantTempC, units);
             const colCool = (typeof t.coolantTempC === 'number' && t.coolantTempC >= thresh.coolantWarnC) ? COL.red : COL.white;
-            drawTextOutline(cv, tr(lang, 'ov.tag.cl', 'CL'), 4, 58, 18, COL.tagBlue, { font: 'bold', align: 'left' });
+            if (icons) mapIcons.coolant(cv, 10, 35, 26, icons.col(colCool));
+            else drawTextOutline(cv, tr(lang, 'ov.tag.cl', 'CL'), 4, 58, 18, COL.tagBlue, { font: 'bold', align: 'left' });
             drawTextOutline(cv, cool.text, 50, 59, 24, colCool, { font: 'bold', align: 'left' });
         }
     }
 
-    _paintMapRight(cv, gearStr, t, units, cornerRightMode, showBrakeRail, showBrakeNum, fg, litCount, absActive, alertObj, iceChargeKw, lang, tempThresh) {
+    _paintMapRight(cv, gearStr, t, units, cornerRightMode, showBrakeRail, showBrakeNum, fg, litCount, absActive, alertObj, iceChargeKw, lang, tempThresh, icons) {
         cv.clear(COL.clear);
 
         const mapAlertTxt = alertObj && (alertObj.hudText || alertObj.label);
@@ -4285,12 +4307,23 @@ class OverlayRenderer {
                 cv.fillRect(sx - 1, 9, 9, 10, COL.outline);
                 cv.fillRect(sx, 10, 7, 8, sc);
             }
+            // cluster-plus-tuned: brake disc icon left of the rail (dim at rest, lit with the brake force)
+            const bIconCol = absActive || fg >= 0.36 ? COL.red : (mLit >= 5 ? COL.orange : COL.amber);
+            const discX = rightX - segN * 10 - 26;
+            if (icons && mChgLit === 0) {
+                mapIcons.brakeDisc(cv, discX, 0, 24, litCount > 0 ? icons.col(bIconCol) : COL.mapRailDim);
+            }
             if (litCount > 0 && showBrakeNum) {
                 const hasBar = typeof t.brakeBar === 'number' && isFinite(t.brakeBar) && t.brakeBar >= 1.5;
                 const valStr = hasBar ? (Math.round(t.brakeBar) + ' bar') : (fg.toFixed(2) + 'g');
                 const lbl = (absActive ? 'ABS ' : '') + valStr;
                 const bCol = (fg >= 0.36 || absActive) ? COL.red : COL.amber;
-                drawTextOutline(cv, lbl, rightX - segN * 10 - 6, 20, 16, bCol, { font: 'bold', align: 'right' });
+                if (icons) {
+                    const bFit = fitTextLine(cv, lbl, discX - 6, [16, 14, 12], 'bold');
+                    drawTextOutline(cv, bFit.text, discX - 3, 20, bFit.size, bCol, { font: 'bold', align: 'right' });
+                } else {
+                    drawTextOutline(cv, lbl, rightX - segN * 10 - 6, 20, 16, bCol, { font: 'bold', align: 'right' });
+                }
             } else if (mChgLit > 0 && showBrakeNum) {
                 const chgStr = '+' + iceChargeKw.toFixed(1) + ' kW';
                 const txRight = rightX - segN * 10 - 6;
@@ -4307,7 +4340,11 @@ class OverlayRenderer {
             const m = formatCornerRightMetric(t, units, cornerRightMode, lang, tempThresh);
             const valX = cv.w - 6;
             const valW = drawTextOutline(cv, m.valText, valX, 60, 28, m.col, { font: 'num', align: 'right' });
-            drawTextOutline(cv, m.tag, valX - valW - 6, 58, 18, COL.tagGray, { font: 'bold', align: 'right' });
+            if (icons) {
+                mapIcons.cornerRightIcon(cv, cornerRightMode, Math.round(valX - valW - 32), 36, 26, icons.col(m.col), t);
+            } else {
+                drawTextOutline(cv, m.tag, valX - valW - 6, 58, 18, COL.tagGray, { font: 'bold', align: 'right' });
+            }
         }
     }
 

@@ -204,7 +204,14 @@
     "Map-area layout": "Diseño del área del mapa",
     "Map-area layout (per block)": "Diseño del área del mapa (por bloque)",
     "Map: show cabin temperature": "Mapa: mostrar temperatura interior",
-    "Map: show HV battery %": "Mapa: mostrar batería HV %"
+    "Map: show HV battery %": "Mapa: mostrar batería HV %",
+    "Map labels": "Etiquetas del mapa",
+    "Icons": "Iconos",
+    "Text (original)": "Texto (original)",
+    "Icon colour": "Color de los iconos",
+    "Blue": "Azul",
+    "White": "Blanco",
+    "Same as the value (warns too)": "Igual que el valor (también avisa)"
   },
   "runtime": {
     "langName.en": "Inglés",
