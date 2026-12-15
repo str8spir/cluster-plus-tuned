@@ -7731,6 +7731,32 @@ function inBox(x, y, box) {
         assert(/image\(name, img, cell\)/.test(rt) && /'Asset'/.test(rt), 'runtime pushes drawn images');
     });
 
+    await test('Home widget: built like the kit (rhmiDataStartWidget installed + package), three views drawn, small widget text cells', () => {
+        const dist = path.join(ROOT, 'dist', 'cluster_metrics');
+        const ui = JSON.parse(fs.readFileSync(path.join(dist, 'rhmiDataStartWidget', 'uiDescription', 'uiDescription.json'), 'utf8'));
+        const comp = ui.containers['500'].components['501'];
+        assert.strictEqual(comp.type, 'startWidget'); assert.strictEqual(comp.name, 'CLUSTER_METRICS_WIDGET');
+        assert.strictEqual(comp.cells.Widget.value, 'LT_Table_OnlineApps_DriveRecorderWidget');
+        assert(fs.existsSync(path.join(dist, 'source', 'rhmiDataStartWidget', 'uiDescriptions', 'ID7', 'application.xml')), 'package format inside source/ (the .tgz the Store installs)');
+        const rtSpec = JSON.parse(fs.readFileSync(path.join(dist, 'source', 'javascript', 'lib', 'app-spec.json'), 'utf8'));
+        assert(rtSpec.startWidget && rtSpec.startWidget.image === 'BackgroundImage1');
+        const { HomeWidget, W, H } = require(path.join(APP_DIR, 'home_widget'));
+        const hw = new HomeWidget();
+        const t = { rpm: 3000, torqueNm: 250, stage: 'D', gear: 3, program: 'D', hvKw: 15, soc: 61, oilTempC: 98, coolantTempC: 92, gearboxOilC: 75, battTempC: 24, erangeKm: 33, frangeKm: 400 };
+        ['drive', 'temps', 'phev'].forEach((v) => {
+            const cv = hw.draw(t, { homeWidget: v }, unitsMod.METRIC_PRESET, 1000);
+            assert.strictEqual(cv.w, W); assert.strictEqual(cv.h, H);
+            let n = 0; for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 0) n++;
+            assert(n > 5000, v + ' draws too little');
+        });
+        const small = hw.cells(false, t, {}, unitsMod.METRIC_PRESET);
+        assert.strictEqual(small.Title[0], 'Cluster+'); assert(/kW/.test(small.TextRecordings[0]) && !/object/.test(small.TextRecordings[0]));
+        assert.strictEqual(small.Progress[0], 0.61);
+        assert.strictEqual(hw.cells(true, t, {}, unitsMod.METRIC_PRESET).Title[0], '');
+        const rt = require(path.join(APP_DIR, 'lib', 'runtime'));
+        assert.strictEqual(typeof rt.Widget, 'function'); assert.strictEqual(typeof rt.patchStartWidgetEvents, 'function');
+    });
+
     console.log('\nAll ' + passed + ' tests passed.');
     process.exit(0);
 })().catch((err) => {

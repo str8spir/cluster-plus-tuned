@@ -424,6 +424,28 @@ function createBackgroundRuntime(bg) {
     };
     hub.start();
     renderer.connect();
+
+    // cluster-plus-tuned: the home-screen widget (home_widget.js), drawn while one is placed
+    if (bg.widget) {
+        const { HomeWidget } = require('./home_widget');
+        const hw = new HomeWidget();
+        const wtext = {};
+        bg.widget.onChange((why) => { if (why === 'resized' || why === 'placed') Object.keys(wtext).forEach((k) => delete wtext[k]); });
+        bg.widget.loop(() => Number(settings.get('homeWidgetFps')) || 2, (inst) => {
+            const now = Date.now();
+            const t = hub.snapshot(now);
+            const units = hub.resolvedUnits();
+            const cells = hw.cells(inst.big, t, settings.values, units);
+            const prev = wtext[inst.spawnId] || (wtext[inst.spawnId] = {});
+            Object.keys(cells).forEach((k) => {
+                const v = JSON.stringify(cells[k][0]);
+                if (prev[k] === v) return;
+                prev[k] = v;
+                bg.widget.set(inst.spawnId, k, cells[k][0], cells[k][1]);
+            });
+            return inst.big ? hw.draw(t, settings.values, units, now) : null;
+        });
+    }
     hub.syncDemand(settings.values, { diagVisible: false });
 
     settings.onChange(() => {
@@ -898,6 +920,7 @@ mgu.run({
             // cluster-plus-tuned: map-area gauges and the Layout studio
             const gOn = require('./map_gauges').GAUGES.filter((g) => require('./map_gauges').isShown(g, settings.values)).length;
             setTwoRow('TAB_GAUGES', trRhmi(lang, 'Gauges (map area)'), gOn + ' / 10 ' + trRhmi(lang, 'shown'));
+            setTwoRow('TAB_WIDGET', trRhmi(lang, 'Home widget'), trRhmi(lang, { drive: 'Ramp gauge and gears', temps: 'Temperatures', phev: 'Battery and ranges' }[settings.get('homeWidget') || 'drive'] || 'Ramp gauge and gears') + '  |  ' + trRhmi(lang, 'Add it on the home screen: widgets, Cluster+'));
             setTwoRow('TAB_STUDIO', trRhmi(lang, 'Layout studio (map area)'), trRhmi(lang, 'Picture of the map area: place and size each item'));
 
             const alParts = [];
@@ -1481,6 +1504,7 @@ mgu.run({
             }
         });
 
+        ui.onClick('TAB_WIDGET', () => ui.open('HOME_WIDGET'));
         ui.onClick('TAB_HUD', () => {
             syncRampButton();
             ui.open('HUD');

@@ -591,6 +591,71 @@ def write_json(path, obj, indent=None, ensure_ascii=True, separators=None):
         json.dump(obj, f, indent=indent, ensure_ascii=ensure_ascii, separators=separators)
 
 
+WIDGET_COMPONENT_ID = 501
+
+
+def build_start_widget(spec, app_id, icon_src, out, pkg_out):
+    """cluster-plus-tuned: app.json "startWidget" -> the home-screen widget, ported from the cauliflowermossgrape
+    kit's build.py (MIT). out: installed format (rhmiDataStartWidget/ beside rhmiData), pkg_out: the package
+    format inside source/, which MainApp installs from the .tgz as it does rhmiData (verified by the kit on a
+    G05). One logical container with one startWidget component whose Widget cell names an HMI layout
+    (BMW's Drive Recorder widget); the app fills each placed widget at runtime (lib/runtime.js Widget)."""
+    sw = spec['startWidget']
+    name = sw.get('name', spec['title'])
+    comp = app_id.upper() + '_WIDGET'
+    sid_name = sid(app_id, 'WIDGET_NAME')
+    icon = app_id + '_widget_icon.png'
+    wuuid = u(app_id, 'start-widget')
+    shutil.rmtree(out, ignore_errors=True)
+    for d in ('uiDescription', 'strings', 'resources'):
+        os.makedirs(os.path.join(out, d))
+    app_json = {'schemaVersion': '1.3.0', 'application': {
+        'uuid': wuuid, 'type': 'StartWidget', 'name': app_id + '_widget', 'vendor': spec.get('vendor', 'custom'),
+        'version': '1.0', 'defaultLanguage': 'en_GB',
+        'stringBundleUuid': u(app_id, 'sw-strings'), 'resourceBundleUuid': u(app_id, 'sw-resources'), 'entryPoints': [],
+        'entryPointsStringBundleUuid': u(app_id, 'sw-ep-strings'), 'entryPointsResourceBundleUuid': u(app_id, 'sw-ep-resources'),
+        'externalDialogStringBundleUuid': u(app_id, 'sw-ed-strings'),
+        'bookmarkUuidPool': [u(app_id, 'sw-bookmarks'), 1, 2, 3, 4, 5, 6, 7]}}
+    write_json(os.path.join(out, 'application.json'), app_json, separators=(',', ':'))
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<application>\n'
+           '    <container id="500" type="logical">\n        <layoutGroup id="502">\n'
+           '            <component id="%d" type="startWidget">\n'
+           '                <property id="7" value="%s"/>\n'
+           '            </component>\n        </layoutGroup>\n    </container>\n</application>\n') % (WIDGET_COMPONENT_ID, wuuid)
+    with open(os.path.join(out, 'uiDescription', 'application.xml'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(xml)
+    ui = {'schemaVersion': '1.3.0', 'containers': {'500': {'type': 'logical', 'name': 'startWidgetLogical', 'components': {
+        str(WIDGET_COMPONENT_ID): {'type': 'startWidget', 'name': comp,
+                                   'properties': {'UUID': {'value': wuuid, 'type': 'Text'}},
+                                   'cells': {'Widget': {'value': sw.get('layout', 'LT_Table_OnlineApps_DriveRecorderWidget'), 'type': 'Text'},
+                                             'SelectionName': {'value': sid_name, 'type': 'StringId'},
+                                             'SelectionIcon': {'value': icon, 'type': 'ResourceId'}}}}}}}
+    write_json(os.path.join(out, 'uiDescription', 'uiDescription.json'), ui, indent=1)
+    widget_strings = {sid_name: name}
+    for lang in LANGS:
+        write_json(os.path.join(out, 'strings', lang + '.json'), widget_strings, ensure_ascii=False)
+    shutil.copy(icon_src, os.path.join(out, 'resources', icon))
+    shutil.rmtree(pkg_out, ignore_errors=True)
+    os.makedirs(os.path.join(pkg_out, 'uiDescriptions', 'ID7'))
+    os.makedirs(os.path.join(pkg_out, 'variantGroups', 'Common', 'texts'))
+    os.makedirs(os.path.join(pkg_out, 'variantGroups', 'Common', 'images'))
+    a = app_json['application']
+    pj = {'schemaVersion': app_json['schemaVersion'], 'application': {k: a[k] for k in (
+        'uuid', 'type', 'name', 'vendor', 'version', 'defaultLanguage', 'stringBundleUuid', 'resourceBundleUuid', 'entryPoints')}}
+    pj['application']['uiDescriptions'] = [{'applicationFilePath': './uiDescriptions/ID7/application.xml',
+                                            'uiDescriptionFilePath': './uiDescriptions/ID7/uiDescription.json', 'hmi': ['ID7']}]
+    pj['application']['variantGroups'] = [{'stringsPath': './variantGroups/Common/texts',
+                                           'resourcesPath': './variantGroups/Common/images', 'hmi': ['ID7'], 'brands': ['BMW']}]
+    write_json(os.path.join(pkg_out, 'application.json'), pj, indent=2)
+    with open(os.path.join(pkg_out, 'uiDescriptions', 'ID7', 'application.xml'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(xml)
+    write_json(os.path.join(pkg_out, 'uiDescriptions', 'ID7', 'uiDescription.json'), ui, indent=1)
+    for lang in LANGS:
+        write_json(os.path.join(pkg_out, 'variantGroups', 'Common', 'texts', lang + '.json'), widget_strings, ensure_ascii=False)
+    shutil.copy(icon_src, os.path.join(pkg_out, 'variantGroups', 'Common', 'images', icon))
+    return {'component': comp, 'layout': ui['containers']['500']['components'][str(WIDGET_COMPONENT_ID)]['cells']['Widget']['value']}
+
+
 def build_app(root, app_id, preview_only=False, omit_sdk=False, stub_sdk=False):
     apps_dir = os.path.join(root, 'apps')
     dist_dir = os.path.join(root, 'dist')
@@ -719,7 +784,7 @@ def build_app(root, app_id, preview_only=False, omit_sdk=False, stub_sdk=False):
     if missing:
         write_json(os.path.join(js_dir, 'lib', 'missing-interfaces.json'), missing, indent=1)
 
-    rt_spec = {k: spec.get(k) for k in ('id', 'title', 'version', 'screens', 'settings', 'config')}
+    rt_spec = {k: spec.get(k) for k in ('id', 'title', 'version', 'screens', 'settings', 'config', 'startWidget')}
     rt_spec['stateIds'] = state_ids
     write_json(os.path.join(js_dir, 'lib', 'app-spec.json'), rt_spec, indent=1)
 
@@ -813,6 +878,10 @@ def build_app(root, app_id, preview_only=False, omit_sdk=False, stub_sdk=False):
         write_json(os.path.join(ir, 'strings', lang + '.json'),
                    tbl, ensure_ascii=False, separators=(',', ':'))
     shutil.copy(icon_src, os.path.join(ir, 'resources', icon))
+    if spec.get('startWidget'):
+        info = build_start_widget(spec, app_id, icon_src, os.path.join(stage, 'rhmiDataStartWidget'),
+                                  os.path.join(src, 'rhmiDataStartWidget'))
+        print('  home-screen widget: %s (%s)' % (info['component'], info['layout']))
 
     # --- installer helper & metadata ---
     copy_tree_clean(os.path.join(SCRIPT_DIR, 'oapgen'), os.path.join(stage, 'oapgen'))
@@ -842,7 +911,7 @@ def build_app(root, app_id, preview_only=False, omit_sdk=False, stub_sdk=False):
 
     mgu_path = os.path.join(dist_dir, '%s@%s.mgu' % (app_id, ver))
     with gz_header_free(mgu_path) as gz, tarfile.open(fileobj=gz, mode='w') as tf:
-        for entry in ('meta.json', 'source', 'rhmiData', 'oapgen'):
+        for entry in ('meta.json', 'source', 'rhmiData', 'rhmiDataStartWidget', 'oapgen'):
             ep = os.path.join(stage, entry)
             if os.path.exists(ep):
                 tf.add(ep, arcname=entry)

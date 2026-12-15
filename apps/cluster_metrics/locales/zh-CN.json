@@ -332,7 +332,21 @@
     "Bottom right": "右下",
     "Pair with (side by side)": "并排配对",
     "None (on its own)": "无（单独）",
-    "Pair distance": "配对间距"
+    "Pair distance": "配对间距",
+    "Home widget": "主屏幕小组件",
+    "Home widget shows": "主屏幕小组件显示",
+    "Ramp gauge and gears": "坡道仪表和挡位",
+    "Temperatures": "温度",
+    "Battery and ranges": "电池和续航",
+    "Home widget margin": "小组件边距",
+    "Small margin (bigger picture)": "小边距（画面更大）",
+    "Medium margin": "中等边距",
+    "Large margin (more of it visible)": "大边距（显示更完整）",
+    "Home widget refresh": "小组件刷新",
+    "1 per second": "每秒 1 次",
+    "2 per second": "每秒 2 次",
+    "4 per second (more CPU)": "每秒 4 次（更耗 CPU）",
+    "Add it on the home screen: widgets, Cluster+": "在主屏幕添加：小组件，Cluster+"
   },
   "runtime": {
     "langName.en": "英语",

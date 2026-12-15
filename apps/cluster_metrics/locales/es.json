@@ -332,7 +332,21 @@
     "Bottom right": "Abajo derecha",
     "Pair with (side by side)": "Emparejar con (lado a lado)",
     "None (on its own)": "Ninguno (solo)",
-    "Pair distance": "Distancia del par"
+    "Pair distance": "Distancia del par",
+    "Home widget": "Widget de inicio",
+    "Home widget shows": "El widget de inicio muestra",
+    "Ramp gauge and gears": "Indicador rampa y marchas",
+    "Temperatures": "Temperaturas",
+    "Battery and ranges": "Batería y autonomías",
+    "Home widget margin": "Margen del widget",
+    "Small margin (bigger picture)": "Margen pequeño (imagen más grande)",
+    "Medium margin": "Margen medio",
+    "Large margin (more of it visible)": "Margen grande (se ve todo)",
+    "Home widget refresh": "Actualización del widget",
+    "1 per second": "1 por segundo",
+    "2 per second": "2 por segundo",
+    "4 per second (more CPU)": "4 por segundo (más CPU)",
+    "Add it on the home screen: widgets, Cluster+": "Añádelo en la pantalla de inicio: widgets, Cluster+"
   },
   "runtime": {
     "langName.en": "Inglés",

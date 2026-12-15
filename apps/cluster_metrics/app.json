@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.29",
+  "version": "0.9.30",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -358,6 +358,11 @@
           "tworow",
           "TAB_ALERTS",
           "Alerts"
+        ],
+        [
+          "tworow",
+          "TAB_WIDGET",
+          "Home widget"
         ],
         [
           "button",
@@ -1228,6 +1233,16 @@
           "WO_RESET",
           "Reset to Default Order"
         ]
+      ]
+    },
+    {
+      "name": "HOME_WIDGET",
+      "kind": "menu",
+      "title": "Home widget",
+      "settings": [
+        "homeWidget",
+        "homeWidgetFit",
+        "homeWidgetFps"
       ]
     },
     {
@@ -13785,6 +13800,66 @@
         190,
         200
       ]
+    },
+    {
+      "key": "homeWidget",
+      "label": "Home widget shows",
+      "type": "choice",
+      "default": "drive",
+      "options": [
+        [
+          "drive",
+          "Ramp gauge and gears"
+        ],
+        [
+          "temps",
+          "Temperatures"
+        ],
+        [
+          "phev",
+          "Battery and ranges"
+        ]
+      ]
+    },
+    {
+      "key": "homeWidgetFit",
+      "label": "Home widget margin",
+      "type": "choice",
+      "default": "medium",
+      "options": [
+        [
+          "large",
+          "Small margin (bigger picture)"
+        ],
+        [
+          "medium",
+          "Medium margin"
+        ],
+        [
+          "small",
+          "Large margin (more of it visible)"
+        ]
+      ]
+    },
+    {
+      "key": "homeWidgetFps",
+      "label": "Home widget refresh",
+      "type": "choice",
+      "default": 2,
+      "options": [
+        [
+          1,
+          "1 per second"
+        ],
+        [
+          2,
+          "2 per second"
+        ],
+        [
+          4,
+          "4 per second (more CPU)"
+        ]
+      ]
     }
   ],
   "config": {
@@ -14029,6 +14104,39 @@
           }
         ]
       }
+    }
+  },
+  "startWidget": {
+    "comment": "cluster-plus-tuned: home-screen widget, built like the cauliflowermossgrape kit's (BMW's Drive Recorder widget layout; the picture goes into BackgroundImage1, 384 x 256 drawn at 2x; the HMI scales and crops it centred and fades the edges). home_widget.js draws it.",
+    "name": "Cluster+",
+    "layout": "LT_Table_OnlineApps_DriveRecorderWidget",
+    "image": "BackgroundImage1",
+    "scale": 2,
+    "size": [
+      384,
+      256
+    ],
+    "safe": [
+      0.09,
+      0.17
+    ],
+    "cells": {
+      "ErrorInfo": [
+        false,
+        "Bool"
+      ],
+      "background": [
+        true,
+        "Bool"
+      ],
+      "ProgressbarVisible": [
+        false,
+        "Bool"
+      ],
+      "TextRecordings": [
+        "",
+        "Text"
+      ]
     }
   }
 }
