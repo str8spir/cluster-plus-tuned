@@ -13,30 +13,139 @@
 </div>
 
 > [!NOTE]
-> **This is `str8spir/cluster-plus-tuned`, a personal fork of [chyiz/idrive7-cluster-plus](https://github.com/chyiz/idrive7-cluster-plus) (Cluster+ by [chyiz](https://github.com/chyiz), GPL-3.0).** All credit for Cluster+ goes to chyiz. The fork adds one thing: finer placement in **Center Map Area Only** mode, so BMW's own BC widgets stay untouched.
->
-> **What the fork adds (Cluster → Map-area layout, shown only in Center Map Area Only mode)**
-> - **X / Y for each map block** (under-speed, bottom-left, bottom-right): X ±896 px in 16 px steps, Y ±400 px in 8 px steps, on top of the shared Cluster readout offset. Upstream allows only ±12 px for all blocks together, which isn't enough on a G05, where the gauge flanks cover the bottom of the map. Each block is kept inside the 1088×480 map slot.
-> - **Size for each block**, 50 to 200 %. The block is painted at its normal size, and cluster-render scales it (bilinear), so it costs no extra upload bandwidth.
-> - **Two optional extra blocks on the map:** cabin temperature and HV battery % (PHEV), each with its own X / Y / size. Both are off by default.
-> - **Icons instead of text tags (0.9.22):** oil can, coolant thermometer, gearbox, a brake disc beside the brake bar (dim at rest, amber to red with brake force, red with ABS), a battery for 12V / HV % (the HV one fills with the charge), intake air, and a seat for cabin temperature. Set them under **Map labels** (Icons or Text) and **Icon colour** (Blue, White, or the value's own colour, so the icon turns amber or red on a warning).
-> - **Separate widgets (0.9.23, default map layout):** every reading is its own widget with **Show, Position X, Position Y and Size**, each in its own sub-menu under Map-area layout: efficiency and power, oil, coolant, gearbox oil, brake force, gear, 12V, intake air, cabin, and PHEV info (battery charge, battery power with a centre-zero bar, battery temperature, electric range, fuel range, drive status with the engine start reason, engine charging). **Map layout = Original three blocks** brings back upstream's fixed blocks.
-> - **Hybrid ramp gauge on the HUD (0.9.24):** HUD → **Ramp gauge (hybrid)**. A rail that climbs from bottom left and runs flat (after the G80 M3's HUD, idea from [Redline](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/redline)'s Ramp layout, MIT). The knee is zero: the flat part shows **power** (engine in cream, electric stacked after it in blue), **rpm** (electric as a thin blue line) or **auto**; the slope fills **green** with regen braking or the engine charging the battery, down to a battery icon. Gear, a mode tag (EV, BOOST, REGEN, CHARGE), a big number and the battery's charge and kW. Position, size (50 to 180 %), colours, scales, its own frame rate (10 to 20 fps) and a **test sweep** for placing it while parked. Uses Cluster+'s own PHEV signals (BMW's eDRIVE / recuperation needle at 10 to 20 Hz, crank torque x rpm for engine power). Off by default. [Preview](docs/images/hud-ramp-preview.png). **0.9.26:** the gear also while driving electric (blue; from the e-motor's rpm when the gearbox doesn't say), charging kW beside the slope, 8 shift lights over the flat that count in and blink red at the shift point (M only by default; or S and M, always, off), a peak marker that slides back, 20 fps by default (up to 30) and tile-by-tile uploads so it stays light on the KOMBI. [Preview](docs/images/hud-ramp-preview-0.9.26.png)
-> - **Map-area gauge pack (0.9.27):** Cluster → Map-area layout → **Gauge: …**. Ten small gauges you place anywhere on the map area, each with Show, X/Y, a fine ±1 px nudge and size: bars for brake force, regen kW, power (engine + electric stacked), oil, coolant, gearbox and battery temperature and battery charge; a gear strip (P R N D 1 to 8) with a gliding highlight, blue in EV, next gear blinking at the shift point in M; and a mini ramp. Bars can be straight or curved (bend and angle) to follow the map cutout. Off by default; needs Cluster display mode = Center Map Area Only. [Preview](docs/images/map-gauges-preview-0.9.27.png)
-> - **Layout studio (0.9.28):** main menu → **Layout studio (map area)**. A drawn picture of the cluster's map area on the centre display, with every gauge and readout where it sits (the same images the cluster gets) and the selected one enlarged on the right. Buttons: Next, Left, Right, Up, Down, Step / size (8 px → 1 px → size), Show / hide, Options (the item's own menu). While it is open the gauges also show on the cluster without a route, so you can place them parked. The gauges have their own **Gauges (map area)** menu. [Preview](docs/images/layout-studio-0.9.28.png)
-> - **Angles, corners, pairs and edge presets (0.9.29):** every gauge now has **Angle** (-180 to 180°, straight or curved), **X / Y set this corner** (top left, top right, bottom left, bottom right, so that corner stays put when the size or angle changes), and every bar can be **paired** with another bar so the two run side by side (same angle, curve and size, with a distance you set). **Along the map edge** lays a bar along one side of the map cutout (top, upper and lower slants, bottom). The Layout studio's Step button now also has Angle and Edge modes. [Preview](docs/images/layout-studio-pairs-0.9.29.png)
-> - **Home-screen widget (0.9.30):** Cluster+ can now sit on the iDrive home screen (home screen → widgets → Cluster+), built the way the cauliflowermossgrape kit does it (BMW's Drive Recorder widget layout). Main menu → **Home widget**: shows the ramp gauge and gear strip, the four temperatures as bars, or the battery and ranges; margin (how far in from the edges the HMI crops) and refresh rate (1, 2 or 4 per second). The small widget shows text lines and a battery bar. [Preview](docs/images/home-widget-0.9.30.png)
-> - **Label placement (0.9.31):** each bar gauge has **Label and value**: above, below, right or left of the bar, letters stacked down the side (for upright bars), or hidden. Text never turns with the bar. Paired bars now line up by their bars, whatever side their labels are on. [Preview](docs/images/gauge-labels-0.9.31.png)
-> - **Label and value offsets (0.9.32):** each bar's label and value move on their own (left / right and up / down, -80 to 80 px) while the bar stays put; changing the label position no longer moves the bar either. Layout studio: Step now also has Label and Value modes (2 px per press). [Preview](docs/images/gauge-label-offsets-0.9.32.png)
-> - **Segmented look (0.9.33, after Sorin's mock-up):** bars are now LED-style segments in a thin frame, cut level with the screen so slanted bars end like the map's cut-out, with a colour ramp (amber temperatures, green regen, red brake, cyan charge, green-to-red rpm), scale marks, an icon with the label, and a new label position **Along the bar**. Thickness 12 to 32 px. The gear strip shows boxed gears 1 to 8, green to red, the current one lit (blue in EV), the next one blinking at the shift point in M. New **RPM / shift** bar that blinks at the shift point. Look = Thin line keeps the old style. Menu strings are now shared (546 of the 1024 the HMI allows). [Preview](docs/images/segmented-gauges-0.9.33.png)
-> - **Design language (0.9.34):** one set of rules for every gauge ([docs/DESIGN_LANGUAGE.md](docs/DESIGN_LANGUAGE.md), tokens in `design.js`): colour families (energy green, brake red, thermal amber, electric cyan, drive white, shift green to red, two-sided balance), segments in a thin frame with a soft glow, label before the bar and value after it (new default). Nine more gauges: battery power (charge / use, two-sided), accelerator pedal, engine torque, boost, cornering g, accel / brake g, intake air, 12 V and electric range (20 in all). **Edge lanes**: up to four bars stack parallel along the same cutout edge, slanted or flat (Studio: Edge mode, Up / Down). On a slanted edge the text runs along the bar on the side facing the map, so the cutout never hides it. Gear row caption `SHIFT ◂▸ M4`. [Sheet](docs/images/design-sheet-0.9.34.png), [slanted lanes](docs/images/edge-lanes-slant-0.9.34.png), [flat lanes](docs/images/edge-lanes-flat-0.9.34.png)
-> - **xDrive split (0.9.35):** two bars, front axle and rear axle torque share in % (the car's front/rear torque distribution signal; rear = 100 minus front), stacked by default (rear paired under front, 40 px). [Preview](docs/images/xdrive-split-0.9.35.png)
-> - **xDrive split decoding and fallback (0.9.37 / 0.9.38):** the car's split signal is read as M Vitals reads it (rear share in 0.01 %, 0 = no data). When it is quiet, and only while a front / rear gauge is on, the transfer case (LMV 0x19, read-only UDS `22 DB32`) gives the torque to the front axle, and the split is estimated against engine + e-motor torque times the ZF 8HP gear ratio, shown with a `~`. Method from cauliflowermossgrape's M Vitals.
-> - Everything else is unchanged from upstream 0.9.20. With every new setting at its default, the blocks sit exactly where upstream puts them.
->
-> **Install (MGU Store):** uninstall the original Cluster+ first and remove the `chyiz/mgu-apps` source (otherwise the Store installs this one beside it as `cluster_metrics2`). Add the source `str8spir/cluster-plus-tuned` on the **main** branch. The head unit builds the app from source. Set **Cluster display mode = Center Map Area Only**, then open **Cluster → Map-area layout (per block)**.
->
-> Status: tested on the desktop test suite only, not yet in a car.
+> **This is `str8spir/cluster-plus-tuned`, a personal fork of [chyiz/idrive7-cluster-plus](https://github.com/chyiz/idrive7-cluster-plus)** (Cluster+ by [chyiz](https://github.com/chyiz), GPL-3.0). All credit for Cluster+ itself goes to chyiz. The fork is built for a **BMW X5 xDrive45e (G05, PHEV)** with BMW's stock BC widgets kept, so everything it adds lives on the cluster's **map area** (Center Map Area Only mode), on the **HUD** and on the **home screen**. Status: every release passes the desktop test suite; **none of it is tested in a car yet.**
+
+## Cluster+ (tuned): what the fork adds
+
+![Every gauge, empty / middle / full](docs/images/design-sheet-0.9.34.png)
+
+### At a glance
+
+| Area | What you get | Menu |
+|---|---|---|
+| Map-area readouts | 16 readouts (temperatures, brake, gear, 12V, cabin, PHEV battery / range / drive status), each with Show, X, Y, Size; icons or text | Cluster → Map-area layout |
+| Map-area gauges | 22 graphic gauges: bars, a boxed gear row, a mini ramp; any angle, along the map cutout, stacked in lanes, paired | Gauges (map area) |
+| Layout studio | A drawn picture of the map area on the centre display to place everything while parked | Layout studio (map area) |
+| HUD ramp gauge | A hybrid-aware ramp (power / rpm on the flat, regen and charging on the slope), shift lights | HUD → Ramp gauge (hybrid) |
+| Home widget | Ramp + gears, temperatures, or battery and ranges on the iDrive home screen | Home widget |
+
+### Install
+
+1. In the MGU Store, uninstall chyiz's **Cluster+** and remove the `chyiz/mgu-apps` source. Otherwise the Store installs this one beside it as `cluster_metrics2`.
+2. Add the source **`str8spir/cluster-plus-tuned`**, channel **Releases**, and install **Cluster+ (tuned)**.
+3. Set **Cluster → Cluster display mode = Center Map Area Only**. The map-area items need it, and BMW's own right-side widgets stay as they are.
+4. Turn on what you want (everything new is off by default), then place it in the **Layout studio**.
+
+Works alongside robertnisipeanu's *Maps on cluster* (or the *Maps on cluster (fast)* fork). If you use Redline's HUD, turn its HUD off when the ramp gauge is on: both draw on the HUD.
+
+### Map-area readouts (0.9.21 – 0.9.23)
+
+Every reading is its own small layer on the map: **Show, Position X (0–1088), Position Y (0–480), Size (50–200 %)**. Size is scaled by cluster-render, so it costs no extra upload bandwidth. Readouts: efficiency and power, oil, coolant, gearbox oil, brake force (with a brake disc that lights up), gear, 12V, intake air, cabin temperature, and for PHEVs battery charge, battery power (centre-zero bar), battery temperature, electric range, fuel range, drive status (with why the engine started) and engine charging. **Map labels** = Icons or Text; **Icon colour** = Blue, White or the value's own colour. **Map layout = Original three blocks** brings upstream's fixed blocks back.
+
+![Icons](docs/images/icons-preview-0.9.22.png)
+![Separate widgets](docs/images/widgets-preview-0.9.23.png)
+
+### Map-area gauges (0.9.27 – 0.9.38)
+
+Twenty-two gauges, each in its own menu under **Gauges (map area)**:
+
+- **Bars:** brake force, regen, power (engine + electric), oil, coolant, gearbox oil, battery temperature, battery charge, rpm / shift, battery power (charge / use, two-sided), accelerator pedal, engine torque, boost, cornering g, accel / brake g, intake air, 12V, electric range, **xDrive front axle** and **xDrive rear axle**.
+- **Gear row:** stage letter and gears 1–8 in boxes shaded green to red, the current one lit (blue in EV), the next gear blinking at the shift point in M, caption `SHIFT ◂▸ M4`. Or plain letters `P R N D 1 … 8`.
+- **Mini ramp:** the HUD ramp, on the map.
+
+Every bar has the following settings:
+
+- **Position:** X / Y for any corner, fine ±8 px, size 50–200 %.
+- **Shape:** angle −180 to 180°, straight or curved; look *Segments in a frame* or *Thin line*, thickness 12–32 px.
+- **Text:** scale marks and icon on or off; label and value placement (before / after, above, below, left, right, letters down the side, along the bar, hidden), each moved on its own ±80 px.
+- **Map edge:** *Along the map edge* presets (top, upper slant, lower slant, bottom; left and right) and an **Edge lane** (1–4) to stack bars along the same edge.
+- **Pairs:** *Pair with* another bar to run side by side.
+
+The rules for colours, segments, text and motion are in **[docs/DESIGN_LANGUAGE.md](docs/DESIGN_LANGUAGE.md)**.
+
+![Bars along the slanted cutout, stacked in lanes](docs/images/edge-lanes-slant-0.9.34.png)
+![Flat bars stacked along the top and bottom edges](docs/images/edge-lanes-flat-0.9.34.png)
+![xDrive front / rear, stacked](docs/images/xdrive-split-0.9.35.png)
+
+**xDrive split:** from the car's torque-distribution signal, decoded as cauliflowermossgrape's M Vitals does (rear share × 0.01). When that signal is quiet, and only while a front / rear bar is on, the transfer case is asked for the torque to the front axle (read-only UDS `22 DB32` at 0x19), and the split is estimated from engine + e-motor torque × the ZF 8HP gear ratio. Estimated values show with a `~`.
+
+### Layout studio (0.9.28 – 0.9.34)
+
+**Main menu → Layout studio (map area)** draws the cluster's map area on the centre display, with every gauge and readout where it sits and the selected one enlarged. Buttons: Next, Left / Right / Up / Down, Step (move 8 px, fine 1 px, size, angle, edge and lane, label, value), Show / hide, Options. While it is open the gauges also show on the cluster without a route, so you can place them while parked.
+
+![Layout studio](docs/images/layout-studio-pairs-0.9.29.png)
+
+### HUD ramp gauge (0.9.24 – 0.9.26)
+
+**HUD → Ramp gauge (hybrid)**. A rail that climbs from the bottom left and then runs flat, after the G80 M3's HUD (idea from [Redline](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/redline)'s Ramp layout, MIT). The knee is zero:
+
+- **Flat part:** power (engine cream, electric blue stacked after it) or rpm.
+- **Slope:** fills green with regen or with the engine charging the battery.
+- **Readouts:** the gear (blue while driving electric), a mode tag (EV, BOOST, REGEN, CHARGE), charging kW, and 8 shift lights that blink at the shift point.
+- **Settings:** position, size, colours, scales, frame rate (10–30 fps), and a test sweep for placing it while parked.
+
+It never draws while the car is off or asleep.
+
+![HUD ramp](docs/images/hud-ramp-preview-0.9.26.png)
+
+### Home-screen widget (0.9.30)
+
+Home screen → widgets → **Cluster+**. **Main menu → Home widget** picks the view (ramp + gears, four temperatures, or battery and ranges), the edge margin, and the refresh rate (1, 2 or 4 per second).
+
+![Home widget](docs/images/home-widget-0.9.30.png)
+
+### Versions
+
+Each release is published in the Releases tab with its own notes and pictures. The source of those notes is `docs/releases/<version>.md`.
+
+| Version | What changed | Notes |
+|---|---|---|
+| [0.9.39](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.39) | Documentation | [notes](docs/releases/0.9.39.md) |
+| [0.9.38](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.38) | xDrive split fallback (transfer case) | [notes](docs/releases/0.9.38.md) |
+| [0.9.37](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.37) | xDrive split decoded like M Vitals | [notes](docs/releases/0.9.37.md) |
+| [0.9.36](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.36) | xDrive split decoding | [notes](docs/releases/0.9.36.md) |
+| [0.9.35](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.35) | xDrive front / rear split | [notes](docs/releases/0.9.35.md) |
+| [0.9.34](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.34) | Design language, 9 more gauges, edge lanes | [notes](docs/releases/0.9.34.md) |
+| [0.9.33](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.33) | Segmented look | [notes](docs/releases/0.9.33.md) |
+| [0.9.32](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.32) | Label and value offsets | [notes](docs/releases/0.9.32.md) |
+| [0.9.31](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.31) | Label placement | [notes](docs/releases/0.9.31.md) |
+| [0.9.30](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.30) | Home-screen widget | [notes](docs/releases/0.9.30.md) |
+| [0.9.29](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.29) | Angles, corners, pairs, edge presets | [notes](docs/releases/0.9.29.md) |
+| [0.9.28](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.28) | Layout studio | [notes](docs/releases/0.9.28.md) |
+| [0.9.27](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.27) | Map-area gauge pack | [notes](docs/releases/0.9.27.md) |
+| [0.9.26](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.26) | Ramp: EV gear, charging kW, shift lights | [notes](docs/releases/0.9.26.md) |
+| [0.9.25](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.25) | Ramp gauge fixes | [notes](docs/releases/0.9.25.md) |
+| [0.9.24](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.24) | Hybrid ramp gauge on the HUD | [notes](docs/releases/0.9.24.md) |
+| [0.9.23](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.23) | Separate map widgets, PHEV info | [notes](docs/releases/0.9.23.md) |
+| [0.9.22](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.22) | Icons on the map blocks | [notes](docs/releases/0.9.22.md) |
+| [0.9.21](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.21) | Per-block map layout | [notes](docs/releases/0.9.21.md) |
+
+### Building and releasing
+
+```sh
+python3 scripts/mgu_build.py --stub-sdk cluster_metrics   # build
+node test/run_tests.js                                     # all tests
+```
+
+To release a version:
+
+1. Bump `version` in `apps/cluster_metrics/app.json`.
+2. Add `docs/releases/<version>.md`.
+3. Push, then run the **Release** workflow (Actions → Release → Run workflow).
+
+The workflow builds and tests the app, then publishes `cluster_metrics@<version>` with the `.tgz` and those notes.
+
+### Credits
+
+- **Cluster+:** [chyiz](https://github.com/chyiz/idrive7-cluster-plus) (GPL-3.0).
+- **Ramp idea:** Redline, and the widget / drawn-screen runtime from the [cauliflowermossgrape idrive7-apps kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT).
+- **xDrive split method:** M Vitals (cauliflowermossgrape) and xDrive Studio ([alexp50](https://github.com/alexp50/bmw-apps)).
+
+---
+
+## Upstream Cluster+ (chyiz)
+
+The rest of this README is upstream's, unchanged. It describes Cluster+ itself.
 
 > [!WARNING]
 > **Work in Progress & Safety Disclaimer**: This project is under active development — **updates are frequent and may change or break existing functionality**. It has **only been tested on a BMW G30 (530e) with iDrive 7** and is not affiliated with, endorsed by, or supported by BMW. Everything is provided **"as is"** without warranty of any kind. Modifying vehicle displays can cause unexpected behavior or driver distraction — use entirely at your own risk.
