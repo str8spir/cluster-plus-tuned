@@ -16,6 +16,11 @@ const { SafeBoot } = require('./safeboot');
 const signalsMod = require('./signals');
 
 const APP_ROOT = path.resolve(__dirname, '..', '..', '..');
+// cluster-plus-tuned: drawn screens (Layout studio). PNG frames go to the app's rhmiData/resources
+// (readable by the HMI through the install ACLs), as in the cauliflowermossgrape kit (mgu.js ui.image, MIT).
+const RHMI_RES = path.join(APP_ROOT, 'rhmiData', 'resources');
+const RUN_TAG = Date.now().toString(36);
+try { fs.readdirSync(RHMI_RES).filter((f) => /^dyn_/.test(f)).forEach((f) => { try { fs.unlinkSync(path.join(RHMI_RES, f)); } catch (e) { /* gone */ } }); } catch (e) { /* no folder (bench) */ }
 
 function resolveDataDir() {
     const d = path.join(APP_ROOT, 'data');
@@ -238,6 +243,53 @@ class Ui {
         this._sliderDesc = Object.create(null);
         this._ddState = Object.create(null);
         this.id8 = false;
+    }
+
+    /**
+     * cluster-plus-tuned: show a drawn image (lib/canvas.js Canvas or PNG Buffer) in a graphic cell.
+     * Ported from the cauliflowermossgrape kit (MIT): frames rotate over four files written under a
+     * temporary name, handles are released two frames late (no black blink while the HMI loads),
+     * and a frame equal to the one on screen is not pushed again within 5 s.
+     */
+    image(name, img, cell) {
+        if (!this._img) this._img = Object.create(null);
+        const st = this._img[name] || (this._img[name] = { n: 0, live: [], busy: null, next: null });
+        if (st.busy) { st.next = img; return st.busy; }
+        const run = (frame) => {
+            const c = this.comp(name);
+            if (!c || !this.rhmi || typeof this.rhmi.getResourceBundle !== 'function') return Promise.resolve();
+            const px = Buffer.isBuffer(frame) ? null : Buffer.from(frame.d.buffer, frame.d.byteOffset, frame.d.length);
+            if (px && st.lastPx && Date.now() - st.lastPush < 5000 && px.equals(st.lastPx)) return Promise.resolve();
+            const rb = this.rhmi.getResourceBundle();
+            const file = path.join(RHMI_RES, 'dyn_' + RUN_TAG + '_' + name.toLowerCase() + '_' + (st.n++ % 4) + '.png');
+            const png = Buffer.isBuffer(frame) ? frame : frame.png();
+            fs.writeFileSync(file + '.tmp', png);
+            fs.renameSync(file + '.tmp', file);
+            return Promise.resolve(rb.createResourceHandles([file]))
+                .then(() => c.setValue(0, cell || 'Graphic', rb.getResourceHandle(file), 'Asset'))
+                .then(() => {
+                    if (px) { st.lastPx = Buffer.from(px); st.lastPush = Date.now(); }
+                    st.live = st.live.filter((f) => f !== file).concat([file]);
+                    while (st.live.length > 2) {
+                        const old = st.live.shift();
+                        Promise.resolve(rb.destroyResourceHandles([old])).catch(() => { /* already gone */ });
+                    }
+                });
+        };
+        st.busy = Promise.resolve().then(() => run(img))
+            .catch((e) => { if (this.log && this.log.warn) this.log.warn('image ' + name + ': ' + e); })
+            .then(() => {
+                st.busy = null;
+                if (st.next) { const n = st.next; st.next = null; return this.image(name, n, cell); }
+                return null;
+            });
+        return st.busy;
+    }
+
+    /** cluster-plus-tuned: push the next image for sure (screen opened again). */
+    imageInvalidate() {
+        if (!this._img) return;
+        Object.keys(this._img).forEach((k) => { this._img[k].lastPx = null; });
     }
 
     comp(name) {

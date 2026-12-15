@@ -299,7 +299,21 @@
     "Gauge: regen": "仪表：能量回收",
     "Shape": "形状",
     "Start direction": "起始方向",
-    "Straight": "直线"
+    "Straight": "直线",
+    "Layout studio (map area)": "布局工作室（地图区域）",
+    "Gauges (map area)": "仪表（地图区域）",
+    "Layout studio": "布局工作室",
+    "Gauges": "仪表",
+    "Next": "下一个",
+    "Left": "左",
+    "Right": "右",
+    "Up": "上",
+    "Down": "下",
+    "Step / size": "步长 / 大小",
+    "Show / hide": "显示 / 隐藏",
+    "Options": "选项",
+    "shown": "已显示",
+    "Picture of the map area: place and size each item": "地图区域预览：放置并调整每个项目"
   },
   "runtime": {
     "langName.en": "英语",

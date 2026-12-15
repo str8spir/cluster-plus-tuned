@@ -895,6 +895,11 @@ mgu.run({
                 '/' + (settings.get('hudLine3') || 'brake');
             setTwoRow('TAB_HUD', trRhmi(lang, 'HUD'), hudLine);
 
+            // cluster-plus-tuned: map-area gauges and the Layout studio
+            const gOn = require('./map_gauges').GAUGES.filter((g) => require('./map_gauges').isShown(g, settings.values)).length;
+            setTwoRow('TAB_GAUGES', trRhmi(lang, 'Gauges (map area)'), gOn + ' / 10 ' + trRhmi(lang, 'shown'));
+            setTwoRow('TAB_STUDIO', trRhmi(lang, 'Layout studio (map area)'), trRhmi(lang, 'Picture of the map area: place and size each item'));
+
             const alParts = [];
             if (settings.get('alertTires') !== false) alParts.push(tr(lang, 'ui.main.tires', 'Tires'));
             if (settings.get('alertThermals') !== false) alParts.push(tr(lang, 'ui.main.thermals', 'Thermals'));
@@ -1416,6 +1421,57 @@ mgu.run({
             ui.onClick('BTN_MW_' + g.id.toUpperCase(), () => {
                 ui.open('MW_' + g.id.toUpperCase());
             });
+        });
+
+        // cluster-plus-tuned: Gauges menu and the Layout studio (layout_studio.js), a drawn picture of the map area
+        const openGauges = () => {
+            syncGaugeButtons();
+            ui.open('GAUGES');
+        };
+        ['TAB_GAUGES', 'BTN_GAUGES_ML'].forEach((b) => ui.onClick(b, openGauges));
+        const { LayoutStudio } = require('./layout_studio');
+        const studio = new LayoutStudio({ settings, renderer, log });
+        let studioTimer = null;
+        const studioPush = () => {
+            try { ui.image('STUDIO_GFX', studio.draw()); } catch (e) { log.warn('studio: ' + ((e && e.stack) || e)); }
+        };
+        const studioRefresh = () => {
+            // settings changed: let the renderer repaint the layers, then the picture
+            tick(Date.now(), true);
+            studioPush();
+        };
+        const openStudio = () => {
+            renderer.studioOpen = true;
+            ui.open('STUDIO');
+            studioRefresh();
+        };
+        ['TAB_STUDIO', 'BTN_STUDIO_ML', 'BTN_STUDIO_G'].forEach((b) => ui.onClick(b, openStudio));
+        const studioButtons = {
+            BTN_LS_NEXT: () => studio.next(1),
+            BTN_LS_LEFT: () => studio.nudge(-1, 0),
+            BTN_LS_RIGHT: () => studio.nudge(1, 0),
+            BTN_LS_UP: () => studio.nudge(0, -1),
+            BTN_LS_DOWN: () => studio.nudge(0, 1),
+            BTN_LS_STEP: () => studio.cycleMode(),
+            BTN_LS_SHOW: () => studio.toggleShow(),
+        };
+        Object.keys(studioButtons).forEach((b) => ui.onClick(b, () => {
+            studioButtons[b]();
+            studioRefresh();
+        }));
+        ui.onClick('BTN_LS_OPTIONS', () => {
+            const it = studio.current();
+            ui.open('MW_' + it.id.toUpperCase());
+        });
+        ui.onVisible((name, shown) => {
+            if (name !== 'STUDIO') return;
+            renderer.studioOpen = shown;
+            if (studioTimer) { clearInterval(studioTimer); studioTimer = null; }
+            if (shown) {
+                if (typeof ui.imageInvalidate === 'function') ui.imageInvalidate();
+                studioRefresh();
+                studioTimer = setInterval(studioPush, 700);
+            }
         });
 
         ui.onClick('TAB_HUD', () => {

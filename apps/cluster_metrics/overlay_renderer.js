@@ -1168,7 +1168,7 @@ class OverlayRenderer {
         let showMapOverlay = false;
         if (wantCluster && !sleepYield && !phoneCallYield) {
             if (clusterSlotMode === 'map_only') {
-                showMapOverlay = wazeOn;
+                showMapOverlay = wazeOn || Boolean(this.studioOpen);    // cluster-plus-tuned: Layout studio previews
             } else {
                 panelAllowed = canPanel;
                 showMapOverlay = !canPanel && s.fallbackMapBar !== false && wazeOn;

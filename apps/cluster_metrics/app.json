@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.27",
+  "version": "0.9.28",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -331,6 +331,16 @@
         ],
         [
           "tworow",
+          "TAB_STUDIO",
+          "Layout studio (map area)"
+        ],
+        [
+          "tworow",
+          "TAB_GAUGES",
+          "Gauges (map area)"
+        ],
+        [
+          "tworow",
           "TAB_GENERAL",
           "General"
         ],
@@ -500,11 +510,123 @@
       ]
     },
     {
+      "name": "STUDIO",
+      "kind": "canvas",
+      "title": "Layout studio",
+      "buttons": [
+        [
+          "BTN_LS_NEXT",
+          "Next"
+        ],
+        [
+          "BTN_LS_LEFT",
+          "Left"
+        ],
+        [
+          "BTN_LS_RIGHT",
+          "Right"
+        ],
+        [
+          "BTN_LS_UP",
+          "Up"
+        ],
+        [
+          "BTN_LS_DOWN",
+          "Down"
+        ],
+        [
+          "BTN_LS_STEP",
+          "Step / size"
+        ],
+        [
+          "BTN_LS_SHOW",
+          "Show / hide"
+        ],
+        [
+          "BTN_LS_OPTIONS",
+          "Options"
+        ]
+      ]
+    },
+    {
+      "name": "GAUGES",
+      "kind": "menu",
+      "title": "Gauges",
+      "settings": [
+        [
+          "tworow",
+          "BTN_STUDIO_G",
+          "Layout studio (map area)"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_BRAKE",
+          "Gauge: brake force"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_REGEN",
+          "Gauge: regen"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_POWER",
+          "Gauge: power"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_OIL",
+          "Gauge: oil temperature"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_COOL",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_GBX",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_BTEMP",
+          "Gauge: battery temperature"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_SOC",
+          "Gauge: battery charge"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_GEARS",
+          "Gauge: gear strip"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_RAMP",
+          "Gauge: ramp (power / rpm)"
+        ]
+      ],
+      "repoLink": false
+    },
+    {
       "name": "MAP_LAYOUT",
       "kind": "menu",
       "title": "Map-area layout",
       "repoLink": false,
       "settings": [
+        [
+          "tworow",
+          "BTN_STUDIO_ML",
+          "Layout studio (map area)"
+        ],
+        [
+          "tworow",
+          "BTN_GAUGES_ML",
+          "Gauges (map area)"
+        ],
         "mapLayout",
         "mapIconStyle",
         "mapIconColor",
@@ -587,56 +709,6 @@
           "tworow",
           "BTN_MW_ICECHG",
           "PHEV: engine charging"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_BRAKE",
-          "Gauge: brake force"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_REGEN",
-          "Gauge: regen"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_POWER",
-          "Gauge: power"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_OIL",
-          "Gauge: oil temperature"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_COOL",
-          "Gauge: coolant temperature"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_GBX",
-          "Gauge: gearbox oil temperature"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_BTEMP",
-          "Gauge: battery temperature"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_SOC",
-          "Gauge: battery charge"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_GEARS",
-          "Gauge: gear strip"
-        ],
-        [
-          "tworow",
-          "BTN_MW_G_RAMP",
-          "Gauge: ramp (power / rpm)"
         ]
       ]
     },

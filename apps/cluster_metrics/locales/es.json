@@ -299,7 +299,21 @@
     "Gauge: regen": "Indicador: regeneración",
     "Shape": "Forma",
     "Start direction": "Dirección inicial",
-    "Straight": "Recto"
+    "Straight": "Recto",
+    "Layout studio (map area)": "Estudio de diseño (zona del mapa)",
+    "Gauges (map area)": "Indicadores (zona del mapa)",
+    "Layout studio": "Estudio de diseño",
+    "Gauges": "Indicadores",
+    "Next": "Siguiente",
+    "Left": "Izquierda",
+    "Right": "Derecha",
+    "Up": "Arriba",
+    "Down": "Abajo",
+    "Step / size": "Paso / tamaño",
+    "Show / hide": "Mostrar / ocultar",
+    "Options": "Opciones",
+    "shown": "visibles",
+    "Picture of the map area: place and size each item": "Imagen de la zona del mapa: coloca y ajusta cada elemento"
   },
   "runtime": {
     "langName.en": "Inglés",

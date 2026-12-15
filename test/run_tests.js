@@ -7632,6 +7632,56 @@ function inBox(x, y, box) {
         assert.strictEqual(r.rampFps(), 0);
     });
 
+    await test('Layout studio: drawn map-area picture, Next / arrows / 1 px / size / show, renderer preview, canvas screen built', () => {
+        const { LayoutStudio, W, H } = require(path.join(APP_DIR, 'layout_studio'));
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cpt-ls-'));
+        fs.writeFileSync(path.join(tmp, 'status.json'), JSON.stringify({ state: 'hidden', target: 'map' }));
+        const r = new OverlayRenderer({ allowPanel: true, wazeStatusPath: path.join(tmp, 'status.json') });
+        const vals = { enabled: true, displayTarget: 'cluster', clusterSlotMode: 'map_only', mw_g_gears_show: true };
+        const settings = { values: vals, set(k, v) { vals[k] = v; } };
+        const model = { lang: 'en', units: unitsMod.METRIC_PRESET, profile: { vehicleType: 'phev', engineOn: true, alerts: [] }, efficiency: {},
+            telemetry: { rpm: 2000, stage: 'D', gear: 3, program: 'D', oilTempC: 90 } };
+        // no map on the cluster: nothing drawn there, until the studio is open
+        r.render(model, vals, 1000);
+        assert(!(r.layers.mw_g_gears && r.layers.mw_g_gears.visible));
+        r.studioOpen = true;
+        r.render(model, vals, 1100);
+        assert(r.layers.mw_g_gears && r.layers.mw_g_gears.visible, 'the studio previews the gauges without a map');
+        const st = new LayoutStudio({ settings, renderer: r });
+        st.sel = st.items.findIndex((it) => it.id === 'g_gears');
+        const cv = st.draw();
+        assert.strictEqual(cv.w, W); assert.strictEqual(cv.h, H);
+        const png = cv.png();
+        assert(png.length > 5000 && png.slice(1, 4).toString() === 'PNG');
+        // arrows: 8 / 4 px steps, then single pixels through the fine nudge, then size
+        st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_x, 392);
+        st.nudge(0, 1); assert.strictEqual(vals.mw_g_gears_y, 20);
+        st.cycleMode(); assert.strictEqual(st.mode, 'fine');
+        st.nudge(1, 0); st.nudge(1, 0); st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_gears_x + vals.mw_g_gears_fx, 395);
+        for (let i = 0; i < 7; i++) st.nudge(-1, 0);
+        assert.strictEqual(vals.mw_g_gears_x + vals.mw_g_gears_fx, 388);
+        assert(Math.abs(vals.mw_g_gears_fx) <= 8);
+        st.cycleMode(); st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_size, 110);
+        for (let i = 0; i < 20; i++) st.nudge(-1, 0);
+        assert.strictEqual(vals.mw_g_gears_size, 50);
+        st.cycleMode(); assert.strictEqual(st.mode, 'move');
+        st.toggleShow(); assert.strictEqual(vals.mw_g_gears_show, false);
+        // Next walks through gauges, then the readouts, and wraps
+        const n = st.items.length;
+        for (let i = 0; i < n; i++) st.next(1);
+        assert.strictEqual(st.current().id, 'g_gears');
+        assert(st.items.some((it) => it.kind === 'widget') && st.items.some((it) => it.kind === 'gauge'));
+        st.sel = st.items.findIndex((it) => it.id === 'oil');
+        st.draw();
+        // the built screen: M Laptimer state with a graphic and the bar buttons
+        const xml = fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'application.xml'), 'utf8');
+        assert(/widget="LT_State_Laptimer"[\s\S]*?LT_Label_1Graphic_Scalable[\s\S]*?name="Bar"/.test(xml), 'STUDIO canvas state');
+        assert.strictEqual((xml.match(/LT_Button_1Row_Laptimer/g) || []).length, 8);
+        const rt = fs.readFileSync(path.join(APP_DIR, 'lib', 'runtime.js'), 'utf8');
+        assert(/image\(name, img, cell\)/.test(rt) && /'Asset'/.test(rt), 'runtime pushes drawn images');
+    });
+
     console.log('\nAll ' + passed + ' tests passed.');
     process.exit(0);
 })().catch((err) => {

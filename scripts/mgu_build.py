@@ -318,7 +318,14 @@ def build_ui(spec):
             x.append('        <property id="9" value="%d"/>' % main_id)
             cont['properties'] = {'ParentState': {'value': main_id, 'type': 'UInt'}}
         groups = []
-        if kind == 'settings':
+        if kind == 'canvas':
+            # cluster-plus-tuned: a drawn screen (M Laptimer's state) with a bar of buttons, as the kit builds it
+            items = [comp('graphic', scr.get('graphic', scr['name'] + '_GFX'), rows=[{'Graphic': {'value': '', 'type': 'Text'}}])]
+            groups.append(('List', items))
+            bar = [comp('barbutton', b[0], rows=[text_row(b[0], b[1])]) for b in scr.get('buttons', [])]
+            if bar:
+                groups.append(('Bar', bar))
+        elif kind == 'settings':
             items = []
             settings_items(items)
             groups.append(('List', items))
