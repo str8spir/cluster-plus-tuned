@@ -12,6 +12,19 @@
 
 </div>
 
+> [!NOTE]
+> **This is `str8spir/cluster-plus-tuned`, a personal fork of [chyiz/idrive7-cluster-plus](https://github.com/chyiz/idrive7-cluster-plus) (Cluster+ by [chyiz](https://github.com/chyiz), GPL-3.0).** All credit for Cluster+ goes to chyiz. The fork adds one thing: finer placement in **Center Map Area Only** mode, so BMW's own BC widgets stay untouched.
+>
+> **What the fork adds (Cluster → Map-area layout, shown only in Center Map Area Only mode)**
+> - **X / Y for each map block** (under-speed, bottom-left, bottom-right): X ±896 px in 16 px steps, Y ±400 px in 8 px steps, on top of the shared Cluster readout offset. Upstream allows only ±12 px for all blocks together, which isn't enough on a G05, where the gauge flanks cover the bottom of the map. Each block is kept inside the 1088×480 map slot.
+> - **Size for each block**, 50 to 200 %. The block is painted at its normal size, and cluster-render scales it (bilinear), so it costs no extra upload bandwidth.
+> - **Two optional extra blocks on the map:** cabin temperature and HV battery % (PHEV), each with its own X / Y / size. Both are off by default.
+> - Everything else is unchanged from upstream 0.9.20. With every new setting at its default, the blocks sit exactly where upstream puts them.
+>
+> **Install (MGU Store):** uninstall the original Cluster+ first and remove the `chyiz/mgu-apps` source (otherwise the Store installs this one beside it as `cluster_metrics2`). Add the source `str8spir/cluster-plus-tuned` on the **main** branch. The head unit builds the app from source. Set **Cluster display mode = Center Map Area Only**, then open **Cluster → Map-area layout (per block)**.
+>
+> Status: tested on the desktop test suite only, not yet in a car.
+
 > [!WARNING]
 > **Work in Progress & Safety Disclaimer**: This project is under active development — **updates are frequent and may change or break existing functionality**. It has **only been tested on a BMW G30 (530e) with iDrive 7** and is not affiliated with, endorsed by, or supported by BMW. Everything is provided **"as is"** without warranty of any kind. Modifying vehicle displays can cause unexpected behavior or driver distraction — use entirely at your own risk.
 

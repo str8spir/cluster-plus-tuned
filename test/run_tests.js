@@ -767,6 +767,35 @@ function inBox(x, y, box) {
         assert.strictEqual(Buffer.compare(parkedSocRegion, extractSocRegion(rDefault.layers.map_right.cv.d)), 0,
             'map_right SOC % must NOT shift by a single pixel when D5 and brake segments appear');
 
+        // cluster-plus-tuned: per-block X/Y and size in map_only mode, clamped to the 1088x480 map slot
+        const tunedBase = { enabled: true, clusterSlotMode: 'map_only', gearDisplay: 'next_to_d' };
+        const spd0 = Object.assign({}, rDefault.layers.map_speed.rect);
+        const left0 = Object.assign({}, rDefault.layers.map_left.rect);
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mapSpeedY: -200, mapSpeedX: 96, mapLeftScale: 150 }), 6250);
+        await wait(30);
+        assert.strictEqual(rDefault.layers.map_speed.rect.y, spd0.y - 200, 'mapSpeedY must move the under-speed block up past the old +-12 px limit');
+        assert.strictEqual(rDefault.layers.map_speed.rect.x, spd0.x + 96);
+        assert.strictEqual(rDefault.layers.map_left.rect.w, Math.round(left0.w * 1.5), 'mapLeftScale 150 must enlarge the displayed block');
+        assert.strictEqual(rDefault.layers.map_left.cv.w, left0.w, 'scaled block must still be painted at its native image size');
+        assert(rDefault.layers.map_left.rect.y + rDefault.layers.map_left.rect.h <= 480, 'scaled block must stay inside the map slot');
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mapRightX: 896, mapRightY: 400 }), 6260);
+        await wait(30);
+        assert.strictEqual(rDefault.layers.map_right.rect.x, 1088 - rDefault.layers.map_right.rect.w, 'X must clamp to the map edge');
+        assert.strictEqual(rDefault.layers.map_right.rect.y, 480 - rDefault.layers.map_right.rect.h, 'Y must clamp to the map edge');
+        assert(!rDefault.layers.map_cabin || rDefault.layers.map_cabin.visible === false, 'map cabin block is off by default');
+        modelA.telemetry.cabinTempC = 21.5;
+        rDefault.render(modelA, Object.assign({}, tunedBase, { mapCabinShow: true, mapCabinX: 32, mapCabinY: 16 }), 6270);
+        await wait(30);
+        assert.strictEqual(rDefault.layers.map_cabin.visible, true, 'mapCabinShow must draw the cabin block on the map');
+        assert.strictEqual(rDefault.layers.map_cabin.target, 'map');
+        assert.strictEqual(rDefault.layers.map_cabin.rect.x, 40 + 32);
+        rDefault.render(modelA, Object.assign({}, tunedBase), 6280);
+        await wait(30);
+        assert.strictEqual(rDefault.layers.map_cabin.visible, false, 'turning mapCabinShow off must hide it');
+        assert.strictEqual(rDefault.layers.map_speed.rect.y, spd0.y, 'offsets back at 0 must restore the upstream position');
+        assert.strictEqual(rDefault.layers.map_left.rect.w, left0.w);
+        assert.strictEqual(rDefault.lastSummary.panelAllowed, false, 'tuned map blocks must never take the 0x203 panel');
+
         // Phase A3: HUD navigation auto-yield -> active route unmaps hud_main (0x323) so KOMBI4 restores BMW HUD directions (0x300)
         modelA.telemetry.navRouteActive = true;
         rDefault.render(modelA, { enabled: true, hudNavMode: 'yield_route', gearDisplay: 'next_to_d' }, 6300);
@@ -6496,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 8, 'Expected all 8 numeric settings as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 23, 'Expected all 23 numeric settings (8 upstream + 15 cluster-plus-tuned map-layout) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -6511,6 +6540,21 @@ function inBox(x, y, box) {
             ['SET_HUDNUDGEY', 8, true],
             ['SET_CLUSTERNUDGEX', 6, true],
             ['SET_CLUSTERNUDGEY', 6, true],
+            ['SET_MAPSPEEDX', 112, true],
+            ['SET_MAPSPEEDY', 100, true],
+            ['SET_MAPSPEEDSCALE', 15, false],
+            ['SET_MAPLEFTX', 112, true],
+            ['SET_MAPLEFTY', 100, true],
+            ['SET_MAPLEFTSCALE', 15, false],
+            ['SET_MAPRIGHTX', 112, true],
+            ['SET_MAPRIGHTY', 100, true],
+            ['SET_MAPRIGHTSCALE', 15, false],
+            ['SET_MAPCABINX', 112, true],
+            ['SET_MAPCABINY', 100, true],
+            ['SET_MAPCABINSCALE', 15, false],
+            ['SET_MAPSOCX', 112, true],
+            ['SET_MAPSOCY', 100, true],
+            ['SET_MAPSOCSCALE', 15, false],
         ].forEach((row) => {
             const c = byName[row[0]];
             assert(c && c.type === 'slider', row[0] + ' must be native slider in uiDescription.json');

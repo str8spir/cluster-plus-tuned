@@ -163,7 +163,27 @@ const MAP_RIGHT_RECT = { x: 680, y: 374, w: 228, h: 74 };
 
 const CLUSTER_LAYER_NAMES = ['below_speed', 'gear_d', 'brake_rail', 'corner_left', 'corner_right'];
 const PANEL_ALL_LAYERS = ['below_speed', 'gear_d', 'cabin_temp', 'brake_rail', 'corner_left', 'corner_right', 'hv_soc_gauge', 'right_widget', 'right_dots'];
-const MAP_LAYER_NAMES = ['map_speed', 'map_left', 'map_right'];
+// cluster-plus-tuned: optional extra map-mode blocks (cabin temp, HV SoC), default top-left / top-right of the map
+const MAP_CABIN_RECT = { x: 40, y: 24, w: 51, h: 50 };
+const MAP_SOC_RECT = { x: 956, y: 20, w: 92, h: 56 };
+const MAP_W = 1088;
+const MAP_H = 480;
+const MAP_LAYER_NAMES = ['map_speed', 'map_left', 'map_right', 'map_cabin', 'map_soc'];
+
+/**
+ * cluster-plus-tuned: place one map-mode block. Its own X/Y offset (setting `<prefix>X`/`<prefix>Y`) and size
+ * (`<prefix>Scale`, percent) are applied on top of the shared Cluster readout nudge, and the block is kept
+ * wholly inside the 1088x480 map slot. Returns the display rect plus the image size it is painted at.
+ */
+function mapBlockRect(base, s, prefix, cx, cy) {
+    const num = (v, d) => { const n = Number(v); return isFinite(n) ? n : d; };
+    const scale = clamp(num(s[prefix + 'Scale'], 100), 50, 200) / 100;
+    const w = Math.max(1, Math.round(base.w * scale));
+    const h = Math.max(1, Math.round(base.h * scale));
+    const x = clamp(Math.round(base.x + cx + num(s[prefix + 'X'], 0)), 0, MAP_W - w);
+    const y = clamp(Math.round(base.y + cy + num(s[prefix + 'Y'], 0)), 0, MAP_H - h);
+    return { x, y, w, h, iw: base.w, ih: base.h, sampling: scale === 1 ? 'nearest' : 'bilinear' };
+}
 
 const COL = {
     clear: [0, 0, 0, 0],
@@ -957,6 +977,13 @@ class OverlayRenderer {
                 patch.y = opts.y;
                 dirty = true;
             }
+            if (opts.iw && (existing.rect.w !== opts.w || existing.rect.h !== opts.h)) {
+                existing.rect.w = opts.w;
+                existing.rect.h = opts.h;
+                patch.w = opts.w;
+                patch.h = opts.h;
+                dirty = true;
+            }
             if (opts.contend !== undefined && existing.contend !== desiredContend) {
                 existing.contend = desiredContend;
                 patch.contend = desiredContend;
@@ -974,8 +1001,9 @@ class OverlayRenderer {
             y: opts.y,
             w: opts.w,
             h: opts.h,
-            iw: opts.w,
-            ih: opts.h,
+            iw: opts.iw || opts.w,
+            ih: opts.ih || opts.h,
+            sampling: opts.iw ? 'bilinear' : undefined,
             visible: opts.visible !== false,
             contend: desiredContend,
         });
@@ -984,7 +1012,9 @@ class OverlayRenderer {
             ref,
             target: opts.target,
             rect: { x: opts.x, y: opts.y, w: opts.w, h: opts.h },
-            cv: new Canvas(opts.w, opts.h),
+            iw: opts.iw || opts.w,
+            ih: opts.ih || opts.h,
+            cv: new Canvas(opts.iw || opts.w, opts.ih || opts.h),
             prevBuf: null,
             visible: opts.visible !== false,
             contend: desiredContend,
@@ -1012,14 +1042,16 @@ class OverlayRenderer {
             this.bytesSent += nowBuf.length;
             return;
         }
-        const rect = changes(l.prevBuf, nowBuf, l.rect.w, l.rect.h);
+        const imgW = l.iw || l.rect.w;
+        const imgH = l.ih || l.rect.h;
+        const rect = changes(l.prevBuf, nowBuf, imgW, imgH);
         if (!rect) return;
-        const areaFrac = (rect.w * rect.h) / (l.rect.w * l.rect.h);
+        const areaFrac = (rect.w * rect.h) / (imgW * imgH);
         if (areaFrac > 0.72) {
             this.cr.pixels(l.ref, null, nowBuf);
             this.bytesSent += nowBuf.length;
         } else {
-            const packed = packRect(nowBuf, l.rect.w, rect);
+            const packed = packRect(nowBuf, imgW, rect);
             this.cr.pixels(l.ref, [rect], packed);
             this.bytesSent += packed.length;
         }
@@ -1955,17 +1987,11 @@ class OverlayRenderer {
         // 3. MAP SLOT SIDE-BOTTOM OVERLAYS (0x100, contend: false — optional Map-Slot-Only mode)
         if (showMapOverlay) {
             if (showBelowSpeed) {
-                const msRect = {
-                    x: clamp(MAP_SPEED_RECT.x + cx, 8, 32),
-                    y: clamp(MAP_SPEED_RECT.y + cy, 313, 335),
-                    w: MAP_SPEED_RECT.w,
-                    h: MAP_SPEED_RECT.h,
-                };
-                const lMapSpd = this._ensureOrLocal('map_speed', {
+                const msRect = mapBlockRect(MAP_SPEED_RECT, s, 'mapSpeed', cx, cy);
+                const lMapSpd = this._ensureOrLocal('map_speed', Object.assign({
                     target: 'map', klass: 'overlay', contend: false,
-                    x: msRect.x, y: msRect.y, w: msRect.w, h: msRect.h,
                     visible: true, z: 20,
-                });
+                }, msRect));
                 this._paintBelowSpeed(lMapSpd.cv, hero, heroCol, heroUnitCol, subText, subCol, subBolt, bsGearStr, gearDisplay === 'below_speed', 84, showBsLine1, showBsLine2);
                 this._setVisible('map_speed', true);
                 this._upload('map_speed');
@@ -1973,17 +1999,11 @@ class OverlayRenderer {
                 this._setVisible('map_speed', false);
             }
 
-            const mlRect = {
-                x: clamp(MAP_LEFT_RECT.x + cx, 176, 204),
-                y: clamp(MAP_LEFT_RECT.y + cy, 368, 392),
-                w: MAP_LEFT_RECT.w,
-                h: MAP_LEFT_RECT.h,
-            };
-            const lMapLeft = this._ensureOrLocal('map_left', {
+            const mlRect = mapBlockRect(MAP_LEFT_RECT, s, 'mapLeft', cx, cy);
+            const lMapLeft = this._ensureOrLocal('map_left', Object.assign({
                 target: 'map', klass: 'overlay', contend: false,
-                x: mlRect.x, y: mlRect.y, w: mlRect.w, h: mlRect.h,
                 visible: cornerLeftMode !== 'off', z: 20,
-            });
+            }, mlRect));
             if (cornerLeftMode !== 'off') {
                 this._paintMapLeft(lMapLeft.cv, t, units, cornerLeftMode, tempThresh, lang);
                 this._setVisible('map_left', true);
@@ -1992,20 +2012,14 @@ class OverlayRenderer {
                 this._setVisible('map_left', false);
             }
 
-            const mrRect = {
-                x: clamp(MAP_RIGHT_RECT.x + cx, 664, 696),
-                y: clamp(MAP_RIGHT_RECT.y + cy, 362, 386),
-                w: MAP_RIGHT_RECT.w,
-                h: MAP_RIGHT_RECT.h,
-            };
+            const mrRect = mapBlockRect(MAP_RIGHT_RECT, s, 'mapRight', cx, cy);
             const alertMap = activeAlert;
             const gearOnMapRight = gearDisplay === 'next_to_d' ? dGearText : '';
             const showMapRight = Boolean(showBrakeRail || cornerRightMode !== 'off' || gearOnMapRight || alertMap);
-            const lMapRight = this._ensureOrLocal('map_right', {
+            const lMapRight = this._ensureOrLocal('map_right', Object.assign({
                 target: 'map', klass: 'overlay', contend: false,
-                x: mrRect.x, y: mrRect.y, w: mrRect.w, h: mrRect.h,
                 visible: showMapRight, z: 20,
-            });
+            }, mrRect));
             if (showMapRight) {
                 this._paintMapRight(
                     lMapRight.cv, gearOnMapRight, t, units, cornerRightMode,
@@ -2016,6 +2030,41 @@ class OverlayRenderer {
                 this._upload('map_right');
             } else {
                 this._setVisible('map_right', false);
+            }
+
+            // cluster-plus-tuned: optional cabin temperature block in map mode
+            const showMapCabin = Boolean(
+                s.mapCabinShow === true &&
+                typeof t.cabinTempC === 'number' && isFinite(t.cabinTempC)
+            );
+            if (showMapCabin) {
+                const mcRect = mapBlockRect(MAP_CABIN_RECT, s, 'mapCabin', cx, cy);
+                const lMapCabin = this._ensureOrLocal('map_cabin', Object.assign({
+                    target: 'map', klass: 'overlay', contend: false, visible: true, z: 20,
+                }, mcRect));
+                this._paintCabinTemp(lMapCabin.cv, t.cabinTempC, units, t.cabinHvacMode, lang);
+                this._setVisible('map_cabin', true);
+                this._upload('map_cabin');
+            } else {
+                this._setVisible('map_cabin', false);
+            }
+
+            // cluster-plus-tuned: optional HV battery SoC % block in map mode (PHEV)
+            const showMapSoc = Boolean(
+                s.mapSocShow === true &&
+                profile && profile.vehicleType === 'phev' &&
+                typeof t.soc === 'number' && isFinite(t.soc)
+            );
+            if (showMapSoc) {
+                const mxRect = mapBlockRect(MAP_SOC_RECT, s, 'mapSoc', cx, cy);
+                const lMapSoc = this._ensureOrLocal('map_soc', Object.assign({
+                    target: 'map', klass: 'overlay', contend: false, visible: true, z: 20,
+                }, mxRect));
+                this._paintHvSocGauge(lMapSoc.cv, t.soc, lang);
+                this._setVisible('map_soc', true);
+                this._upload('map_soc');
+            } else {
+                this._setVisible('map_soc', false);
             }
         } else {
             MAP_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
@@ -2030,7 +2079,9 @@ class OverlayRenderer {
                 ref: Object.keys(this.layers).length + 1,
                 target: opts.target,
                 rect: { x: opts.x, y: opts.y, w: opts.w, h: opts.h },
-                cv: new Canvas(opts.w, opts.h),
+                iw: opts.iw || opts.w,
+                ih: opts.ih || opts.h,
+                cv: new Canvas(opts.iw || opts.w, opts.ih || opts.h),
                 prevBuf: null,
                 visible: opts.visible !== false,
                 contend: desiredContend,
@@ -2038,6 +2089,10 @@ class OverlayRenderer {
         } else {
             this.layers[name].rect.x = opts.x;
             this.layers[name].rect.y = opts.y;
+            if (opts.iw) {
+                this.layers[name].rect.w = opts.w;
+                this.layers[name].rect.h = opts.h;
+            }
             if (opts.contend !== undefined) this.layers[name].contend = desiredContend;
         }
         return this.layers[name];
@@ -4456,6 +4511,9 @@ module.exports = {
     MAP_SPEED_RECT,
     MAP_LEFT_RECT,
     MAP_RIGHT_RECT,
+    MAP_CABIN_RECT,
+    MAP_SOC_RECT,
+    mapBlockRect,
     MAP_FALLBACK_RECT: MAP_RIGHT_RECT,
     CLUSTER_LAYER_NAMES,
     PANEL_ALL_LAYERS,

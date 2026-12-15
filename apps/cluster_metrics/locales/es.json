@@ -11,7 +11,6 @@
     "Live Telemetry & Diagnostics": "Telemetría en vivo y diagnóstico",
     "GitHub Repository": "Repositorio GitHub",
     "github.com/chyiz/mgu-apps": "github.com/chyiz/mgu-apps",
-
     "Enable Cluster+": "Activar Cluster+",
     "Display target": "Pantalla de destino",
     "Cluster + HUD": "Cuadro + HUD",
@@ -23,7 +22,6 @@
     "Spanish": "Español",
     "Chinese (Simplified)": "Chino simplificado",
     "Display Language": "Idioma de pantalla",
-
     "Units system": "Sistema de unidades",
     "Auto (follow car)": "Auto (seguir vehículo)",
     "US (mph, MPG, mi/kWh, degF, psi)": "EE. UU. (mph, MPG, mi/kWh, °F, psi)",
@@ -61,7 +59,6 @@
     "Demo PHEV Charging": "Demo PHEV cargando",
     "Demo ICE (B48 / B58)": "Demo combustión (B48 / B58)",
     "Off": "Desactivado",
-
     "Tire pressure, temp & slow-leak alerts": "Alertas de presión, temp. y fuga de neumáticos",
     "Powertrain thermal alerts (GBX/Oil/Cool/HV)": "Alertas térmicas (Cambio/Aceite/Refrig./HV)",
     "12V battery & charging fault alerts": "Alertas de batería 12V y fallos de carga",
@@ -82,7 +79,6 @@
     "Preview: 12V Voltage Critical (Red)": "Prueba: Voltaje 12V crítico (Rojo)",
     "Preview: Downhill Brakes Hot (Red)": "Prueba: Frenos calientes descenso (Rojo)",
     "Clear Active Preview": "Cerrar vista previa activa",
-
     "Cluster display mode": "Modo de visualización del cuadro",
     "Full Cluster (all overlays + right widgets)": "Cuadro completo (vistas + widgets)",
     "Center Map Area Only (keeps stock BC widgets)": "Solo zona central (mantiene BC original)",
@@ -127,7 +123,6 @@
     "Cluster readout X offset": "Desplazamiento X en cuadro",
     "Cluster readout Y offset": "Desplazamiento Y en cuadro",
     "Backdrop curve calibration": "Calibración de curvas de fondo",
-
     "Active Control Point": "Punto de control activo",
     "Move Left (X -5)": "Mover izq. (X -5)",
     "Move Right (X +5)": "Mover der. (X +5)",
@@ -142,7 +137,6 @@
     "Save Calibration to File": "Guardar calibración en archivo",
     "Reset to Default Curves": "Restablecer curvas predeterminadas",
     "Saved File": "Archivo guardado",
-
     "Widget Order": "Orden de widgets",
     "Position 1": "Posición 1",
     "Position 2": "Posición 2",
@@ -151,7 +145,6 @@
     "Move Selected Up": "Subir seleccionado",
     "Move Selected Down": "Bajar seleccionado",
     "Reset to Default Order": "Restablecer orden predeterminado",
-
     "HUD during navigation": "HUD durante navegación",
     "Draw HUD nav + yield for intersection mini-map": "Mostrar nav. HUD y ceder en mini-mapa",
     "Always draw HUD nav + metrics (never yield)": "Mostrar siempre nav. y métricas HUD",
@@ -178,7 +171,6 @@
     "Friction brake bar": "Barra de freno hidráulico",
     "HUD horizontal offset": "Desplazamiento horizontal HUD",
     "HUD vertical offset": "Desplazamiento vertical HUD",
-
     "Read UDS Sensors Now": "Leer sensores UDS ahora",
     "Record 30s Brake & HUD Nav Probe": "Grabar sonda freno/HUD (30 s)",
     "Cluster & HUD Renderer": "Renderizador Cuadro y HUD",
@@ -192,7 +184,27 @@
     "HV Battery (Charge / Power / Temp)": "Batería HV (Carga / Potencia / Temp.)",
     "Engine & Gearbox Temperatures": "Temperaturas de motor y cambio",
     "Gearbox & Friction Brake": "Cambio y freno hidráulico",
-    "Read-Only UDS & Aux Telemetry": "Telemetría UDS solo lectura y auxiliar"
+    "Read-Only UDS & Aux Telemetry": "Telemetría UDS solo lectura y auxiliar",
+    "Under-speed block: X": "Bloque bajo la velocidad: X",
+    "Under-speed block: Y": "Bloque bajo la velocidad: Y",
+    "Under-speed block: size": "Bloque bajo la velocidad: tamaño",
+    "Bottom-left block: X": "Bloque inferior izquierdo: X",
+    "Bottom-left block: Y": "Bloque inferior izquierdo: Y",
+    "Bottom-left block: size": "Bloque inferior izquierdo: tamaño",
+    "Bottom-right block: X": "Bloque inferior derecho: X",
+    "Bottom-right block: Y": "Bloque inferior derecho: Y",
+    "Bottom-right block: size": "Bloque inferior derecho: tamaño",
+    "Cabin temperature block: X": "Bloque de temperatura interior: X",
+    "Cabin temperature block: Y": "Bloque de temperatura interior: Y",
+    "Cabin temperature block: size": "Bloque de temperatura interior: tamaño",
+    "HV battery % block: X": "Bloque de batería HV %: X",
+    "HV battery % block: Y": "Bloque de batería HV %: Y",
+    "HV battery % block: size": "Bloque de batería HV %: tamaño",
+    "Cluster+ (tuned)": "Cluster+ (ajustado)",
+    "Map-area layout": "Diseño del área del mapa",
+    "Map-area layout (per block)": "Diseño del área del mapa (por bloque)",
+    "Map: show cabin temperature": "Mapa: mostrar temperatura interior",
+    "Map: show HV battery %": "Mapa: mostrar batería HV %"
   },
   "runtime": {
     "langName.en": "Inglés",
@@ -200,13 +212,11 @@
     "langName.zh-CN": "Chino simplificado",
     "mode.auto": "Auto",
     "mode.manual": "Manual",
-
     "calCurve.outer": "Exterior derecho",
     "calCurve.inner": "Interior izquierdo",
     "calCurve.top": "Superior y asa",
     "calCurve.handleBottom": "Base del asa",
     "calCurve.bottom": "Borde inferior",
-
     "widget.media.label": "Reproducción multimedia",
     "widget.media.short": "Media",
     "widget.efficiency.label": "Eficiencia y viaje",
@@ -217,14 +227,12 @@
     "widget.health.short": "Salud",
     "widget.charging.short": "Carga",
     "widget.off": "Desact.",
-
     "cornerName.FL": "Del. izq.",
     "cornerName.FR": "Del. der.",
     "cornerName.RL": "Tras. izq.",
     "cornerName.RR": "Tras. der.",
     "axle.front": "Delantero",
     "axle.rear": "Trasero",
-
     "alert.tpms.hudCrit": "Presión neumático crítica",
     "alert.tpms.hudLow": "Presión neumático baja",
     "alert.tpms.titleCrit": "NEUMÁTICO DESINFLADO",
@@ -233,25 +241,21 @@
     "alert.tpms.detail": "{0}: {1}{2}",
     "alert.tpms.adviceCrit": "Detente con seguridad y revisa el neumático",
     "alert.tpms.adviceLow": "Infla el neumático cuando puedas",
-
     "alert.leak.label": "{0} FUGA",
     "alert.leak.hud": "Posible fuga lenta ({0})",
     "alert.leak.title": "POSIBLE FUGA DE AIRE",
     "alert.leak.detail": "{0} perdió {1} en <5 min",
     "alert.leak.advice": "Revisa si hay un pinchazo pronto",
-
     "alert.tpmsTemp.hudCrit": "Temp. neumático crítica",
     "alert.tpmsTemp.hudHigh": "Temp. neumático alta",
     "alert.tpmsTemp.titleCrit": "TEMP. NEUMÁTICO CRÍTICA",
     "alert.tpmsTemp.titleHigh": "TEMP. NEUMÁTICO ALTA",
     "alert.tpmsTemp.detail": "{0}: {1} (Lím. {2})",
     "alert.tpmsTemp.advice": "Reduce velocidad para enfriar el neumático",
-
     "alert.imbalance.hud": "Desequilibrio eje {0}",
     "alert.imbalance.title": "DESEQUILIBRIO EN EJE",
     "alert.imbalance.detail": "{0} está {1} bajo el lado opuesto",
     "alert.imbalance.advice": "Revisa la presión de ambos neumáticos",
-
     "alert.gbx.label": "CAM {0}",
     "alert.gbx.hudCrit": "Cambio sobrecalentado",
     "alert.gbx.hudHot": "Cambio caliente",
@@ -260,7 +264,6 @@
     "alert.gbx.detail": "Aceite de transmisión > {0}",
     "alert.gbx.adviceCrit": "Detente con seguridad y deja enfriar",
     "alert.gbx.adviceHot": "Reduce la carga para enfriar el cambio",
-
     "alert.oil.label": "ACE {0}",
     "alert.oil.hudCrit": "Aceite motor crítico",
     "alert.oil.hudHot": "Aceite motor caliente",
@@ -269,7 +272,6 @@
     "alert.oil.detail": "Temp. aceite motor > {0}",
     "alert.oil.adviceCrit": "Afloja de inmediato y enfría el motor",
     "alert.oil.adviceHot": "Reduce la carga del motor para enfriar",
-
     "alert.coolant.label": "REF {0}",
     "alert.coolant.hudCrit": "Refrigerante crítico",
     "alert.coolant.hudHot": "Refrigerante alto",
@@ -278,7 +280,6 @@
     "alert.coolant.detail": "Refrigerante motor > {0}",
     "alert.coolant.adviceCrit": "Detente con seguridad y apaga el motor",
     "alert.coolant.adviceHot": "Evita exigencia y vigila la temperatura",
-
     "alert.hvTemp.label": "HV {0}",
     "alert.hvTemp.hudCrit": "Batería HV crítica",
     "alert.hvTemp.hudHot": "Batería HV caliente",
@@ -290,20 +291,17 @@
     "alert.hvTemp.detailCold": "Batería HV bajo {0}",
     "alert.hvTemp.adviceOver": "Potencia EV y regen. pueden reducirse",
     "alert.hvTemp.adviceCold": "Potencia EV y regen. limitadas en frío",
-
     "alert.coldRpm.label": "{0} RPM",
     "alert.coldRpm.hud": "Aceite frío - Baja RPM",
     "alert.coldRpm.title": "RPM ALTAS EN FRÍO",
     "alert.coldRpm.detail": "Aceite {0} (Límite {1} RPM)",
     "alert.coldRpm.advice": "Mantén RPM suaves hasta calentar aceite",
-
     "alert.soc12.hudCrit": "Batería 12V crítica",
     "alert.soc12.hudLow": "Batería 12V baja",
     "alert.soc12.titleCrit": "BATERÍA 12V CRÍTICA",
     "alert.soc12.titleLow": "BATERÍA 12V BAJA",
     "alert.soc12.detail": "Carga batería auxiliar 12V < {0}",
     "alert.soc12.advice": "Conduce o carga para reponer 12V",
-
     "alert.v12.hudCrit": "Voltaje 12V crítico",
     "alert.v12.hudLow": "Batería 12V baja",
     "alert.v12.titleCrit": "VOLTAJE 12V CRÍTICO",
@@ -311,18 +309,15 @@
     "alert.v12.detail": "Voltaje auxiliar 12V < {0}",
     "alert.v12.adviceCrit": "Revisa el sistema de carga y batería",
     "alert.v12.adviceLow": "Conduce o carga para reponer 12V",
-
     "alert.v12Chg.hud": "12V sin carga",
     "alert.v12Chg.title": "12V NO ESTÁ CARGANDO",
     "alert.v12Chg.detail": "Voltaje < 12.6 V en marcha",
     "alert.v12Chg.advice": "Revisa salida DC-DC / alternador 12V",
-
     "alert.chgFault.label": "FALLO CARGA",
     "alert.chgFault.hud": "Carga interrumpida",
     "alert.chgFault.title": "FALLO DE CARGA",
     "alert.chgFault.detail": "El cargador reportó un error",
     "alert.chgFault.advice": "Revisa cable de carga y toma",
-
     "alert.brake.label": "FRN {0}%",
     "alert.brake.hudCrit": "Frenos calientes - Reduce marcha",
     "alert.brake.hudHigh": "Frenos calentándose",
@@ -330,21 +325,18 @@
     "alert.brake.titleHigh": "CALOR DE FRENOS ALTO",
     "alert.brake.detail": "Calor estimado en discos > {0}",
     "alert.brake.advice": "Usa marcha más corta para enfriar",
-
     "foresight.SPEED_BUMB": "RESALTO",
     "foresight.ANDREASKREUZ": "PASO A NIVEL",
     "foresight.ZEBRASTREIFEN": "PASO PEATONES",
     "foresight.MAUTSTELLE": "PEAJE",
     "foresight.STOPPSCHILD": "ALTO ADELANTE",
     "foresight.VORFAHRT_GEWAEHREN": "CEDA EL PASO",
-
     "media.src.Radio": "Radio",
     "media.src.FM Radio": "Radio FM",
     "media.src.AM Radio": "Radio AM",
     "media.src.Music": "Música",
     "media.src.Disc": "Disco",
     "media.src.Online": "En línea",
-
     "ov.cabin": "CABINA",
     "ov.soc": "SOC",
     "ov.chargingAmps": "CARGANDO {0}A",
@@ -374,7 +366,6 @@
     "ov.reset.SINCE START": "DESDE INICIO",
     "ov.reset.SINCE FACTORY": "DESDE FÁBRICA",
     "ov.reset.AVERAGE": "PROMEDIO",
-
     "ov.effSt.sailing": "VELA  -  INERCIA LIBRE",
     "ov.effSt.regenPct": "eDRIVE  -  {0}% RECUP. REGEN.",
     "ov.effSt.regenActive": "eDRIVE  -  REGEN. ACTIVA",
@@ -390,7 +381,6 @@
     "ov.effSt.hybridDrive": "PROPULSIÓN HÍBRIDA",
     "ov.effSt.avgSpeed": "VEL. MEDIA  {0}",
     "ov.effSt.fuelEff": "EFICIENCIA COMBUSTIBLE",
-
     "ov.perf.sportEv": "RENDIMIENTO  -  SPORT eDRIVE",
     "ov.perf.sport": "RENDIMIENTO  -  SPORT",
     "ov.perf.ecoEv": "RENDIMIENTO  -  ECO eDRIVE",
@@ -422,14 +412,12 @@
     "ov.perf.gripMed": "MEDIA",
     "ov.perf.gripLow": "BAJA",
     "ov.perf.throttle": "ACELER.",
-
     "ov.hlth.check": "REVISAR",
     "ov.hlth.updatesDriving": "Se actualiza al conducir",
     "ov.hlth.low": "BAJA",
     "ov.hlth.hot": "ALTA",
     "ov.hlth.cold": "FRÍA",
     "ov.hlth.warm": "TIBIA",
-
     "ov.trip.header": "VIAJE Y PROPULSIÓN",
     "ov.trip.evRange": "AUTON. EV",
     "ov.trip.efficiency": "EFICIENCIA",
@@ -439,11 +427,9 @@
     "ov.trip.hvBatt": "BATERÍA HV",
     "ov.trip.intake": "ADMISIÓN",
     "ov.trip.aux12v": "AUX. 12V",
-
     "ov.alert.fallback": "ALERTA DEL VEHÍCULO",
     "ov.alert.dismissed": "Vigilando - HUD oculto",
     "ov.alert.pressBc": "Pulsa BC para ocultar",
-
     "ov.therm.gearbox": "CAMBIO",
     "ov.therm.engineOil": "ACEITE MOTOR",
     "ov.therm.engOil": "ACEITE",
@@ -453,7 +439,6 @@
     "ov.therm.hvBattShort": "BAT. HV",
     "ov.therm.intake": "ADMISIÓN",
     "ov.therm.nominal": "Temperaturas dentro de rango",
-
     "ov.elec.batt12v": "BATERÍA 12V",
     "ov.elec.hvPack": "BATERÍA HV",
     "ov.elec.alternator": "ALTERNADOR",
@@ -468,7 +453,6 @@
     "ov.elec.charger": "CARGADOR",
     "ov.elec.v12": "VOLTAJE 12V",
     "ov.elec.chg12": "CARGA 12V",
-
     "ov.brk.rotorHeat": "TEMP. DISCOS EST.",
     "ov.brk.hot": "ALTA",
     "ov.brk.warm": "MEDIA",
@@ -480,7 +464,6 @@
     "ov.brk.heavy": "Fuerte",
     "ov.brk.speed": "VELOCIDAD",
     "ov.brk.force": "FUERZA FRENO",
-
     "ov.chg.precon": "PREACOND.",
     "ov.chg.locked": "CARGANDO  -  BLOQ.",
     "ov.chg.active": "CARGANDO",
@@ -490,7 +473,6 @@
     "ov.chg.pluggedIn": "Enchufado",
     "ov.chg.estFinish": "FIN ESTIMADO",
     "ov.chg.full": "COMPLETO",
-
     "hud.pill.CAMERA": "CÁMARA",
     "hud.pill.AVG SPD": "VEL. MED.",
     "hud.pill.UNEVEN": "BACHES",
@@ -534,7 +516,6 @@
     "hud.traffic.leftTxt": "{0} rest.",
     "hud.traffic.slow": "Tráfico lento",
     "hud.traffic.congestion": "Retención",
-
     "ui.actionConflictTitle": "Acción requerida: revertir cluster-render.local.conf ({0})",
     "ui.actionConflictDesc": "La ranura 0x202 oculta el medidor de potencia; ejecuta configure-cluster-slot.sh --revert para 0x203",
     "ui.main.mapOverlay": "  |  Mapa 0x100 (BC OK)",
@@ -597,11 +578,9 @@
     "ui.alertPrev.dismissHint": " - pulsa BC para ocultar",
     "ui.alertPrev.none": "Sin vista previa de alerta",
     "ui.alertPrev.noneHint": "Toca cualquier alerta para mostrarla en Widget y HUD 30s",
-
     "ui.probe.reading": "Leyendo UDS...",
     "ui.probe.recording": "Grabando sonda ({0}s)...",
     "ui.probe.saved": "Guardado {0}",
-
     "ui.diag.langTitle": "Idioma de pantalla ({0})",
     "ui.diag.langWaiting": "Activo: {0} ({1}) | iDrive: Esperando HMIContext (por defecto en)",
     "ui.diag.langDetected": "Activo: {0} ({1}) | iDrive: {2} ({3})",

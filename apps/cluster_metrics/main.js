@@ -596,6 +596,9 @@ mgu.run({
             for (let i = 0; i < panelOnlyComps.length; i++) {
                 ui.visible(panelOnlyComps[i], isPanel);
             }
+            // cluster-plus-tuned: per-block map layout only applies in Center Map Area Only mode
+            ui.visible('BTN_MAP_LAYOUT', !isPanel);
+            if (!isPanel) setTwoRow('BTN_MAP_LAYOUT', trRhmi(activeLang(), 'Map-area layout (per block)'), 'Move and resize each block on the map');
         }
 
         function isWidgetSettingOn(id) {
@@ -1353,6 +1356,10 @@ mgu.run({
             });
         }
 
+        ui.onClick('BTN_MAP_LAYOUT', () => {
+            ui.open('MAP_LAYOUT');
+        });
+
         ui.onClick('TAB_HUD', () => {
             ui.open('HUD');
         });
@@ -1428,7 +1435,7 @@ mgu.run({
                     applyRhmiLanguage(activeLang(), true);
                     syncAlertPreviewStatus(computeModel(Date.now()));
                 }
-            } else if (name === 'HUD') {
+            } else if (name === 'HUD' || name === 'MAP_LAYOUT') {
                 if (shown) applyRhmiLanguage(activeLang(), true);
             } else if (name === 'DIAG') {
                 diagVisible = shown;
