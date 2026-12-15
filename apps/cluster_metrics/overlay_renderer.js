@@ -47,6 +47,7 @@ const { getCarTopSchematic } = require('./car_schematic');
 const mapIcons = require('./map_icons');
 const mapWidgets = require('./map_widgets');
 const hudRamp = require('./hud_ramp');
+const mapGauges = require('./map_gauges');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
 const { computeIceBatteryCharge } = require('./signals');
 const { resolveTempThresholds } = require('./vehicle_profile');
@@ -173,6 +174,7 @@ const MAP_W = 1088;
 const MAP_H = 480;
 const MAP_LAYER_NAMES = ['map_speed', 'map_left', 'map_right'];
 const MAP_WIDGET_LAYER_NAMES = mapWidgets.WIDGETS.map((w) => 'mw_' + w.id);
+const MAP_GAUGE_LAYER_NAMES = mapGauges.GAUGES.map((g) => 'mw_' + g.id);
 
 /**
  * cluster-plus-tuned: place one map-mode block. Its own X/Y offset (setting `<prefix>X`/`<prefix>Y`) and size
@@ -2078,8 +2080,18 @@ class OverlayRenderer {
                 this._setVisible(name, true);
                 this._upload(name);
             });
+            // cluster-plus-tuned: graphic gauges (map_gauges.js), each its own layer
+            this._gaugeBase = {
+                s, units, thresh: tempThresh,
+                brake: { fg, absActive: Boolean(t.absActive) },
+            };
+            this._gaugesOn = true;
+            this._lastT = t;
+            this._paintGauges(t, now, false);
         } else {
             MAP_WIDGET_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
+            MAP_GAUGE_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
+            this._gaugesOn = false;
         }
         if (showMapOverlay && !mapWidgetMode) {
             if (showBelowSpeed) {
@@ -2205,16 +2217,75 @@ class OverlayRenderer {
         now.copy(l.prevBuf);
     }
 
+    /**
+     * cluster-plus-tuned: draws the map gauges that are shown. fastOnly: only the quick ones (gear strip, ramp,
+     * brake, regen, power), from t = the last full snapshot with the fast values over it. Never throws.
+     */
+    _paintGauges(t, now, fastOnly) {
+        const base = this._gaugeBase;
+        if (!base) return 0;
+        const s = base.s;
+        if (!this._gaugeState) this._gaugeState = {};
+        if (!this._gaugeSmooth) this._gaugeSmooth = new hudRamp.Smoother(90);
+        const ro = hudRamp.optsFrom(s);
+        let ramp;
+        try { ramp = this._gaugeSmooth.step(hudRamp.dataFrom(t, ro), now); } catch (e) { ramp = {}; }
+        const ctx = {
+            t, units: base.units, thresh: base.thresh, brake: base.brake, ramp, now, rpm: ramp.rpm,
+            COL, formatTemp, drawText: drawTextOutline, shiftRpm: Number(s.rampShiftRpm) || 6000, rampOpts: s,
+        };
+        let fastShown = 0;
+        mapGauges.GAUGES.forEach((spec) => {
+            const name = 'mw_' + spec.id;
+            try {
+                if (!mapGauges.isShown(spec, s)) { this._setVisible(name, false); return; }
+                const fast = mapGauges.isFast(spec);
+                if (fast) fastShown++;
+                if (fastOnly && !fast) return;
+                const geo = mapGauges.geometry(spec, s);
+                const rect = mapGauges.gaugeRect(spec, s, geo);
+                let layer = this.layers[name];
+                if (layer && (layer.iw !== rect.iw || layer.ih !== rect.ih)) {
+                    if (this.cr && typeof this.cr.drop === 'function') this.cr.drop(layer.ref);
+                    delete this.layers[name];
+                    layer = null;
+                }
+                layer = this._ensureOrLocal(name, Object.assign({ target: 'map', klass: 'overlay', contend: false, visible: true, z: 21 }, rect));
+                if (!layer) return;
+                const st = this._gaugeState[spec.id] || (this._gaugeState[spec.id] = {});
+                const k = mapGauges.gaugeKey(spec, ctx, geo);
+                if (k === null || k !== st.key || st.anim || !layer.prevBuf) {
+                    st.anim = mapGauges.paintGauge(spec, layer.cv, geo, ctx, st);
+                    st.key = k;
+                }
+                this._setVisible(name, true);
+                this._uploadTiled(name);
+            } catch (e) {
+                if (!this._gaugeErr) { this._gaugeErr = true; this.log.warn('map gauge ' + spec.id + ': ' + (e && e.stack || e)); }
+            }
+        });
+        this._fastGauges = fastShown;
+        return fastShown;
+    }
+
     /** cluster-plus-tuned: the ramp's own faster frames between full renders (main.js). True while it shows. */
     renderRamp(t, nowMs) {
         const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
-        if (!this._rampState || !this._rampState.show) return false;
-        return this._paintRamp(t, now);
+        let drew = false;
+        if (this._gaugesOn && this._fastGauges > 0) {
+            this._paintGauges(Object.assign({}, this._lastT || {}, t), now, true);
+            drew = true;
+        }
+        if (!this._rampState || !this._rampState.show) return drew;
+        return this._paintRamp(t, now) || drew;
     }
 
+    /** Frames a second for the fast timer (main.js): the HUD ramp's setting, 20 for the quick map gauges, else 0. */
     rampFps() {
         const st = this._rampState;
-        return st && st.show ? Number(st.o.rampFps) || 20 : 0;
+        const hud = st && st.show ? Number(st.o.rampFps) || 20 : 0;
+        const map = this._gaugesOn && this._fastGauges > 0 ? 20 : 0;
+        return Math.max(hud, map);
     }
 
     _ensureOrLocal(name, opts) {

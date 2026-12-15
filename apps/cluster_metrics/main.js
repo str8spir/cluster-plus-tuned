@@ -1390,13 +1390,31 @@ mgu.run({
                     on ? ('On  ' + r.x + ', ' + r.y + '  ' + size + '%') : 'Off');
             });
         };
+        // cluster-plus-tuned: the graphic gauges' sub-menus (map_gauges.js)
+        const mapGaugesMod = require('./map_gauges');
+        const syncGaugeButtons = () => {
+            const lang = activeLang();
+            mapGaugesMod.GAUGES.forEach((g) => {
+                const on = mapGaugesMod.isShown(g, settings.values);
+                const v = (f, d) => { const x = settings.get('mw_' + g.id + '_' + f); return x === undefined || x === null ? d : x; };
+                const shape = v('style', 'straight') === 'curved' ? ('  curved ' + v('bend', 30) + '°') : '';
+                setTwoRow('BTN_MW_' + g.id.toUpperCase(), trRhmi(lang, g.title),
+                    on ? ('On  ' + v('x', g.x) + ', ' + v('y', g.y) + '  ' + v('size', 100) + '%' + shape) : 'Off');
+            });
+        };
         ui.onClick('BTN_MAP_LAYOUT', () => {
             syncMapWidgetButtons();
+            syncGaugeButtons();
             ui.open('MAP_LAYOUT');
         });
         mapWidgetsMod.WIDGETS.forEach((w) => {
             ui.onClick('BTN_MW_' + w.id.toUpperCase(), () => {
                 ui.open('MW_' + w.id.toUpperCase());
+            });
+        });
+        mapGaugesMod.GAUGES.forEach((g) => {
+            ui.onClick('BTN_MW_' + g.id.toUpperCase(), () => {
+                ui.open('MW_' + g.id.toUpperCase());
             });
         });
 
@@ -1489,7 +1507,7 @@ mgu.run({
             } else if (name === 'HUD' || name === 'HUD_RAMP' || name === 'MAP_LAYOUT' || String(name).indexOf('MW_') === 0) {
                 if (shown) applyRhmiLanguage(activeLang(), true);
                 if (shown && name === 'HUD') syncRampButton();
-                if (shown && name === 'MAP_LAYOUT') syncMapWidgetButtons();
+                if (shown && name === 'MAP_LAYOUT') { syncMapWidgetButtons(); syncGaugeButtons(); }
             } else if (name === 'DIAG') {
                 diagVisible = shown;
                 runtime.diagVisible = shown;

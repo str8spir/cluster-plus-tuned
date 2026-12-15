@@ -6525,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 65, 'Expected 65 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 133, 'Expected 133 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/start direction) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -7563,6 +7563,73 @@ function inBox(x, y, box) {
         const seen = {};
         for (let t = 0; t < 9000; t += 100) seen[hudRamp.testData(t, o).mode] = true;
         ['REGEN', 'EV', 'BOOST', 'ENGINE'].forEach((m) => assert(seen[m], 'test sweep misses ' + m));
+    });
+
+    /* cluster-plus-tuned: map-area graphic gauges (map_gauges.js) */
+    await test('Map gauges: every gauge paints straight and curved, stays on the map, gear strip lights the right cell', () => {
+        const mapGauges = require(path.join(APP_DIR, 'map_gauges'));
+        const hudRamp = require(path.join(APP_DIR, 'hud_ramp'));
+        const COLm = { outline: [2, 6, 12, 242], mapRailDim: [38, 62, 92, 185], white: '#f2f5fa', cyan: '#38c7ff', icyBlue: '#5bc8ff', amber: '#ffb347', orange: '#f97316', red: '#ef4444', green: '#34d399', dim: '#9ec5eb', tagBlue: '#7fb8f0' };
+        const t = { rpm: 3000, torqueNm: 300, stage: 'D', gear: 4, program: 'D', hvKw: 20, drivePct: 20, soc: 60, oilTempC: 100, coolantTempC: 95, gearboxOilC: 80, battTempC: 25, brakeBar: 20 };
+        const ctxOf = (tt) => ({
+            t: tt, units: unitsMod.METRIC_PRESET, thresh: { coldOilC: 75, oilWarnC: 118, coolantWarnC: 108, gearboxWarnC: 105 },
+            brake: { fg: 0.2, absActive: false }, ramp: Object.assign(hudRamp.dataFrom(tt, hudRamp.optsFrom({})), {}), now: 1000, rpm: tt.rpm,
+            COL: COLm, formatTemp: unitsMod.formatTemp, drawText: (cv, str, x, y, size, col, o) => cv.text(str, x, y, size, col, o), shiftRpm: 6000, rampOpts: {},
+        });
+        const count = (cv) => { let n = 0; for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 0) n++; return n; };
+        mapGauges.GAUGES.forEach((spec) => {
+            [{}, { style: 'curved', bend: 40, angle: -30 }, { style: 'curved', bend: -90, angle: 90 }].forEach((look) => {
+                const s = {};
+                Object.keys(look).forEach((k) => { s['mw_' + spec.id + '_' + k] = look[k]; });
+                const geo = mapGauges.geometry(spec, s);
+                const cv = new Canvas(geo.w, geo.h);
+                mapGauges.paintGauge(spec, cv, geo, ctxOf(t), {});
+                assert(count(cv) > 400, spec.id + ' ' + JSON.stringify(look) + ' paints too little');
+                [[0, 0, 50], [1088, 480, 200], [500, 200, 100]].forEach((pl) => {
+                    s['mw_' + spec.id + '_x'] = pl[0]; s['mw_' + spec.id + '_y'] = pl[1]; s['mw_' + spec.id + '_size'] = pl[2];
+                    s['mw_' + spec.id + '_fx'] = 8; s['mw_' + spec.id + '_fy'] = -8;
+                    const r = mapGauges.gaugeRect(spec, s, geo);
+                    if (r.w <= 1088 && r.h <= 480) assert(r.x >= 0 && r.y >= 0 && r.x + r.w <= 1088 && r.y + r.h <= 480, spec.id + ' off the map ' + JSON.stringify(r));
+                });
+            });
+        });
+        // the fine nudge moves by single pixels
+        const sp = mapGauges.BY_ID.g_oil, geo = mapGauges.geometry(sp, {});
+        assert.strictEqual(mapGauges.gaugeRect(sp, { mw_g_oil_x: 200, mw_g_oil_fx: 3 }, geo).x, 203);
+        // gear strip: which cell is lit
+        const gs = (tt) => mapGauges.gearState(ctxOf(Object.assign({}, t, tt)));
+        assert.strictEqual(gs({ stage: 'P' }).index, 0);
+        assert.strictEqual(gs({ stage: 'R' }).index, 1);
+        assert.strictEqual(gs({ stage: 'D', gear: 1 }).index, 4);
+        assert.strictEqual(gs({ stage: 'D', gear: 8 }).index, 11);
+        assert.strictEqual(gs({ stage: 'D', gear: null, rampGear: 6 }).index, 9, 'the electric gear');
+        assert.strictEqual(gs({ program: 'M' }).prog, 'M');
+        // the shift hint: in M at the shift point the strip animates (the next gear blinks)
+        const g = mapGauges.BY_ID.g_gears, gg = mapGauges.geometry(g, {}), gcv = new Canvas(gg.w, gg.h);
+        const st = {};
+        assert.strictEqual(mapGauges.paintGauge(g, gcv, gg, Object.assign(ctxOf(Object.assign({}, t, { program: 'M', rpm: 6300 })), { rpm: 6300 }), st), true);
+
+        // the renderer: gauges show only in the map-area mode with the map showing, each its own layer, and the fast
+        // path redraws the quick ones
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cpt-g-'));
+        fs.writeFileSync(path.join(tmp, 'status.json'), JSON.stringify({ state: 'showing', target: 'map' }));
+        const r = new OverlayRenderer({ allowPanel: true, wazeStatusPath: path.join(tmp, 'status.json') });
+        const s = { enabled: true, displayTarget: 'cluster', clusterSlotMode: 'map_only', mw_g_gears_show: true, mw_g_oil_show: true };
+        const model = { lang: 'en', units: unitsMod.METRIC_PRESET, profile: { vehicleType: 'phev', engineOn: true, alerts: [] }, efficiency: {}, telemetry: t };
+        r.render(model, s, 1000);
+        assert(r.layers.mw_g_gears && r.layers.mw_g_gears.visible && r.layers.mw_g_gears.target === 'map');
+        assert(r.layers.mw_g_oil && r.layers.mw_g_oil.visible);
+        assert.strictEqual(r.rampFps(), 20, 'the gear strip asks for fast frames');
+        assert.strictEqual(r.renderRamp({ rpm: 2000, stage: 'D', gear: 5 }, 1100), true);
+        // curved: the layer is made again at its new size
+        const w0 = r.layers.mw_g_oil.iw;
+        r.render(model, Object.assign({}, s, { mw_g_oil_style: 'curved', mw_g_oil_bend: 60 }), 1200);
+        assert.notStrictEqual(r.layers.mw_g_oil.ih, undefined);
+        assert(r.layers.mw_g_oil.cv.w === r.layers.mw_g_oil.iw && (r.layers.mw_g_oil.iw !== w0 || r.layers.mw_g_oil.ih !== mapGauges.geometry(mapGauges.BY_ID.g_oil, {}).h));
+        // the full cluster panel mode: no map gauges
+        r.render(model, Object.assign({}, s, { clusterSlotMode: 'panel_only' }), 1300);
+        assert(!r.layers.mw_g_gears.visible && !r.layers.mw_g_oil.visible);
+        assert.strictEqual(r.rampFps(), 0);
     });
 
     console.log('\nAll ' + passed + ' tests passed.');
