@@ -7688,6 +7688,27 @@ function inBox(x, y, box) {
             assert(Math.abs(rr.x + geo.origin[0] - mg.EDGES[e].x) <= 2 && Math.abs(rr.y + geo.origin[1] - mg.EDGES[e].y) <= 2, e + ' ' + JSON.stringify(rr));
         });
         assert.strictEqual(mg.edgePatch(mg.BY_ID.g_gears, 'top_l', {}), null);
+        // label placement: text stays upright and outside the bar's own box in every mode
+        ['above', 'below', 'right', 'left', 'stacked', 'off'].forEach((mode) => {
+            [0, 90, -45].forEach((ang) => {
+                const ls = { mw_g_brake_label: mode, mw_g_brake_angle: ang };
+                const geo = mg.geometry(mg.BY_ID.g_brake, ls);
+                assert.strictEqual(geo.label, mode);
+                const lcv = new Canvas(geo.w, geo.h);
+                mg.paintGauge(mg.BY_ID.g_brake, lcv, geo, {
+                    t: { brakeBar: 20 }, units: unitsMod.METRIC_PRESET, thresh: {}, brake: { fg: 0.2 }, now: 1,
+                    COL: { outline: [2, 6, 12, 242], mapRailDim: [38, 62, 92, 185], white: '#f2f5fa', tagBlue: '#7fb8f0', orange: '#f97316', red: '#ef4444', amber: '#ffb347', dim: '#9ec5eb', green: '#34d399', cyan: '#38c7ff', icyBlue: '#5bc8ff' },
+                    formatTemp: unitsMod.formatTemp, drawText: (c, str, x, y, size, col, o) => c.text(str, x, y, size, col, o),
+                }, {});
+                const b = geo.box;
+                let outside = 0;
+                for (let y = 0; y < geo.h; y++) for (let x = 0; x < geo.w; x++) {
+                    if (lcv.d[(y * geo.w + x) * 4 + 3] > 0 && (x < b[0] || x > b[2] || y < b[1] || y > b[3])) outside++;
+                }
+                if (mode === 'off') assert.strictEqual(outside, 0, 'hidden label draws nothing outside the bar');
+                else assert(outside > 40, mode + ' ' + ang + ': the label sits outside the bar box (' + outside + ')');
+            });
+        });
         // a straight bar turns with Angle (no longer only curved ones)
         assert.notStrictEqual(mg.geometry(mg.BY_ID.g_oil, { mw_g_oil_angle: 45 }).h, mg.geometry(mg.BY_ID.g_oil, {}).h);
         // corner anchor: X / Y place that corner of the box

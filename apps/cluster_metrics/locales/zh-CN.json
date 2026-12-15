@@ -346,7 +346,13 @@
     "1 per second": "每秒 1 次",
     "2 per second": "每秒 2 次",
     "4 per second (more CPU)": "每秒 4 次（更耗 CPU）",
-    "Add it on the home screen: widgets, Cluster+": "在主屏幕添加：小组件，Cluster+"
+    "Add it on the home screen: widgets, Cluster+": "在主屏幕添加：小组件，Cluster+",
+    "Label and value": "标签和数值",
+    "Above the bar": "在条上方",
+    "Below the bar": "在条下方",
+    "Right of the bar": "在条右侧",
+    "Left of the bar": "在条左侧",
+    "Letters down the side (for upright bars)": "侧边竖排字母（竖条用）"
   },
   "runtime": {
     "langName.en": "英语",

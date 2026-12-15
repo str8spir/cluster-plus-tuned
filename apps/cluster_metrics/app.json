@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.30",
+  "version": "0.9.31",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -923,6 +923,7 @@
         "mw_g_brake_fy",
         "mw_g_brake_size",
         "mw_g_brake_angle",
+        "mw_g_brake_label",
         "mw_g_brake_style",
         "mw_g_brake_bend",
         "mw_g_brake_edge",
@@ -944,6 +945,7 @@
         "mw_g_regen_fy",
         "mw_g_regen_size",
         "mw_g_regen_angle",
+        "mw_g_regen_label",
         "mw_g_regen_style",
         "mw_g_regen_bend",
         "mw_g_regen_edge",
@@ -965,6 +967,7 @@
         "mw_g_power_fy",
         "mw_g_power_size",
         "mw_g_power_angle",
+        "mw_g_power_label",
         "mw_g_power_style",
         "mw_g_power_bend",
         "mw_g_power_edge",
@@ -986,6 +989,7 @@
         "mw_g_oil_fy",
         "mw_g_oil_size",
         "mw_g_oil_angle",
+        "mw_g_oil_label",
         "mw_g_oil_style",
         "mw_g_oil_bend",
         "mw_g_oil_edge",
@@ -1007,6 +1011,7 @@
         "mw_g_cool_fy",
         "mw_g_cool_size",
         "mw_g_cool_angle",
+        "mw_g_cool_label",
         "mw_g_cool_style",
         "mw_g_cool_bend",
         "mw_g_cool_edge",
@@ -1028,6 +1033,7 @@
         "mw_g_gbx_fy",
         "mw_g_gbx_size",
         "mw_g_gbx_angle",
+        "mw_g_gbx_label",
         "mw_g_gbx_style",
         "mw_g_gbx_bend",
         "mw_g_gbx_edge",
@@ -1049,6 +1055,7 @@
         "mw_g_btemp_fy",
         "mw_g_btemp_size",
         "mw_g_btemp_angle",
+        "mw_g_btemp_label",
         "mw_g_btemp_style",
         "mw_g_btemp_bend",
         "mw_g_btemp_edge",
@@ -1070,6 +1077,7 @@
         "mw_g_soc_fy",
         "mw_g_soc_size",
         "mw_g_soc_angle",
+        "mw_g_soc_label",
         "mw_g_soc_style",
         "mw_g_soc_bend",
         "mw_g_soc_edge",
@@ -8155,6 +8163,38 @@
       ]
     },
     {
+      "key": "mw_g_brake_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
+        ]
+      ]
+    },
+    {
       "key": "mw_g_brake_edge",
       "label": "Along the map edge",
       "type": "choice",
@@ -8812,6 +8852,38 @@
         [
           "br",
           "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_regen_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
         ]
       ]
     },
@@ -9477,6 +9549,38 @@
       ]
     },
     {
+      "key": "mw_g_power_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
+        ]
+      ]
+    },
+    {
       "key": "mw_g_power_edge",
       "label": "Along the map edge",
       "type": "choice",
@@ -10134,6 +10238,38 @@
         [
           "br",
           "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_oil_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
         ]
       ]
     },
@@ -10799,6 +10935,38 @@
       ]
     },
     {
+      "key": "mw_g_cool_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
+        ]
+      ]
+    },
+    {
       "key": "mw_g_cool_edge",
       "label": "Along the map edge",
       "type": "choice",
@@ -11456,6 +11624,38 @@
         [
           "br",
           "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_gbx_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
         ]
       ]
     },
@@ -12121,6 +12321,38 @@
       ]
     },
     {
+      "key": "mw_g_btemp_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
+        ]
+      ]
+    },
+    {
       "key": "mw_g_btemp_edge",
       "label": "Along the map edge",
       "type": "choice",
@@ -12778,6 +13010,38 @@
         [
           "br",
           "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_soc_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "above",
+      "options": [
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "off",
+          "Hidden"
         ]
       ]
     },

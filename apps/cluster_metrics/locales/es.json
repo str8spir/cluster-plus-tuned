@@ -346,7 +346,13 @@
     "1 per second": "1 por segundo",
     "2 per second": "2 por segundo",
     "4 per second (more CPU)": "4 por segundo (más CPU)",
-    "Add it on the home screen: widgets, Cluster+": "Añádelo en la pantalla de inicio: widgets, Cluster+"
+    "Add it on the home screen: widgets, Cluster+": "Añádelo en la pantalla de inicio: widgets, Cluster+",
+    "Label and value": "Etiqueta y valor",
+    "Above the bar": "Encima de la barra",
+    "Below the bar": "Debajo de la barra",
+    "Right of the bar": "A la derecha de la barra",
+    "Left of the bar": "A la izquierda de la barra",
+    "Letters down the side (for upright bars)": "Letras en vertical al lado (barras verticales)"
   },
   "runtime": {
     "langName.en": "Inglés",
