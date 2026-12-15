@@ -6525,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 64, 'Expected 64 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 8 HUD ramp) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 65, 'Expected 65 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -7506,7 +7506,7 @@ function inBox(x, y, box) {
         assert(r.layers.hud_ramp && r.layers.hud_ramp.visible, 'ramp layer expected');
         assert.strictEqual(r.layers.hud_ramp.target, 'hud');
         assert(!r.layers.hud_main || !r.layers.hud_main.visible, '3-line block must give way to the ramp');
-        assert(r.rampFps() === 15);
+        assert(r.rampFps() === 20);
         assert.strictEqual(r.renderRamp({ rpm: 2500, torqueNm: 200, stage: 'D', gear: 4, hvKw: 10, soc: 60 }, 1100), true);
         // size change: the layer is made again at the new size
         r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'on', rampSize: 150 }, 1200);
@@ -7521,6 +7521,43 @@ function inBox(x, y, box) {
         // displayTarget cluster: no HUD, no ramp
         r.render(model, { enabled: true, displayTarget: 'cluster', hudRamp: 'on' }, 1600);
         assert(!r.layers.hud_ramp.visible);
+
+        // the gear while driving electric (rampGear from the e-motor's rpm), blue
+        d = hudRamp.dataFrom({ rpm: 0, stage: 'D', rampGear: 5, drivePct: 20, soc: 50 }, o);
+        assert.deepStrictEqual(d.gear, { big: '5', small: 'D' });
+        // shift lights: in M only (default), blinking at the shift point
+        const so = hudRamp.optsFrom({ hudRamp: 'on', rampShows: 'rpm' });
+        const sp = new hudRamp.RampPainter(1);
+        const scv = new Canvas(sp.w, sp.h);
+        const barsLit = (cv) => { let n = 0; for (let y = 3; y < 12; y++) for (let x = 150; x < 400; x++) if (cv.d[(y * cv.w + x) * 4 + 3] > 200) n++; return n; };
+        const at = (rpm, prog, now) => { const dd = hudRamp.dataFrom({ rpm, torqueNm: 300, stage: 'D', gear: 3, program: prog }, so); dd.now = now; sp.paint(scv, dd, so); return barsLit(scv); };
+        assert.strictEqual(at(5500, 'D', 0), 0, 'no shift lights in D by default');
+        const half = at(5000, 'M', 0), most = at(5600, 'M', 0);
+        assert(half > 50 && most > half, 'lights count in as the revs climb in M');
+        assert(at(6200, 'M', 0) > most && sp.animating, 'all lit at the shift point, animating');
+        assert.strictEqual(at(6200, 'M', 90), 0, 'and blinking off');
+        // EV charge kW label: drawn left of the slope
+        const cv2 = new Canvas(sp.w, sp.h);
+        sp.paint(cv2, Object.assign(hudRamp.dataFrom({ rpm: 0, stage: 'D', gear: 3, recupPct: 60, hvKw: -30, soc: 60 }, o), { now: 0 }), o);
+        let leftPx = 0;
+        for (let y = 20; y < 70; y++) for (let x = 0; x < 60; x++) if (cv2.d[(y * cv2.w + x) * 4 + 3] > 0) leftPx++;
+        assert(leftPx > 40, 'charge kW label beside the slope');
+
+        // uploads: only the changed tiles go to cluster-render, never the whole image twice
+        const sent = [];
+        const rr = new OverlayRenderer({ allowPanel: true });
+        let nref = 0;
+        rr.cr = { image: () => ++nref, set: () => {}, drop: () => {}, pixels: (ref, rects, px) => { sent.push({ rects, bytes: px.length }); return true; }, close: () => {} };
+        rr.render(model, { enabled: true, displayTarget: 'hud', hudRamp: 'on' }, 5000);
+        const whole = 420 * 100 * 4;
+        const rampSends = () => sent.filter((x) => x.bytes <= whole);
+        const n0 = sent.length;
+        rr.renderRamp({ rpm: 0, stage: 'D', gear: 3, drivePct: 31, hvKw: 26, soc: 60 }, 6000);
+        const last = sent[sent.length - 1];
+        assert(sent.length > n0 && last.rects && last.rects.length >= 1 && last.bytes < whole / 2, 'a small change sends a few tiles: ' + JSON.stringify(last && last.rects));
+        rr.renderRamp({ rpm: 0, stage: 'D', gear: 3, drivePct: 31, hvKw: 26, soc: 60 }, 6001);
+        rr.renderRamp({ rpm: 0, stage: 'D', gear: 3, drivePct: 31, hvKw: 26, soc: 60 }, 7500);
+        assert(rampSends().length >= 2);
 
         // the test sweep covers every mode
         const seen = {};

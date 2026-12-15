@@ -275,7 +275,14 @@
     "Unlit gauge": "Indicador apagado",
     "While HUD directions or an alert show": "Con indicaciones o alertas en el HUD",
     "hp": "hp",
-    "kW": "kW"
+    "kW": "kW",
+    "Shift lights": "Luces de cambio",
+    "In manual (M) only": "Solo en manual (M)",
+    "In S and M": "En S y M",
+    "Always": "Siempre",
+    "Shift point (lights blink)": "Punto de cambio (las luces parpadean)",
+    "Charging kW beside the slope": "kW de carga junto a la rampa",
+    "Peak marker": "Marcador de pico"
   },
   "runtime": {
     "langName.en": "Inglés",

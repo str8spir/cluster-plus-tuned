@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.25",
+  "version": "0.9.26",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -948,6 +948,10 @@
         "rampModeTag",
         "rampGear",
         "rampNeedle",
+        "rampShiftLights",
+        "rampShiftRpm",
+        "rampChargeKw",
+        "rampPeak",
         "rampPalette",
         "rampTrack",
         "rampDuringNav",
@@ -1984,6 +1988,61 @@
       "default": true
     },
     {
+      "key": "rampShiftLights",
+      "label": "Shift lights",
+      "type": "choice",
+      "default": "manual",
+      "options": [
+        [
+          "manual",
+          "In manual (M) only"
+        ],
+        [
+          "sport",
+          "In S and M"
+        ],
+        [
+          "always",
+          "Always"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "rampShiftRpm",
+      "label": "Shift point (lights blink)",
+      "type": "number",
+      "unit": "rpm",
+      "default": 6000,
+      "steps": [
+        4000,
+        4500,
+        5000,
+        5500,
+        5800,
+        6000,
+        6200,
+        6500,
+        6800,
+        7000
+      ]
+    },
+    {
+      "key": "rampChargeKw",
+      "label": "Charging kW beside the slope",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "rampPeak",
+      "label": "Peak marker",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "rampPalette",
       "label": "Colours",
       "type": "choice",
@@ -2187,11 +2246,12 @@
       "label": "Frame rate",
       "type": "number",
       "unit": "fps",
-      "default": 15,
+      "default": 20,
       "steps": [
         10,
         15,
-        20
+        20,
+        30
       ]
     },
     {

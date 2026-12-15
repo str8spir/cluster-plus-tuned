@@ -196,7 +196,7 @@ const DEFAULTS = {
     hudRamp: 'off', rampShows: 'power', rampPowerUnit: 'kw', rampPowerMax: 0, rampRpmMax: 7000, rampRedline: 6500,
     rampChargeMax: 0, rampReadout: 'auto', rampBattery: 'soc_kw', rampModeTag: true, rampGear: true,
     rampSocIcon: true, rampPalette: 'classic', rampTrack: 'dim', rampNeedle: true, rampDuringNav: 'hide', rampX: 0, rampY: 0, rampSize: 100,
-    rampFps: 15, rampTest: false,
+    rampFps: 20, rampTest: false, rampShiftLights: 'manual', rampShiftRpm: 6000, rampChargeKw: true, rampPeak: true,
 };
 /** The ramp's settings from the app's settings values, defaults filled in. */
 function optsFrom(s) {
@@ -248,12 +248,14 @@ function dataFrom(t, o) {
     else if (t.stage && t.stage !== 'P') mode = 'EV';
     return {
         rpm, engineOn, engKw, elecKw, chargeKw, chargeFrac: c01(chargeKw / chargeMax),
-        hvKw, soc: isNum(t.soc) ? t.soc : null, mode, gear: gearOf(t), electric: isNum(t.soc) || drivePct !== null || hvKw !== null,
+        hvKw, soc: isNum(t.soc) ? t.soc : null, mode, gear: gearOf(t), program: t.program || 'D', electric: isNum(t.soc) || drivePct !== null || hvKw !== null,
     };
 }
 
 function gearOf(t) {
     const st = t.stage;
+    // (rampGear: the gear also while driving electric, signals.js _rampGear)
+    if (isNum(t.rampGear) && t.rampGear >= 1) t = Object.assign({}, t, { gear: t.rampGear });
     if (st === 'P' || st === 'R' || st === 'N') return { big: st, small: '' };
     if (isNum(t.gear) && t.gear >= 1 && t.gear <= 10) {
         const prog = t.program === 'S' || t.program === 'M' ? t.program : 'D';
@@ -270,7 +272,7 @@ function testData(now, o) {
     if (p < 0.2) { const k = Math.sin(p / 0.2 * Math.PI); Object.assign(t, { rpm: 0, gear: 4, recupPct: 90 * k, drivePct: 0, hvKw: -45 * k, pureRegen: true }); }
     else if (p < 0.4) { const k = Math.sin((p - 0.2) / 0.2 * Math.PI); Object.assign(t, { rpm: 0, gear: 3, recupPct: 0, drivePct: 95 * k, hvKw: 80 * k }); }
     else if (p < 0.55) { const k = (p - 0.4) / 0.15; Object.assign(t, { rpm: 1200 + 2000 * k, torqueNm: 250 + 200 * k, gear: 3, drivePct: 60, hvKw: 50 }); }
-    else if (p < 0.85) { const k = (p - 0.55) / 0.3; Object.assign(t, { rpm: 3200 + 3600 * k, torqueNm: 450, gear: 3, drivePct: 100 * (1 - k * 0.3), hvKw: 80 }); }
+    else if (p < 0.85) { const k = (p - 0.55) / 0.3; Object.assign(t, { rpm: 3200 + 3600 * k, torqueNm: 450, gear: 3, program: 'M', drivePct: 100 * (1 - k * 0.3), hvKw: 80 }); }
     else if (p < 0.92) Object.assign(t, { rpm: 2100, torqueNm: 180, gear: 6, recupPct: 0, drivePct: 0, hvKw: 0 });
     else { const k = (p - 0.92) / 0.08; Object.assign(t, { rpm: 1800, torqueNm: 140, gear: 6, recupPct: 0, drivePct: 0, hvKw: -18 * Math.sin(k * Math.PI) }); }
     return dataFrom(t, o);
@@ -290,6 +292,19 @@ class RampPainter {
         this.h = Math.round(H * k);
         this.path = buildPath(k);
         this.field = buildField(this.path, this.w, this.h);
+        // the shift lights: 8 slanted bars over the flat part (the last twice as wide), as on the G80's glass
+        const x0 = 142 * k, x1 = G.x1 * k, y0 = 2 * k, y1 = 13 * k, gap = 3 * k, slant = 8 * k, n = 8;
+        const unit = (x1 - x0 - slant - (n - 1) * gap) / (n + 1);
+        this.bars = [];
+        let x = x0;
+        for (let i = 0; i < n; i++) {
+            const w = i === n - 1 ? 2 * unit : unit;
+            this.bars.push([[x, y1], [x + w, y1], [x + w + slant, y0], [x + slant, y0]]);
+            x += w + gap;
+        }
+        this.peakS = null;
+        this.peakT = 0;
+        this.animating = false;
     }
 
     paint(cv, d, o) {
@@ -384,6 +399,49 @@ class RampPainter {
         }
         if (o.rampNeedle && tip !== null && tip - Z > 3 * k) strip(cv, f, tip - 2.4 * k, tip, b0, b1, P.red);
 
+        const now = isNum(d.now) ? d.now : Date.now();
+        this.animating = false;
+        // the peak: a white tick where the drive band last topped out, held 1.2 s, then sliding back down
+        if (this.peakShows !== shows) { this.peakS = null; this.peakShows = shows; }
+        if (o.rampPeak) {
+            const cur = tip !== null ? tip : Z;
+            if (this.peakS === null || cur >= this.peakS) { this.peakS = cur; this.peakT = now; }
+            else if (now - this.peakT > 1200) {
+                this.peakS = Math.max(cur, this.peakS - flat * 0.6 * Math.min(0.2, (now - (this.peakDropT || now)) / 1000));
+            }
+            this.peakDropT = now;
+            if (this.peakS - cur > 3 * k) {
+                strip(cv, f, this.peakS - 1.1 * k, this.peakS + 1.1 * k, b0 - 1, b1 + 1, '#ffffff');
+                this.animating = true;
+            }
+        }
+
+        // the shift lights: count in over the last 2000 rpm before the shift point, all red and blinking at it
+        // (setting rampShiftLights: in M (manual) only, in S or M, always, off)
+        const sl = o.rampShiftLights, prog = d.program;
+        const lightsOn = d.engineOn && (sl === 'always' || (sl === 'sport' && (prog === 'S' || prog === 'M')) || (sl === 'manual' && prog === 'M'));
+        let shiftNow = false;
+        if (lightsOn) {
+            const at = clamp(Number(o.rampShiftRpm) || 6000, 3000, 8000), from = at - 2000;
+            if (d.rpm >= from) {
+                shiftNow = d.rpm >= at;
+                const blinkOn = Math.floor(now / 90) % 2 === 0;
+                const lit = shiftNow ? (blinkOn ? this.bars.length : 0) : Math.max(1, Math.ceil(clamp((d.rpm - from) / (at - from), 0, 1) * this.bars.length));
+                const colOf = (i) => (shiftNow ? P.red : i < 2 ? '#5fe05a' : i < 6 ? P.yellow : P.red);
+                this.bars.forEach((q, i) => {
+                    if (i < lit) cv.quad(q, colOf(i));
+                    else cv.polyline(q.concat([q[0]]), Math.max(1, 0.9 * k), withAlpha(i >= 6 ? P.red : P.rail, 0.45));
+                });
+                if (shiftNow) this.animating = true;
+            }
+        }
+
+        // charging kW beside the slope (outside it), while regen or the engine charges the battery
+        if (o.rampChargeKw && d.chargeKw > 1.5) {
+            const p = pointAt(path, Z * 0.5, -7 * k);
+            cv.text(Math.round(d.chargeKw) + ' kW', p[0], p[1], Math.round(14 * k), P.charge, { font: 'bold', align: 'right' });
+        }
+
         // the battery at the foot of the slope (where the charge runs to), filled to its charge
         if (o.rampSocIcon !== false && d.electric && isNum(d.soc)) {
             // (left of the slope's foot, clear of the rail's end and of the image's edges)
@@ -399,7 +457,9 @@ class RampPainter {
         // the gear: big squared digits under the flat, the programme letter before it
         const gx = Math.round(160 * k), gy = Math.round(54 * k), gh = Math.round(30 * k);
         if (o.rampGear && d.gear && d.gear.big) {
-            sqText(cv, d.gear.big, gx, gy, gh, P.text, 'center');
+            // the gear: blue while driving electric, red and blinking at the shift point
+            const gc = shiftNow ? (Math.floor(now / 90) % 2 === 0 ? P.red : withAlpha(P.red, 0.35)) : (!d.engineOn && d.electric && d.mode === 'EV' ? P.elec : P.text);
+            sqText(cv, d.gear.big, gx, gy, gh, gc, 'center');
             if (d.gear.small) cv.text(d.gear.small, gx - sqWidth(d.gear.big, gh) / 2 - 4 * k, gy + 13 * k, Math.round(13 * k), withAlpha(P.text, 0.85), { font: 'bold', align: 'right' });
         }
         // the mode tag next to the gear
@@ -462,13 +522,14 @@ class RampPainter {
 class Smoother {
     constructor(tau) { this.tau = tau || 110; this.v = null; this.t = 0; }
     step(d, now) {
-        if (!this.v || now - this.t > 1000) { this.v = Object.assign({}, d); this.t = now; return this.v; }
+        if (!this.v || now - this.t > 1000) { this.v = Object.assign({}, d, { now }); this.t = now; return this.v; }
         const a = 1 - Math.exp(-(now - this.t) / this.tau);
         this.t = now;
         const out = Object.assign({}, d);
         ['rpm', 'engKw', 'elecKw', 'chargeFrac'].forEach((key) => { out[key] = this.v[key] + (d[key] - this.v[key]) * a; });
         // the rpm drops to zero at once when the engine stops (no slow fall through the scale)
         if (!d.engineOn) { out.rpm = 0; out.engKw = 0; }
+        out.now = now;
         this.v = out;
         return out;
     }
@@ -479,7 +540,8 @@ function frameKey(d, o) {
     return [Math.round(d.rpm / 10), Math.round(d.engKw * 2), Math.round(d.elecKw * 2), Math.round(d.chargeFrac * 400),
         d.mode, d.gear && d.gear.big, d.gear && d.gear.small, isNum(d.soc) ? Math.round(d.soc) : '', isNum(d.hvKw) ? Math.round(d.hvKw) : '',
         o.rampShows, o.rampPowerUnit, o.rampPowerMax, o.rampRpmMax, o.rampRedline, o.rampReadout, o.rampBattery, o.rampModeTag,
-        o.rampGear, o.rampSocIcon, o.rampPalette, o.rampTrack, o.rampNeedle, o.size].join('|');
+        o.rampGear, o.rampSocIcon, o.rampPalette, o.rampTrack, o.rampNeedle, o.size, d.program, d.engineOn, Math.round(d.chargeKw || 0),
+        o.rampShiftLights, o.rampShiftRpm, o.rampChargeKw, o.rampPeak].join('|');
 }
 
 module.exports = { W, H, PALETTES, DEFAULTS, optsFrom, rectOf, dataFrom, testData, RampPainter, Smoother, frameKey, sqText, buildPath, ENGINE_ON_RPM };

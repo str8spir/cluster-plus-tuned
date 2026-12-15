@@ -4086,6 +4086,32 @@ class SignalHub {
      * cluster-plus-tuned: only what the HUD ramp gauge needs (hud_ramp.js), cheap enough to call at 10-20 fps
      * between the full snapshots. Same sources and the same choices as snapshot() for each value.
      */
+    /**
+     * cluster-plus-tuned (HUD ramp): the gear, also while driving electric. The gearbox's own gear first; else the
+     * one guessed from the engine's rpm; else, engine off, the one whose ratio fits the e-motor's rpm at this speed
+     * (within 12 %). undefined when none is known.
+     */
+    _rampGear(now) {
+        const l = this.live;
+        if (typeof l.gear === 'number' && l.gear >= 1 && l.gear <= 8) return l.gear;
+        if (typeof l.guessedGear === 'number' && l.guessedGear >= 1) return l.guessedGear;
+        const sp = l.speedKmh;
+        if (!(typeof sp === 'number' && sp >= 5) || (l.rpm || 0) >= 350) return l.gear;
+        const sportFresh = l.sportPtT && now - l.sportPtT < 3500;
+        const bdsFresh = l.bdsEmotorT && now - l.bdsEmotorT < 4000;
+        const em = (sportFresh && typeof l.sportEmotorRpm === 'number') ? l.sportEmotorRpm
+            : ((bdsFresh && typeof l.bdsEmotorRpm === 'number') ? l.bdsEmotorRpm : null);
+        if (em === null || em < 300) return l.gear;
+        const K = (this.gearboxTracker && this.gearboxTracker.rpmPerKmhRatio) || 22.93;
+        const r = em / (sp * K);
+        let best = -1, err = Infinity;
+        for (let i = 0; i < ZF8_RATIOS.length; i++) {
+            const e = Math.abs(r - ZF8_RATIOS[i]) / ZF8_RATIOS[i];
+            if (e < err) { err = e; best = i; }
+        }
+        return err < 0.12 ? best + 1 : l.gear;
+    }
+
     rampSnapshot(nowMs) {
         const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
         if (this.isDemoActive()) return this.snapshot(now);
@@ -4105,7 +4131,7 @@ class SignalHub {
             speedKmh,
             rpm: l.rpm !== undefined ? l.rpm : 0,
             torqueNm: l.torqueNm !== undefined ? l.torqueNm : null,
-            gear: l.gear !== undefined ? l.gear : l.guessedGear,
+            gear: this._rampGear(now),
             stage: l.stage || null,
             program: l.mdriveProgram || l.program || 'D',
             hvKw,
@@ -4325,6 +4351,7 @@ class SignalHub {
             // cluster-plus-tuned (HUD ramp): BMW's own eDRIVE needle (%) and the learned kW per % (drive, recuperation)
             drivePct: (l.driveNeedlePct !== undefined && now - (l.needleT || 0) < 2500) ? l.driveNeedlePct : null,
             kwPerPct: this.fastKw.n >= 3 ? [this.fastKw.theta[0], this.fastKw.theta[1]] : null,
+            rampGear: this._rampGear(now),
             opModeHybrid: l.opModeHybrid !== undefined ? l.opModeHybrid : null,
             iceStartReason: l.iceStartReason || null,
             hudNav,

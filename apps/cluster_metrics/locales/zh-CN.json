@@ -275,7 +275,14 @@
     "Unlit gauge": "未点亮部分",
     "While HUD directions or an alert show": "HUD 显示导航或警报时",
     "hp": "hp",
-    "kW": "kW"
+    "kW": "kW",
+    "Shift lights": "换挡灯",
+    "In manual (M) only": "仅手动 (M) 模式",
+    "In S and M": "S 和 M 模式",
+    "Always": "始终",
+    "Shift point (lights blink)": "换挡点（灯闪烁）",
+    "Charging kW beside the slope": "坡旁显示充电 kW",
+    "Peak marker": "峰值标记"
   },
   "runtime": {
     "langName.en": "英语",

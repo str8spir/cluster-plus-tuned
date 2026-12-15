@@ -328,6 +328,29 @@ function changes(was, now, w, h) {
     return { x: left, y: top, w: right - left + 1, h: bot - top + 1 };
 }
 
+/** cluster-plus-tuned: the changed tiles (tw x th) of an RGBA image, runs along a tile row merged into one rect. */
+function tiledChanges(was, now, w, h, tw, th) {
+    const out = [];
+    const row = w * 4;
+    for (let ty = 0; ty < h; ty += th) {
+        const hh = Math.min(th, h - ty);
+        let run = null;
+        for (let tx = 0; tx < w; tx += tw) {
+            const ww = Math.min(tw, w - tx);
+            let diff = false;
+            for (let y = ty; y < ty + hh && !diff; y++) {
+                const a = y * row + tx * 4;
+                if (Buffer.compare(now.subarray(a, a + ww * 4), was.subarray(a, a + ww * 4)) !== 0) diff = true;
+            }
+            if (diff) {
+                if (run) run.w += ww;
+                else { run = { x: tx, y: ty, w: ww, h: hh }; out.push(run); }
+            } else run = null;
+        }
+    }
+    return out;
+}
+
 function packRect(buf, iw, r) {
     const out = Buffer.allocUnsafe(r.w * r.h * 4);
     for (let y = 0; y < r.h; y++) {
@@ -2133,21 +2156,53 @@ class OverlayRenderer {
                 this._rampPainter = new hudRamp.RampPainter(o.k);
                 this._rampKey = '';
             }
-            if (!this._rampSmooth) this._rampSmooth = new hudRamp.Smoother(110);
+            if (!this._rampSmooth) this._rampSmooth = new hudRamp.Smoother(90);
             const raw = o.rampTest ? hudRamp.testData(now, o) : hudRamp.dataFrom(t, o);
             const d = this._rampSmooth.step(raw, now);
             const key = hudRamp.frameKey(d, o);
-            if (key !== this._rampKey || !layer.prevBuf) {
+            // (the painter animates on its own while the shift lights blink or the peak marker slides back)
+            if (key !== this._rampKey || !layer.prevBuf || this._rampPainter.animating) {
                 this._rampPainter.paint(layer.cv, d, o);
                 this._rampKey = key;
             }
             this._setVisible('hud_ramp', true);
-            this._upload('hud_ramp');
+            this._uploadTiled('hud_ramp');
             return true;
         } catch (e) {
             if (!this._rampErr) { this._rampErr = true; this.log.warn('hud ramp: ' + (e && e.stack || e)); }
             return false;
         }
+    }
+
+    /**
+     * cluster-plus-tuned: uploads only the tiles that changed (40 x 25 px, runs of them merged along a row), not one
+     * box round every change: the band's tip and the big number change together every frame, and one box round
+     * both would send most of the image 20 times a second, out of the same KOMBI budget as the map.
+     */
+    _uploadTiled(name) {
+        const l = this.layers[name];
+        if (!l || !this.cr) return;
+        const now = Buffer.from(l.cv.d.buffer, l.cv.d.byteOffset, l.cv.d.length);
+        const w = l.iw || l.rect.w, h = l.ih || l.rect.h;
+        if (!l.prevBuf || l.prevBuf.length !== now.length) {
+            this.cr.pixels(l.ref, null, now);
+            l.prevBuf = Buffer.from(now);
+            this.bytesSent += now.length;
+            return;
+        }
+        const rects = tiledChanges(l.prevBuf, now, w, h, 40, 25);
+        if (!rects.length) return;
+        let area = 0;
+        rects.forEach((r) => { area += r.w * r.h; });
+        if (rects.length > 16 || area > 0.72 * w * h) {
+            this.cr.pixels(l.ref, null, now);
+            this.bytesSent += now.length;
+        } else {
+            const packed = Buffer.concat(rects.map((r) => packRect(now, w, r)));
+            this.cr.pixels(l.ref, rects, packed);
+            this.bytesSent += packed.length;
+        }
+        now.copy(l.prevBuf);
     }
 
     /** cluster-plus-tuned: the ramp's own faster frames between full renders (main.js). True while it shows. */
@@ -2159,7 +2214,7 @@ class OverlayRenderer {
 
     rampFps() {
         const st = this._rampState;
-        return st && st.show ? Number(st.o.rampFps) || 15 : 0;
+        return st && st.show ? Number(st.o.rampFps) || 20 : 0;
     }
 
     _ensureOrLocal(name, opts) {
