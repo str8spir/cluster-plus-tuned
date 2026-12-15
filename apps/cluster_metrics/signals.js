@@ -1454,13 +1454,13 @@ function decodeBasicDataSetExtras(v) {
     if (!isQualifierInvalid(v.qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis) &&
         typeof v.valueDistributionLongitudinalTorqueRearAxisFrontAxis === 'number' &&
         isFinite(v.valueDistributionLongitudinalTorqueRearAxisFrontAxis) &&
-        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis >= 0 &&
+        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis > 0 &&
         v.valueDistributionLongitudinalTorqueRearAxisFrontAxis <= 10000) {
-        // alexp50's xDrive Studio reads this as the REAR share in 0.01 % (0..10000). A value up to 100 is kept
-        // as the old front-% reading (a rear share under 1 % never happens on a rear-biased xDrive).
+        // The REAR axle's share in 0.01 % (0..10000), as cauliflowermossgrape's M Vitals (config.scaling.torqueSplitRear)
+        // and alexp50's xDrive Studio read it; 0 = the field isn't filled, 65535 = invalid.
         const raw = v.valueDistributionLongitudinalTorqueRearAxisFrontAxis;
         out.xdriveRaw = raw;
-        out.xdriveFrontPct = raw > 100 ? 100 - raw * 0.01 : raw;
+        out.xdriveFrontPct = 100 - raw * 0.01;
     }
     return out;
 }
