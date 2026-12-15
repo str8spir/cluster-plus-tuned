@@ -144,24 +144,29 @@ function pointAt(path, s) {
 function paintBarLabel(cv, geo, m, ctx, T) {
     const COL = ctx.COL, b = geo.box, mode = geo.label || 'above';
     if (mode === 'off') return;
+    const o = geo.off || [0, 0, 0, 0];
+    const text = ctx.drawText;
+    // the label at its spot + (lx, ly), the value at its spot + (vx, vy)
+    const lab = (str, x, y, size, col, op) => text(cv, str, x + o[0], y + o[1], size, col, op);
+    const val = (str, x, y, size, col, op) => text(cv, str, x + o[2], y + o[3], size, col, op);
     if (mode === 'above') {
         const p = pointAt(geo.path, 0);
         const lx = Math.max(2, p[0] - T), ly = geo.labelY - T - 6;
-        const lw = ctx.drawText(cv, m.label, lx, ly - 2, 12, COL.tagBlue, { font: 'bold', align: 'left' });
-        ctx.drawText(cv, m.value, lx + lw + 8, ly, 20, m.col, { font: 'bold', align: 'left' });
+        const lw = lab(m.label, lx, ly - 2, 12, COL.tagBlue, { font: 'bold', align: 'left' });
+        val(m.value, lx + lw + 8, ly, 20, m.col, { font: 'bold', align: 'left' });
         return;
     }
     if (mode === 'below') {
         const lx = Math.max(2, b[0] + 2), ly = b[3] + TEXT_H - 8;
-        const lw = ctx.drawText(cv, m.label, lx, ly - 2, 12, COL.tagBlue, { font: 'bold', align: 'left' });
-        ctx.drawText(cv, m.value, lx + lw + 8, ly, 20, m.col, { font: 'bold', align: 'left' });
+        const lw = lab(m.label, lx, ly - 2, 12, COL.tagBlue, { font: 'bold', align: 'left' });
+        val(m.value, lx + lw + 8, ly, 20, m.col, { font: 'bold', align: 'left' });
         return;
     }
     if (mode === 'right' || mode === 'left') {
         const cy = (b[1] + b[3]) / 2;
         const x = mode === 'right' ? b[2] + 6 : b[0] - 6, al = mode === 'right' ? 'left' : 'right';
-        ctx.drawText(cv, m.label, x, cy - 4, 12, COL.tagBlue, { font: 'bold', align: al });
-        ctx.drawText(cv, m.value, x, cy + 18, 20, m.col, { font: 'bold', align: al });
+        lab(m.label, x, cy - 4, 12, COL.tagBlue, { font: 'bold', align: al });
+        val(m.value, x, cy + 18, 20, m.col, { font: 'bold', align: al });
         return;
     }
     // stacked: the label's letters one under another down the left side, the value under the bar
@@ -170,10 +175,10 @@ function paintBarLabel(cv, geo, m, ctx, T) {
     let y = b[1] + 12;
     letters.forEach((ch) => {
         if (y > b[3]) return;
-        ctx.drawText(cv, ch, x, y, 12, COL.tagBlue, { font: 'bold', align: 'center' });
+        lab(ch, x, y, 12, COL.tagBlue, { font: 'bold', align: 'center' });
         y += step;
     });
-    ctx.drawText(cv, m.value, Math.max(2, b[0] - 18), b[3] + 20, 18, m.col, { font: 'bold', align: 'left' });
+    val(m.value, Math.max(2, b[0] - 18), b[3] + 20, 18, m.col, { font: 'bold', align: 'left' });
 }
 
 /* ---------- geometry per gauge (cached by its look) ---------- */
@@ -192,7 +197,9 @@ function geometry(spec, s) {
     const angle = clamp(num(s, key(spec.id, 'angle'), 0), -180, 180);
     const L = spec.kind === 'gears' ? 300 : BAR_L;
     const lab = spec.kind === 'bar' ? String(s[key(spec.id, 'label')] || 'above') : '';
-    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab;
+    // label / value offsets (0.9.32): each moves on its own, -80..80 px, the bar stays where it is
+    const off = spec.kind === 'bar' ? ['lx', 'ly', 'vx', 'vy'].map((f) => clamp(Math.round(num(s, key(spec.id, f), 0)), -80, 80)) : [0, 0, 0, 0];
+    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab + '|' + off.join(',');
     const hit = geoCache.get(gk);
     if (hit) return hit;
     const p = makePath(L, angle, bend);
@@ -212,12 +219,19 @@ function geometry(spec, s) {
         else if (lab === 'right') { x1 += SIDE_W; y1 = Math.max(y1, y0 + 44); }
         else if (lab === 'left') { x0 -= SIDE_W; y1 = Math.max(y1, y0 + 44); }
         else if (lab === 'stacked') { x0 -= 20; y1 += 24; x1 = Math.max(x1, x0 + 80); }
+        // room for moved text: grow the canvas the way the label / value moved
+        const lo = Math.min(0, off[0], off[2]), hi = Math.max(0, off[0], off[2]);
+        const up = Math.min(0, off[1], off[3]), dn = Math.max(0, off[1], off[3]);
+        x0 += lo; x1 += hi; y0 += up; y1 += dn;
     }
+    // where the bar's box would sit in the default layout (label above, no offsets): X / Y keep the bar there
+    const ay0 = spec.kind === 'bar' ? Math.min(bx[1], topNear - BAR_T / 2 - TEXT_H) : y0;
+    const pad = spec.kind === 'bar' ? [bx[0] - x0, ay0 - y0] : [0, 0];
     const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0);
     const path = shift(p, -x0, -y0);
     const g = {
         kind: spec.kind, w, h, path, field: buildField(path, w, h, reach + 1), key: gk, origin: [-x0, -y0], labelY: topNear - y0,
-        label: lab, box: [bx[0] - x0, bx[1] - y0, bx[2] - x0, bx[3] - y0],
+        label: lab, box: [bx[0] - x0, bx[1] - y0, bx[2] - x0, bx[3] - y0], off, pad,
     };
     if (geoCache.size > 40) geoCache.clear();
     geoCache.set(gk, g);
@@ -231,6 +245,7 @@ function gaugeRect(spec, s, geo) {
     const anchor = String(s[key(spec.id, 'anchor')] || 'tl');
     let x = Math.round(num(s, key(spec.id, 'x'), spec.x) + clamp(num(s, key(spec.id, 'fx'), 0), -8, 8));
     let y = Math.round(num(s, key(spec.id, 'y'), spec.y) + clamp(num(s, key(spec.id, 'fy'), 0), -8, 8));
+    if (geo.pad) { x -= Math.round(geo.pad[0] * scale); y -= Math.round(geo.pad[1] * scale); }
     if (anchor[1] === 'r') x -= w;
     if (anchor[0] === 'b') y -= h;
     return { x: clamp(x, 0, MAP_W - w), y: clamp(y, 0, MAP_H - h), w, h, iw: geo.w, ih: geo.h };
@@ -400,6 +415,10 @@ function settingsSchema() {
             out.push({ key: key(g.id, 'anchor'), label: 'X / Y set this corner', type: 'choice', default: 'tl', options: ANCHORS });
             if (g.kind === 'bar') {
                 out.push({ key: key(g.id, 'label'), label: 'Label and value', type: 'choice', default: 'above', options: LABEL_MODES });
+                out.push({ key: key(g.id, 'lx'), label: 'Label: move left / right', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
+                out.push({ key: key(g.id, 'ly'), label: 'Label: move up / down', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
+                out.push({ key: key(g.id, 'vx'), label: 'Value: move left / right', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
+                out.push({ key: key(g.id, 'vy'), label: 'Value: move up / down', type: 'number', unit: 'px', default: 0, steps: range(-80, 80, 2) });
                 out.push(EDGE_SETTING(g.id));
                 out.push({ key: key(g.id, 'pair'), label: 'Pair with (side by side)', type: 'choice', default: 'none',
                     options: [['none', 'None (on its own)']].concat(GAUGES.filter((o) => o.kind === 'bar' && o.id !== g.id).map((o) => [o.id, o.title])) });
@@ -443,12 +462,12 @@ function effective(s) {
         const a = clamp(num(s, key(lead.id, 'angle'), 0), -180, 180) * Math.PI / 180;
         const sc = clamp(num(s, key(lead.id, 'size'), 100), 50, 200) / 100;
         const gap = clamp(num(s, key(g.id, 'gap'), 28), -80, 80) * sc;
-        const lg = geometry(lead, s), lr = gaugeRect(lead, s, lg);
+        const lg = geometry(lead, s), lr = gaugeRect(lead, s, lg);   // lr: the canvas on the map (pad applied)
         const sx = lr.x + lg.origin[0] * sc - Math.sin(a) * gap, sy = lr.y + lg.origin[1] * sc + Math.cos(a) * gap;
         out[key(g.id, 'anchor')] = 'tl';
         const pg = geometry(g, out);
-        out[key(g.id, 'x')] = sx - pg.origin[0] * sc;
-        out[key(g.id, 'y')] = sy - pg.origin[1] * sc;
+        out[key(g.id, 'x')] = sx - (pg.origin[0] - pg.pad[0]) * sc;
+        out[key(g.id, 'y')] = sy - (pg.origin[1] - pg.pad[1]) * sc;
         out[key(g.id, 'fx')] = 0;
         out[key(g.id, 'fy')] = 0;
     });
@@ -463,10 +482,11 @@ function edgePatch(spec, edge, s) {
     look[key(spec.id, 'style')] = 'straight';
     look[key(spec.id, 'angle')] = e.a;
     look[key(spec.id, 'anchor')] = 'tl';
-    const geo = geometry(spec, look);
+    const geo = geometry(spec, Object.assign({}, s || {}, look));
     const sc = clamp(num(s || {}, key(spec.id, 'size'), 100), 50, 200) / 100;
-    const rx = clamp(Math.round(e.x - geo.origin[0] * sc), 0, MAP_W - Math.round(geo.w * sc));
-    const ry = clamp(Math.round(e.y - geo.origin[1] * sc), 0, MAP_H - Math.round(geo.h * sc));
+    // X / Y place the canvas minus its pad (gaugeRect): aim the bar's start at the preset point
+    const rx = Math.round(e.x - (geo.origin[0] - geo.pad[0]) * sc);
+    const ry = Math.round(e.y - (geo.origin[1] - geo.pad[1]) * sc);
     const cx = clamp(Math.round(rx / 8) * 8, 0, MAP_W), cy = clamp(Math.round(ry / 4) * 4, 0, MAP_H);
     look[key(spec.id, 'x')] = cx;
     look[key(spec.id, 'y')] = cy;

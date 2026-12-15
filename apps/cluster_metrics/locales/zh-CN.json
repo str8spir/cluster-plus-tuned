@@ -352,7 +352,11 @@
     "Below the bar": "在条下方",
     "Right of the bar": "在条右侧",
     "Left of the bar": "在条左侧",
-    "Letters down the side (for upright bars)": "侧边竖排字母（竖条用）"
+    "Letters down the side (for upright bars)": "侧边竖排字母（竖条用）",
+    "Label: move left / right": "标签：左右移动",
+    "Label: move up / down": "标签：上下移动",
+    "Value: move left / right": "数值：左右移动",
+    "Value: move up / down": "数值：上下移动"
   },
   "runtime": {
     "langName.en": "英语",

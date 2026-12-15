@@ -6525,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 141, 'Expected 141 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 173, 'Expected 173 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances + 8 bars x label X/Y + value X/Y) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -7688,6 +7688,23 @@ function inBox(x, y, box) {
             assert(Math.abs(rr.x + geo.origin[0] - mg.EDGES[e].x) <= 2 && Math.abs(rr.y + geo.origin[1] - mg.EDGES[e].y) <= 2, e + ' ' + JSON.stringify(rr));
         });
         assert.strictEqual(mg.edgePatch(mg.BY_ID.g_gears, 'top_l', {}), null);
+        // label / value offsets: the text moves, the bar stays at the same spot on the map
+        const barAt = (ss) => { const gg = mg.geometry(mg.BY_ID.g_oil, ss), rr = mg.gaugeRect(mg.BY_ID.g_oil, ss, gg); return [rr.x + gg.box[0], rr.y + gg.box[1]]; };
+        const base0 = { mw_g_oil_x: 400, mw_g_oil_y: 200, mw_g_oil_angle: 30 };
+        const at0 = barAt(base0);
+        [{ mw_g_oil_lx: -40 }, { mw_g_oil_ly: -60, mw_g_oil_vx: 50 }, { mw_g_oil_vy: 70 }, { mw_g_oil_label: 'left' }, { mw_g_oil_label: 'stacked', mw_g_oil_lx: -20 }, { mw_g_oil_label: 'below' }].forEach((o) => {
+            assert.deepStrictEqual(barAt(Object.assign({}, base0, o)), at0, 'bar moved with ' + JSON.stringify(o));
+        });
+        // an edge preset still aims the bar's start at its point whatever the label does
+        const ep = mg.edgePatch(mg.BY_ID.g_oil, 'lower_l', { mw_g_oil_label: 'left', mw_g_oil_ly: -30 });
+        const es2 = Object.assign({ mw_g_oil_label: 'left', mw_g_oil_ly: -30 }, ep), eg = mg.geometry(mg.BY_ID.g_oil, es2), er = mg.gaugeRect(mg.BY_ID.g_oil, es2, eg);
+        assert(Math.abs(er.x + eg.origin[0] - mg.EDGES.lower_l.x) <= 2 && Math.abs(er.y + eg.origin[1] - mg.EDGES.lower_l.y) <= 2);
+        // the studio's label / value modes
+        st.mode = 'label'; st.sel = st.items.findIndex((it) => it.id === 'g_regen');
+        st.nudge(1, 0); st.nudge(0, -1); assert.strictEqual(vals.mw_g_regen_lx, 2); assert.strictEqual(vals.mw_g_regen_ly, -2);
+        st.mode = 'value'; st.nudge(-1, 0); assert.strictEqual(vals.mw_g_regen_vx, -2);
+        st.draw();
+        st.mode = 'edge';
         // label placement: text stays upright and outside the bar's own box in every mode
         ['above', 'below', 'right', 'left', 'stacked', 'off'].forEach((mode) => {
             [0, 90, -45].forEach((ang) => {
@@ -7735,7 +7752,7 @@ function inBox(x, y, box) {
         st.mode = 'edge';
         st.draw();
         st.sel = gsel;
-        st.cycleMode(); assert.strictEqual(st.mode, 'move');
+        st.cycleMode(); assert.strictEqual(st.mode, 'label'); st.cycleMode(); st.cycleMode(); assert.strictEqual(st.mode, 'move');
         st.toggleShow(); assert.strictEqual(vals.mw_g_gears_show, false);
         // Next walks through gauges, then the readouts, and wraps
         const n = st.items.length;

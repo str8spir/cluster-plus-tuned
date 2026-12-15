@@ -17,7 +17,7 @@ const W = 1600, H = 520;
 const MX = 12, MY = 20;                     // map area on the screen, 1:1
 const PX = MX + mapGauges.MAP_W + 18;       // side panel
 const PW = W - PX - 12;
-const MODES = ['move', 'fine', 'size', 'angle', 'edge'];
+const MODES = ['move', 'fine', 'size', 'angle', 'edge', 'label', 'value'];
 
 const BLUE = [61, 155, 255, 255];
 const WHITE = [240, 244, 250, 255];
@@ -131,6 +131,14 @@ class LayoutStudio {
         }
         const es = mapGauges.effective(s);
         const paired = it.kind === 'gauge' && es !== s && Object.prototype.hasOwnProperty.call(es, k('x'));
+        if (this.mode === 'label' || this.mode === 'value') {
+            // bar gauges: the label or the value on its own, 2 px a press (the bar stays put)
+            if (it.kind !== 'gauge' || it.spec.kind !== 'bar') return;
+            const f = this.mode === 'label' ? 'l' : 'v';
+            if (dx) set(k(f + 'x'), clamp(Math.round(num(s[k(f + 'x')], 0) / 2) * 2 + dx * 2, -80, 80));
+            if (dy) set(k(f + 'y'), clamp(Math.round(num(s[k(f + 'y')], 0) / 2) * 2 + dy * 2, -80, 80));
+            return;
+        }
         if (this.mode === 'angle') {
             if (it.kind !== 'gauge' || it.spec.kind === 'ramp') return;
             const d = dx || dy;
@@ -260,6 +268,9 @@ class LayoutStudio {
             ? (it.kind === 'gauge' ? 'Arrows move 1 px' : 'Arrows move 8 px (readouts have no 1 px)')
             : this.mode === 'size' ? 'Arrows change the size'
             : this.mode === 'angle' ? 'Arrows turn it 5°'
+            : (this.mode === 'label' || this.mode === 'value') ? (it.kind === 'gauge' && it.spec.kind === 'bar'
+                ? ('Arrows move the ' + this.mode + ' 2 px  (' + num(s['mw_' + it.id + '_' + this.mode[0] + 'x'], 0) + ', ' + num(s['mw_' + it.id + '_' + this.mode[0] + 'y'], 0) + ')')
+                : 'Only bar gauges have a separate label and value')
                 : (it.spec.kind === 'bar' ? 'Arrows: along the map edge - ' + (mapGauges.EDGE_LABELS[s['mw_' + it.id + '_edge']] || 'pick one')
                     : 'Edge presets are for the bar gauges');
         cv.roundRect(PX, y - 4, PW, 34, 8, [28, 34, 44, 255]);

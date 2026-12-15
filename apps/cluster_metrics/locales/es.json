@@ -352,7 +352,11 @@
     "Below the bar": "Debajo de la barra",
     "Right of the bar": "A la derecha de la barra",
     "Left of the bar": "A la izquierda de la barra",
-    "Letters down the side (for upright bars)": "Letras en vertical al lado (barras verticales)"
+    "Letters down the side (for upright bars)": "Letras en vertical al lado (barras verticales)",
+    "Label: move left / right": "Etiqueta: mover izquierda / derecha",
+    "Label: move up / down": "Etiqueta: mover arriba / abajo",
+    "Value: move left / right": "Valor: mover izquierda / derecha",
+    "Value: move up / down": "Valor: mover arriba / abajo"
   },
   "runtime": {
     "langName.en": "Inglés",
