@@ -25,7 +25,7 @@ const { withAlpha } = require('./lib/canvas');
 
 const W = 420, H = 100;
 // the rail's top edge at 100 %: from P0 up to the knee corner K (rounded with radius KR), then flat to X1
-const G = { x0: 24, y0: 86, kx: 94, ky: 18, x1: 408, kr: 40 };
+const G = { x0: 40, y0: 84, kx: 108, ky: 18, x1: 408, kr: 40 };
 // depths under the rail's top edge (px at 100 %): the rail, the band, the electric strip, the labels
 const DP = { rail0: 0, rail1: 3, band0: 5, band1: 17, strip0: 19.5, strip1: 22.5, tab: 3.6 };
 
@@ -348,8 +348,11 @@ class RampPainter {
             // the scale under the flat
             const ly = Math.round(G.ky * k + DP.strip1 * k + 2.5 * k), lh = Math.max(6, Math.round(8 * k));
             labels.forEach((l) => {
-                if (l[0] > END - 2) l[0] = END - sqWidth(l[1], lh) / 2 - 1;
-                sqText(cv, l[1], l[0], ly, lh, P.text, 'center');
+                // each label under its mark (x from the rail); the 0 just right of the zero tick, clear of the bend
+                let x = pointAt(path, l[0], 0)[0];
+                if (Math.abs(l[0] - Z) < 0.5) x += sqWidth(l[1], lh) / 2 + 4 * k;
+                if (l[0] > END - 2) x = pointAt(path, END, 0)[0] - sqWidth(l[1], lh) / 2 - 1;
+                sqText(cv, l[1], x, ly, lh, P.text, 'center');
             });
 
             this.bg = Uint8Array.from(cv.d);
@@ -383,7 +386,8 @@ class RampPainter {
 
         // the battery at the foot of the slope (where the charge runs to), filled to its charge
         if (o.rampSocIcon !== false && d.electric && isNum(d.soc)) {
-            const bw = 22 * k, bh = 10 * k, bx = Math.max(1, G.x0 * k - bw / 2 - 2 * k), by = Math.min(this.h - bh - 1, G.y0 * k + 3 * k);
+            // (left of the slope's foot, clear of the rail's end and of the image's edges)
+            const bw = 22 * k, bh = 10 * k, bx = Math.max(1 * k, G.x0 * k - bw - 6 * k), by = G.y0 * k - bh / 2 + 4 * k;
             const lw = Math.max(1, 1.4 * k);
             cv.fillRect(bx, by, bw, lw, P.text); cv.fillRect(bx, by + bh - lw, bw, lw, P.text);
             cv.fillRect(bx, by, lw, bh, P.text); cv.fillRect(bx + bw - lw, by, lw, bh, P.text);
@@ -393,7 +397,7 @@ class RampPainter {
         }
 
         // the gear: big squared digits under the flat, the programme letter before it
-        const gx = Math.round(150 * k), gy = Math.round(54 * k), gh = Math.round(30 * k);
+        const gx = Math.round(160 * k), gy = Math.round(54 * k), gh = Math.round(30 * k);
         if (o.rampGear && d.gear && d.gear.big) {
             sqText(cv, d.gear.big, gx, gy, gh, P.text, 'center');
             if (d.gear.small) cv.text(d.gear.small, gx - sqWidth(d.gear.big, gh) / 2 - 4 * k, gy + 13 * k, Math.round(13 * k), withAlpha(P.text, 0.85), { font: 'bold', align: 'right' });
