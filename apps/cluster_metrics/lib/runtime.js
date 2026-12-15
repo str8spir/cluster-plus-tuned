@@ -16,6 +16,11 @@ const { SafeBoot } = require('./safeboot');
 const signalsMod = require('./signals');
 
 const APP_ROOT = path.resolve(__dirname, '..', '..', '..');
+// cluster-plus-tuned: drawn screens (Layout studio). PNG frames go to the app's rhmiData/resources
+// (readable by the HMI through the install ACLs), as in the cauliflowermossgrape kit (mgu.js ui.image, MIT).
+const RHMI_RES = path.join(APP_ROOT, 'rhmiData', 'resources');
+const RUN_TAG = Date.now().toString(36);
+try { fs.readdirSync(RHMI_RES).filter((f) => /^dyn_/.test(f)).forEach((f) => { try { fs.unlinkSync(path.join(RHMI_RES, f)); } catch (e) { /* gone */ } }); } catch (e) { /* no folder (bench) */ }
 
 function resolveDataDir() {
     const d = path.join(APP_ROOT, 'data');
@@ -238,6 +243,53 @@ class Ui {
         this._sliderDesc = Object.create(null);
         this._ddState = Object.create(null);
         this.id8 = false;
+    }
+
+    /**
+     * cluster-plus-tuned: show a drawn image (lib/canvas.js Canvas or PNG Buffer) in a graphic cell.
+     * Ported from the cauliflowermossgrape kit (MIT): frames rotate over four files written under a
+     * temporary name, handles are released two frames late (no black blink while the HMI loads),
+     * and a frame equal to the one on screen is not pushed again within 5 s.
+     */
+    image(name, img, cell) {
+        if (!this._img) this._img = Object.create(null);
+        const st = this._img[name] || (this._img[name] = { n: 0, live: [], busy: null, next: null });
+        if (st.busy) { st.next = img; return st.busy; }
+        const run = (frame) => {
+            const c = this.comp(name);
+            if (!c || !this.rhmi || typeof this.rhmi.getResourceBundle !== 'function') return Promise.resolve();
+            const px = Buffer.isBuffer(frame) ? null : Buffer.from(frame.d.buffer, frame.d.byteOffset, frame.d.length);
+            if (px && st.lastPx && Date.now() - st.lastPush < 5000 && px.equals(st.lastPx)) return Promise.resolve();
+            const rb = this.rhmi.getResourceBundle();
+            const file = path.join(RHMI_RES, 'dyn_' + RUN_TAG + '_' + name.toLowerCase() + '_' + (st.n++ % 4) + '.png');
+            const png = Buffer.isBuffer(frame) ? frame : frame.png();
+            fs.writeFileSync(file + '.tmp', png);
+            fs.renameSync(file + '.tmp', file);
+            return Promise.resolve(rb.createResourceHandles([file]))
+                .then(() => c.setValue(0, cell || 'Graphic', rb.getResourceHandle(file), 'Asset'))
+                .then(() => {
+                    if (px) { st.lastPx = Buffer.from(px); st.lastPush = Date.now(); }
+                    st.live = st.live.filter((f) => f !== file).concat([file]);
+                    while (st.live.length > 2) {
+                        const old = st.live.shift();
+                        Promise.resolve(rb.destroyResourceHandles([old])).catch(() => { /* already gone */ });
+                    }
+                });
+        };
+        st.busy = Promise.resolve().then(() => run(img))
+            .catch((e) => { if (this.log && this.log.warn) this.log.warn('image ' + name + ': ' + e); })
+            .then(() => {
+                st.busy = null;
+                if (st.next) { const n = st.next; st.next = null; return this.image(name, n, cell); }
+                return null;
+            });
+        return st.busy;
+    }
+
+    /** cluster-plus-tuned: push the next image for sure (screen opened again). */
+    imageInvalidate() {
+        if (!this._img) return;
+        Object.keys(this._img).forEach((k) => { this._img[k].lastPx = null; });
     }
 
     comp(name) {
@@ -543,6 +595,165 @@ async function run(impl) {
     }
 }
 
+/* ---------------- cluster-plus-tuned: home-screen widget (app.json "startWidget") ----------------
+ * Ported from the cauliflowermossgrape kit (kit/runtime/mgu.js, MIT). The app ships rhmiDataStartWidget/
+ * (scripts/mgu_build.py); MainApp offers it in the home screen's widget list and, when one is placed,
+ * hands the app the widget's RHMI application ("startWidgetInitialized"). Each placed widget is a spawn of
+ * the one startWidget component; the app writes its cells per spawn. widgetSize 1 = small, else big.
+ * The SDK only knows the first CREATE_START_WIDGET_RHMI_APP command; patchStartWidgetEvents adds the rest.
+ */
+function patchStartWidgetEvents(app, log) {
+    const orig = app._createStartWidgetRhmiApplication;
+    if (typeof orig !== 'function') { log.warn('widget: this SDK has no start widget support'); return false; }
+    const replay = (self, cfg, list) => {
+        (list || []).forEach((ev) => {
+            const c = self.startWidgetRhmiApplication && self.startWidgetRhmiApplication.getById(Number(ev.componentId));
+            if (!c) return;
+            if (cfg.components && cfg.components[ev.componentId]) Object.assign(c.spawnedInstances, cfg.components[ev.componentId]);
+            const inst = (id) => (c.spawnedInstances[id] = c.spawnedInstances[id] || {});
+            if (ev.type === 'created') {
+                Object.assign(inst(ev.spawnId), { context: ev.context }, ev.widgetSize !== undefined ? { widgetSize: ev.widgetSize } : {});
+                c.emit('created', { spawnId: ev.spawnId, context: ev.context });
+            } else if (ev.type === 'resize') { inst(ev.spawnId).widgetSize = ev.widgetSize; c.emit('resize', { spawnId: ev.spawnId, widgetSize: ev.widgetSize }); }
+            else if (ev.type === 'create') c.emit('create', { widgetSize: ev.widgetSize });
+            else if (ev.type === 'action') c.emit('action', { spawnId: ev.spawnId, context: ev.context });
+            else if (ev.type === 'visible') c.emit('visible', { spawnId: ev.spawnId, visible: ev.visible });
+            else if (ev.type === 'abort' || ev.type === 'destroyed') { delete c.spawnedInstances[ev.spawnId]; c.emit(ev.type, { spawnId: ev.spawnId }); }
+        });
+    };
+    app._createStartWidgetRhmiApplication = function (raw) {
+        let cfg = null;
+        try { cfg = JSON.parse(raw && raw.configData); } catch (e) { /* the SDK reports it */ }
+        if (cfg && cfg.command === 'SEND_EVENTS') {
+            const sw = this.startWidgetRhmiApplication;
+            Object.keys(cfg.rhmiEvents || {}).forEach((id) => {
+                const c = sw && sw.getById(Number(id));
+                if (c) (cfg.rhmiEvents[id] || []).forEach((e) => { try { c.parseUserEvent(e); } catch (err) { log.warn('widget event: ' + err); } });
+            });
+            return Promise.resolve({});
+        }
+        return Promise.resolve(orig.call(this, raw)).then((r) => {
+            if (cfg && Array.isArray(cfg.events)) replay(this, cfg, cfg.events);
+            return r || {};
+        });
+    };
+    return true;
+}
+
+function widgetText(str) {
+    return String(str).replace(/°/g, '').replace(/[^\x20-\x7e]/g, '');
+}
+
+class Widget {
+    constructor(spec, appId, log) {
+        this.spec = spec || {};
+        this.appId = appId;
+        this.log = log || console;
+        this.comp = null;
+        this.vis = Object.create(null);
+        this._img = Object.create(null);
+        this._change = [];
+        this._tap = [];
+        this.pngMs = 0;
+    }
+    get ready() { return !!this.comp; }
+    /** Placed widgets: [{ spawnId, big, visible }]. */
+    instances() {
+        if (!this.comp) return [];
+        return Object.keys(this.comp.spawnedInstances || {}).map((k) => {
+            const i = this.comp.spawnedInstances[k] || {};
+            return { spawnId: Number(k), big: i.widgetSize !== 1, size: i.widgetSize, visible: this.vis[k] !== false };
+        });
+    }
+    active() { return this.instances().some((i) => i.visible); }
+    onChange(fn) { this._change.push(fn); }
+    onTap(fn) { this._tap.push(fn); }
+    _changed(why) {
+        this.log.info('widget ' + why + ': ' + JSON.stringify(this.instances()));
+        this._change.forEach((fn) => { try { fn(why); } catch (e) { this.log.error(e); } });
+    }
+    attach(rhmiApp) {
+        const name = String(this.appId).toUpperCase() + '_WIDGET';
+        const c = rhmiApp && rhmiApp.getByName(name);
+        if (!c) { this.log.warn('widget: no component ' + name); return; }
+        this.comp = c;
+        c.on('created', (e) => { this.vis[e.spawnId] = true; this._static(e.spawnId); this._changed('placed'); });
+        c.on('resize', (e) => { this._forget(e.spawnId); this._changed('resized'); });
+        c.on('visible', (e) => { this.vis[e.spawnId] = !!e.visible; if (e.visible) this._forget(e.spawnId); this._changed(e.visible ? 'shown' : 'hidden'); });
+        ['abort', 'destroyed'].forEach((n) => c.on(n, (e) => { delete this.vis[e.spawnId]; this._drop(e.spawnId); this._changed('removed'); }));
+        c.on('action', (e) => { this.log.info('widget tapped (' + e.spawnId + ')'); this._tap.forEach((fn) => { try { fn(e); } catch (err) { this.log.error(err); } }); });
+        this.instances().forEach((i) => this._static(i.spawnId));
+        this._changed('ready');
+    }
+    _forget(spawnId) { const st = this._img[spawnId]; if (st) st.lastPx = null; }
+    _drop(spawnId) {
+        const st = this._img[spawnId];
+        delete this._img[spawnId];
+        if (st && st.live.length && this.comp) Promise.resolve(this.comp.getResourceBundle().destroyResourceHandles(st.live)).catch(() => { /* gone */ });
+        for (let k = 0; k < 4; k++) { try { fs.unlinkSync(path.join(RHMI_RES, 'dyn_' + RUN_TAG + '_w' + spawnId + '_' + k + '.png')); } catch (e) { /* not there */ } }
+    }
+    /** The layout's fixed cells (app.json startWidget.cells), written once per placed widget. */
+    _static(spawnId) {
+        const cells = this.spec.cells || {};
+        Object.keys(cells).forEach((k) => this.set(spawnId, k, cells[k][0], cells[k][1]));
+    }
+    set(spawnId, cell, value, type) {
+        if (!this.comp) return Promise.resolve();
+        if ((type || 'Text') === 'Text') value = widgetText(value);
+        return Promise.resolve(this.comp.setValue(Number(spawnId), cell, value, type || 'Text'))
+            .catch((e) => this.log.warn('widget ' + cell + ': ' + e));
+    }
+    /** Show a drawn image (lib/canvas.js Canvas) in a placed widget (cell: app.json startWidget.image). */
+    image(spawnId, img) {
+        const st = this._img[spawnId] || (this._img[spawnId] = { n: 0, live: [], busy: null, next: null });
+        if (st.busy) { st.next = img; return st.busy; }
+        const cell = this.spec.image || 'BackgroundImage1';
+        const run = (frame) => {
+            if (!this.comp) return Promise.resolve();
+            const px = Buffer.from(frame.d.buffer, frame.d.byteOffset, frame.d.length);
+            if (st.lastPx && Date.now() - st.lastPush < 5000 && px.equals(st.lastPx)) return Promise.resolve();
+            const rb = this.comp.getResourceBundle();
+            const file = path.join(RHMI_RES, 'dyn_' + RUN_TAG + '_w' + spawnId + '_' + (st.n++ % 4) + '.png');
+            const t0 = Date.now();
+            const png = frame.png();
+            this.pngMs = Date.now() - t0;
+            fs.writeFileSync(file + '.tmp', png);
+            fs.renameSync(file + '.tmp', file);
+            return Promise.resolve(rb.createResourceHandles([file]))
+                .then(() => this.comp.setValue(Number(spawnId), cell, rb.getResourceHandle(file), 'Asset'))
+                .then(() => {
+                    st.lastPx = Buffer.from(px); st.lastPush = Date.now();
+                    st.live = st.live.filter((f) => f !== file).concat([file]);
+                    while (st.live.length > 2) Promise.resolve(rb.destroyResourceHandles([st.live.shift()])).catch(() => { /* gone */ });
+                });
+        };
+        st.busy = Promise.resolve().then(() => run(img))
+            .catch((e) => this.log.warn('widget image ' + spawnId + ': ' + e))
+            .then(() => {
+                st.busy = null;
+                if (st.next) { const n = st.next; st.next = null; return this.image(spawnId, n); }
+                return null;
+            });
+        return st.busy;
+    }
+    /**
+     * draw(instance) -> Canvas for every placed widget, about fps() times a second. A frame's PNG is encoded
+     * on the app's own thread, so at most 15 % of the time goes to it.
+     */
+    loop(fps, draw) {
+        const tick = () => {
+            const list = this.instances();
+            list.forEach((i) => {
+                try { const cv = draw(i); if (cv) this.image(i.spawnId, cv); } catch (e) { this.log.error('widget draw', e); }
+            });
+            const want = 1000 / Math.max(0.2, typeof fps === 'function' ? fps() : fps);
+            const t = setTimeout(tick, list.length ? Math.max(want, this.pngMs / 0.15) : 1000);
+            if (t.unref) t.unref();
+        };
+        setTimeout(tick, 0);
+    }
+}
+
 async function runInner(impl, SPEC, DATA_DIR, OnlineApp, log, setSafeBoot, setCtxRef) {
     carclock.start(signalsMod, log);
     const app = new OnlineApp();
@@ -574,6 +785,11 @@ async function runInner(impl, SPEC, DATA_DIR, OnlineApp, log, setSafeBoot, setCt
         setTimeout(() => process.exit(0), 200);
     });
 
+    // cluster-plus-tuned: the home-screen widget (MainApp hands it over now or whenever one is placed)
+    const widget = new Widget(SPEC.startWidget, SPEC.id, log);
+    if (SPEC.startWidget && patchStartWidgetEvents(app, log)) {
+        app.on('startWidgetInitialized', (rhmiApp) => { log.info('widget initialized'); widget.attach(rhmiApp); });
+    }
     await app.start();
     active();
 
@@ -594,7 +810,7 @@ async function runInner(impl, SPEC, DATA_DIR, OnlineApp, log, setSafeBoot, setCt
     if (!boot.safe && impl && impl.background) {
         safeBoot.step('background');
         try {
-            background = await impl.background({ app, log, settings, signals: signalsMod, spec: SPEC, dataDir: DATA_DIR });
+            background = await impl.background({ app, log, settings, signals: signalsMod, spec: SPEC, dataDir: DATA_DIR, widget });
             if (background && typeof background.cleanup === 'function') stopFn = background.cleanup;
         } catch (e) {
             safeBoot.fail(e);
@@ -616,7 +832,7 @@ async function runInner(impl, SPEC, DATA_DIR, OnlineApp, log, setSafeBoot, setCt
     const ui = new Ui(app, log);
     const ctx = {
         app, ui, settings, log, spec: SPEC, dataDir: DATA_DIR, background,
-        signals: signalsMod,
+        signals: signalsMod, widget,
     };
     setCtxRef(ctx);
 
@@ -723,4 +939,4 @@ async function runInner(impl, SPEC, DATA_DIR, OnlineApp, log, setSafeBoot, setCt
     return ctx;
 }
 
-module.exports = { run, Settings, Ui, wireSettings, loadSpec };
+module.exports = { run, Settings, Ui, Widget, wireSettings, loadSpec, patchStartWidgetEvents };

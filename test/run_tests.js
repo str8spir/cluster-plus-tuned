@@ -4270,13 +4270,21 @@ function inBox(x, y, box) {
             mueEstimatedTyresStreet: 92,
             statusVoltageIntelligentBoardnetSensor: 142,
             qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis: 1,
-            valueDistributionLongitudinalTorqueRearAxisFrontAxis: 30,
+            valueDistributionLongitudinalTorqueRearAxisFrontAxis: 7000,
         });
         assert.strictEqual(bds.emotorRpm, 1850);
         assert.strictEqual(bds.emotorTorqueNm, 250);
         assert.strictEqual(bds.roadGripMu, 0.92);
         assert(Math.abs(bds.ibsV12 - 14.2) < 0.01);
-        assert.strictEqual(bds.xdriveFrontPct, 30);
+        assert(Math.abs(bds.xdriveFrontPct - 30) < 0.01);
+        { const est = require(path.join(APP_DIR, 'signals.js')).estimateXdriveFront;
+          assert.strictEqual(est(3, { gear: 3, torqueNm: 300 }), 0);                       // clutch open: all rear
+          assert(Math.abs(est(257.16, { gear: 3, torqueNm: 300 }) - 40) < 0.1);            // 300 Nm x 2.143 -> 40 % front
+          assert.strictEqual(est(100, { gear: 0, torqueNm: 300 }), null);                  // no gear: can't tell
+          assert(Math.abs(est(300, { gear: 6, torqueNm: 400, bdsEmotorTorqueNm: 200, bdsEmotorT: Date.now() }) - 50) < 0.1); }
+        // 0.01 % rear-share encoding (xDrive Studio): 6200 = 62 % rear, 38 % front
+        { const fn = decodeBasicDataSetExtras;
+          assert(Math.abs(fn({ qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis: 1, valueDistributionLongitudinalTorqueRearAxisFrontAxis: 6200 }).xdriveFrontPct - 38) < 0.01); }
 
         // 4. Extended ResetLogic3 BCData3 fields (coasting, tripDist, avgSpeed, tripMinutes)
         const rl = decodeResetLogicData({
@@ -6525,7 +6533,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 56, 'Expected 56 numeric settings (8 upstream + 16 map widgets x X/Y/Size) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 337, 'Expected 337 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances + 8 bars x label X/Y + value X/Y + rpm gauge 12 + 9 bar thicknesses + 9 more bars x 13 (0.9.34) + xDrive front/rear x 13) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -7442,6 +7450,361 @@ function inBox(x, y, box) {
             assert(r.layers.corner_right && countPix(r.layers.corner_right.cv) > 40, 'zh-CN corner_right must draw non-zero pixels');
             assert(r.layers.cabin_temp && countPix(r.layers.cabin_temp.cv) > 40, 'zh-CN cabin_temp must draw non-zero pixels');
         }
+    });
+
+    /* cluster-plus-tuned: HUD ramp gauge (hud_ramp.js) */
+    await test('HUD ramp gauge: hybrid data, placement inside the HUD window, layer swap with the 3-line block, fast frames', () => {
+        const hudRamp = require(path.join(APP_DIR, 'hud_ramp'));
+        const o = hudRamp.optsFrom({ hudRamp: 'on' });
+        // EV: engine off, BMW's eDRIVE needle at 40 % (0.85 kW / %)
+        let d = hudRamp.dataFrom({ rpm: 0, stage: 'D', gear: 3, drivePct: 40, recupPct: 0, hvKw: 30, soc: 70 }, o);
+        assert.strictEqual(d.mode, 'EV');
+        assert(Math.abs(d.elecKw - 34) < 0.01 && d.engKw === 0 && d.chargeFrac === 0);
+        // regen: recuperation needle 50 % = 27.5 kW of a 55 kW slope
+        d = hudRamp.dataFrom({ rpm: 0, stage: 'D', gear: 4, drivePct: 0, recupPct: 50, hvKw: -20, soc: 70 }, o);
+        assert.strictEqual(d.mode, 'REGEN');
+        assert(Math.abs(d.chargeFrac - 0.5) < 0.01);
+        // engine charging the battery: no needle, battery -15 kW
+        d = hudRamp.dataFrom({ rpm: 1800, torqueNm: 150, stage: 'D', gear: 6, recupPct: 0, hvKw: -15 }, o);
+        assert.strictEqual(d.mode, 'CHARGE');
+        assert(Math.abs(d.engKw - 150 * 1800 / 9549) < 0.01);
+        // boost: engine plus more than 5 kW electric
+        d = hudRamp.dataFrom({ rpm: 4000, torqueNm: 400, stage: 'D', gear: 3, program: 'S', drivePct: 80, hvKw: 70 }, o);
+        assert.strictEqual(d.mode, 'BOOST');
+        assert.deepStrictEqual(d.gear, { big: '3', small: 'S' });
+        // a petrol car: no hybrid parts
+        d = hudRamp.dataFrom({ rpm: 3000, torqueNm: 300, stage: 'D', gear: 5 }, o);
+        assert.strictEqual(d.electric, false);
+        assert.strictEqual(d.mode, 'ENGINE');
+
+        // default placement: inside the HUD window, clear of BMW's Assisted Driving row (y >= 202)
+        const r0 = hudRamp.rectOf(hudRamp.optsFrom({}));
+        const win = visible.HUD_WINDOW;
+        assert(r0.x >= win.x && r0.x + r0.w <= win.x + win.w && r0.y >= win.y, 'ramp outside HUD_WINDOW: ' + JSON.stringify(r0));
+        assert(r0.y + r0.h <= visible.HUD_ACC_ASSIST[1], 'ramp hits Assisted Driving / ACC display');
+        // any size and offset stays on the 800x480 scene
+        [50, 100, 180].forEach((size) => [-300, 300].forEach((x) => [-100, 280].forEach((y) => {
+            const r = hudRamp.rectOf(hudRamp.optsFrom({ rampSize: size, rampX: x, rampY: y }));
+            assert(r.x >= 0 && r.y >= 0 && r.x + r.w <= 800 && r.y + r.h <= 480, 'ramp off the scene ' + JSON.stringify(r));
+        })));
+
+        // every look paints, at several sizes, and the background cache gives the same frame as a fresh paint
+        const count = (cv) => { let n = 0; for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 0) n++; return n; };
+        ['power', 'rpm', 'auto'].forEach((shows) => ['classic', 'bmwi', 'amber'].forEach((pal) => [60, 100, 150].forEach((size) => {
+            const oo = hudRamp.optsFrom({ hudRamp: 'on', rampShows: shows, rampPalette: pal, rampSize: size });
+            const p = new hudRamp.RampPainter(oo.k);
+            const cv = new Canvas(p.w, p.h);
+            const dd = hudRamp.dataFrom({ rpm: 3000, torqueNm: 300, stage: 'D', gear: 4, drivePct: 30, hvKw: 25, soc: 55 }, oo);
+            p.paint(cv, dd, oo);
+            const first = Buffer.from(cv.d);
+            assert(count(cv) > 1500 * oo.k * oo.k, shows + '/' + pal + '/' + size + ' paints too little');
+            p.paint(cv, dd, oo);
+            assert(Buffer.from(cv.d).equals(first), 'cached background must give the same frame');
+        })));
+
+        // the renderer: 'on' swaps the 3-line block for the ramp; 'off' leaves upstream as it was
+        const model = {
+            lang: 'en', units: unitsMod.METRIC_PRESET,
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, alerts: [] },
+            efficiency: { evKmPerKwh: 6.4, fuelLPer100km: 0, isDfco: false },
+            telemetry: { speedKmh: 50, rpm: 0, gear: 3, stage: 'D', program: 'D', hvKw: 25, soc: 60, drivePct: 30, recupPct: 0 },
+        };
+        const r = new OverlayRenderer({ allowPanel: true });
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'on' }, 1000);
+        assert(r.layers.hud_ramp && r.layers.hud_ramp.visible, 'ramp layer expected');
+        assert.strictEqual(r.layers.hud_ramp.target, 'hud');
+        assert(!r.layers.hud_main || !r.layers.hud_main.visible, '3-line block must give way to the ramp');
+        assert(r.rampFps() === 20);
+        assert.strictEqual(r.renderRamp({ rpm: 2500, torqueNm: 200, stage: 'D', gear: 4, hvKw: 10, soc: 60 }, 1100), true);
+        // size change: the layer is made again at the new size
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'on', rampSize: 150 }, 1200);
+        assert.strictEqual(r.layers.hud_ramp.rect.w, 630);
+        assert.strictEqual(r.layers.hud_ramp.cv.w, 630);
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'both' }, 1300);
+        assert(r.layers.hud_main && r.layers.hud_main.visible && r.layers.hud_ramp.visible, "'both' shows both");
+        r.render(model, { enabled: true, displayTarget: 'both', hudRamp: 'off' }, 1400);
+        assert(!r.layers.hud_ramp.visible && r.layers.hud_main.visible);
+        assert.strictEqual(r.rampFps(), 0);
+        assert.strictEqual(r.renderRamp(model.telemetry, 1500), false);
+        // displayTarget cluster: no HUD, no ramp
+        r.render(model, { enabled: true, displayTarget: 'cluster', hudRamp: 'on' }, 1600);
+        assert(!r.layers.hud_ramp.visible);
+
+        // the gear while driving electric (rampGear from the e-motor's rpm), blue
+        d = hudRamp.dataFrom({ rpm: 0, stage: 'D', rampGear: 5, drivePct: 20, soc: 50 }, o);
+        assert.deepStrictEqual(d.gear, { big: '5', small: 'D' });
+        // shift lights: in M only (default), blinking at the shift point
+        const so = hudRamp.optsFrom({ hudRamp: 'on', rampShows: 'rpm' });
+        const sp = new hudRamp.RampPainter(1);
+        const scv = new Canvas(sp.w, sp.h);
+        const barsLit = (cv) => { let n = 0; for (let y = 3; y < 12; y++) for (let x = 150; x < 400; x++) if (cv.d[(y * cv.w + x) * 4 + 3] > 200) n++; return n; };
+        const at = (rpm, prog, now) => { const dd = hudRamp.dataFrom({ rpm, torqueNm: 300, stage: 'D', gear: 3, program: prog }, so); dd.now = now; sp.paint(scv, dd, so); return barsLit(scv); };
+        assert.strictEqual(at(5500, 'D', 0), 0, 'no shift lights in D by default');
+        const half = at(5000, 'M', 0), most = at(5600, 'M', 0);
+        assert(half > 50 && most > half, 'lights count in as the revs climb in M');
+        assert(at(6200, 'M', 0) > most && sp.animating, 'all lit at the shift point, animating');
+        assert.strictEqual(at(6200, 'M', 90), 0, 'and blinking off');
+        // EV charge kW label: drawn left of the slope
+        const cv2 = new Canvas(sp.w, sp.h);
+        sp.paint(cv2, Object.assign(hudRamp.dataFrom({ rpm: 0, stage: 'D', gear: 3, recupPct: 60, hvKw: -30, soc: 60 }, o), { now: 0 }), o);
+        let leftPx = 0;
+        for (let y = 20; y < 70; y++) for (let x = 0; x < 60; x++) if (cv2.d[(y * cv2.w + x) * 4 + 3] > 0) leftPx++;
+        assert(leftPx > 40, 'charge kW label beside the slope');
+
+        // uploads: only the changed tiles go to cluster-render, never the whole image twice
+        const sent = [];
+        const rr = new OverlayRenderer({ allowPanel: true });
+        let nref = 0;
+        rr.cr = { image: () => ++nref, set: () => {}, drop: () => {}, pixels: (ref, rects, px) => { sent.push({ rects, bytes: px.length }); return true; }, close: () => {} };
+        rr.render(model, { enabled: true, displayTarget: 'hud', hudRamp: 'on' }, 5000);
+        const whole = 420 * 100 * 4;
+        const rampSends = () => sent.filter((x) => x.bytes <= whole);
+        const n0 = sent.length;
+        rr.renderRamp({ rpm: 0, stage: 'D', gear: 3, drivePct: 31, hvKw: 26, soc: 60 }, 6000);
+        const last = sent[sent.length - 1];
+        assert(sent.length > n0 && last.rects && last.rects.length >= 1 && last.bytes < whole / 2, 'a small change sends a few tiles: ' + JSON.stringify(last && last.rects));
+        rr.renderRamp({ rpm: 0, stage: 'D', gear: 3, drivePct: 31, hvKw: 26, soc: 60 }, 6001);
+        rr.renderRamp({ rpm: 0, stage: 'D', gear: 3, drivePct: 31, hvKw: 26, soc: 60 }, 7500);
+        assert(rampSends().length >= 2);
+
+        // the test sweep covers every mode
+        const seen = {};
+        for (let t = 0; t < 9000; t += 100) seen[hudRamp.testData(t, o).mode] = true;
+        ['REGEN', 'EV', 'BOOST', 'ENGINE'].forEach((m) => assert(seen[m], 'test sweep misses ' + m));
+    });
+
+    /* cluster-plus-tuned: map-area graphic gauges (map_gauges.js) */
+    await test('Map gauges: every gauge paints straight and curved, stays on the map, gear strip lights the right cell', () => {
+        const mapGauges = require(path.join(APP_DIR, 'map_gauges'));
+        const hudRamp = require(path.join(APP_DIR, 'hud_ramp'));
+        const COLm = { outline: [2, 6, 12, 242], mapRailDim: [38, 62, 92, 185], white: '#f2f5fa', cyan: '#38c7ff', icyBlue: '#5bc8ff', amber: '#ffb347', orange: '#f97316', red: '#ef4444', green: '#34d399', dim: '#9ec5eb', tagBlue: '#7fb8f0' };
+        const t = { rpm: 3000, torqueNm: 300, stage: 'D', gear: 4, program: 'D', hvKw: 20, drivePct: 20, soc: 60, oilTempC: 100, coolantTempC: 95, gearboxOilC: 80, battTempC: 25, brakeBar: 20 };
+        const ctxOf = (tt) => ({
+            t: tt, units: unitsMod.METRIC_PRESET, thresh: { coldOilC: 75, oilWarnC: 118, coolantWarnC: 108, gearboxWarnC: 105 },
+            brake: { fg: 0.2, absActive: false }, ramp: Object.assign(hudRamp.dataFrom(tt, hudRamp.optsFrom({})), {}), now: 1000, rpm: tt.rpm,
+            COL: COLm, formatTemp: unitsMod.formatTemp, drawText: (cv, str, x, y, size, col, o) => cv.text(str, x, y, size, col, o), shiftRpm: 6000, rampOpts: {},
+        });
+        const count = (cv) => { let n = 0; for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 0) n++; return n; };
+        mapGauges.GAUGES.forEach((spec) => {
+            [{}, { style: 'curved', bend: 40, angle: -30 }, { style: 'curved', bend: -90, angle: 90 }].forEach((look) => {
+                const s = {};
+                Object.keys(look).forEach((k) => { s['mw_' + spec.id + '_' + k] = look[k]; });
+                const geo = mapGauges.geometry(spec, s);
+                const cv = new Canvas(geo.w, geo.h);
+                mapGauges.paintGauge(spec, cv, geo, ctxOf(t), {});
+                assert(count(cv) > 400, spec.id + ' ' + JSON.stringify(look) + ' paints too little');
+                [[0, 0, 50], [1088, 480, 200], [500, 200, 100]].forEach((pl) => {
+                    s['mw_' + spec.id + '_x'] = pl[0]; s['mw_' + spec.id + '_y'] = pl[1]; s['mw_' + spec.id + '_size'] = pl[2];
+                    s['mw_' + spec.id + '_fx'] = 8; s['mw_' + spec.id + '_fy'] = -8;
+                    const r = mapGauges.gaugeRect(spec, s, geo);
+                    if (r.w <= 1088 && r.h <= 480) assert(r.x >= 0 && r.y >= 0 && r.x + r.w <= 1088 && r.y + r.h <= 480, spec.id + ' off the map ' + JSON.stringify(r));
+                });
+            });
+        });
+        // the fine nudge moves by single pixels
+        const sp = mapGauges.BY_ID.g_oil, geo = mapGauges.geometry(sp, {});
+        assert.strictEqual(mapGauges.gaugeRect(sp, { mw_g_oil_x: 200, mw_g_oil_fx: 3 }, geo).x - mapGauges.gaugeRect(sp, { mw_g_oil_x: 200 }, geo).x, 3);
+        // gear strip: which cell is lit
+        const gs = (tt) => mapGauges.gearState(ctxOf(Object.assign({}, t, tt)));
+        assert.strictEqual(gs({ stage: 'P' }).index, 0);
+        assert.strictEqual(gs({ stage: 'R' }).index, 1);
+        assert.strictEqual(gs({ stage: 'D', gear: 1 }).index, 4);
+        assert.strictEqual(gs({ stage: 'D', gear: 8 }).index, 11);
+        assert.strictEqual(gs({ stage: 'D', gear: null, rampGear: 6 }).index, 9, 'the electric gear');
+        assert.strictEqual(gs({ program: 'M' }).prog, 'M');
+        // the shift hint: in M at the shift point the strip animates (the next gear blinks)
+        const g = mapGauges.BY_ID.g_gears, gg = mapGauges.geometry(g, {}), gcv = new Canvas(gg.w, gg.h);
+        const st = {};
+        assert.strictEqual(mapGauges.paintGauge(g, gcv, gg, Object.assign(ctxOf(Object.assign({}, t, { program: 'M', rpm: 6300 })), { rpm: 6300 }), st), true);
+
+        // the renderer: gauges show only in the map-area mode with the map showing, each its own layer, and the fast
+        // path redraws the quick ones
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cpt-g-'));
+        fs.writeFileSync(path.join(tmp, 'status.json'), JSON.stringify({ state: 'showing', target: 'map' }));
+        const r = new OverlayRenderer({ allowPanel: true, wazeStatusPath: path.join(tmp, 'status.json') });
+        const s = { enabled: true, displayTarget: 'cluster', clusterSlotMode: 'map_only', mw_g_gears_show: true, mw_g_oil_show: true };
+        const model = { lang: 'en', units: unitsMod.METRIC_PRESET, profile: { vehicleType: 'phev', engineOn: true, alerts: [] }, efficiency: {}, telemetry: t };
+        r.render(model, s, 1000);
+        assert(r.layers.mw_g_gears && r.layers.mw_g_gears.visible && r.layers.mw_g_gears.target === 'map');
+        assert(r.layers.mw_g_oil && r.layers.mw_g_oil.visible);
+        assert.strictEqual(r.rampFps(), 20, 'the gear strip asks for fast frames');
+        assert.strictEqual(r.renderRamp({ rpm: 2000, stage: 'D', gear: 5 }, 1100), true);
+        // curved: the layer is made again at its new size
+        const w0 = r.layers.mw_g_oil.iw;
+        r.render(model, Object.assign({}, s, { mw_g_oil_style: 'curved', mw_g_oil_bend: 60 }), 1200);
+        assert.notStrictEqual(r.layers.mw_g_oil.ih, undefined);
+        assert(r.layers.mw_g_oil.cv.w === r.layers.mw_g_oil.iw && (r.layers.mw_g_oil.iw !== w0 || r.layers.mw_g_oil.ih !== mapGauges.geometry(mapGauges.BY_ID.g_oil, {}).h));
+        // the full cluster panel mode: no map gauges
+        r.render(model, Object.assign({}, s, { clusterSlotMode: 'panel_only' }), 1300);
+        assert(!r.layers.mw_g_gears.visible && !r.layers.mw_g_oil.visible);
+        assert.strictEqual(r.rampFps(), 0);
+    });
+
+    await test('Layout studio: drawn map-area picture, Next / arrows / 1 px / size / show, renderer preview, canvas screen built', () => {
+        const { LayoutStudio, W, H } = require(path.join(APP_DIR, 'layout_studio'));
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cpt-ls-'));
+        fs.writeFileSync(path.join(tmp, 'status.json'), JSON.stringify({ state: 'hidden', target: 'map' }));
+        const r = new OverlayRenderer({ allowPanel: true, wazeStatusPath: path.join(tmp, 'status.json') });
+        const vals = { enabled: true, displayTarget: 'cluster', clusterSlotMode: 'map_only', mw_g_gears_show: true };
+        const settings = { values: vals, set(k, v) { vals[k] = v; } };
+        const model = { lang: 'en', units: unitsMod.METRIC_PRESET, profile: { vehicleType: 'phev', engineOn: true, alerts: [] }, efficiency: {},
+            telemetry: { rpm: 2000, stage: 'D', gear: 3, program: 'D', oilTempC: 90 } };
+        // no map on the cluster: nothing drawn there, until the studio is open
+        r.render(model, vals, 1000);
+        assert(!(r.layers.mw_g_gears && r.layers.mw_g_gears.visible));
+        r.studioOpen = true;
+        r.render(model, vals, 1100);
+        assert(r.layers.mw_g_gears && r.layers.mw_g_gears.visible, 'the studio previews the gauges without a map');
+        const st = new LayoutStudio({ settings, renderer: r });
+        st.sel = st.items.findIndex((it) => it.id === 'g_gears');
+        const cv = st.draw();
+        assert.strictEqual(cv.w, W); assert.strictEqual(cv.h, H);
+        const png = cv.png();
+        assert(png.length > 5000 && png.slice(1, 4).toString() === 'PNG');
+        // arrows: 8 / 4 px steps, then single pixels through the fine nudge, then size
+        st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_x, 392);
+        st.nudge(0, 1); assert.strictEqual(vals.mw_g_gears_y, 20);
+        st.cycleMode(); assert.strictEqual(st.mode, 'fine');
+        st.nudge(1, 0); st.nudge(1, 0); st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_gears_x + vals.mw_g_gears_fx, 395);
+        for (let i = 0; i < 7; i++) st.nudge(-1, 0);
+        assert.strictEqual(vals.mw_g_gears_x + vals.mw_g_gears_fx, 388);
+        assert(Math.abs(vals.mw_g_gears_fx) <= 8);
+        st.cycleMode(); st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_size, 110);
+        for (let i = 0; i < 20; i++) st.nudge(-1, 0);
+        assert.strictEqual(vals.mw_g_gears_size, 50);
+        // edge presets (bar gauges): Left / Right walk them; each lays the bar along a side of the map cutout
+        // angle mode: 5° per press for every shape, wrapping at 180
+        st.cycleMode(); assert.strictEqual(st.mode, 'angle');
+        st.nudge(-1, 0); assert.strictEqual(vals.mw_g_gears_angle, -5);
+        vals.mw_g_gears_angle = 180; st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_angle, -175);
+        vals.mw_g_gears_angle = 0;
+        st.cycleMode(); assert.strictEqual(st.mode, 'edge');
+        st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_edge, undefined, 'the gear strip has no edge presets');
+        const gsel = st.sel;
+        st.sel = st.items.findIndex((it) => it.id === 'g_regen');
+        st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_regen_edge, 'top_l');
+        assert.strictEqual(vals.mw_g_regen_style, 'straight'); assert.strictEqual(vals.mw_g_regen_angle, 0);
+        st.nudge(1, 0); st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_regen_edge, 'upper_l'); assert.strictEqual(vals.mw_g_regen_angle, -40);
+        const mg = require(path.join(APP_DIR, 'map_gauges'));
+        Object.keys(mg.EDGES).forEach((e) => {
+            const p = mg.edgePatch(mg.BY_ID.g_oil, e, {});
+            const geo = mg.geometry(mg.BY_ID.g_oil, p), rr = mg.gaugeRect(mg.BY_ID.g_oil, p, geo);
+            // the bar starts where the preset says (within the fine nudge's reach), unless its text would leave the map
+            const clamped = rr.x <= 0 || rr.y <= 0 || rr.x + rr.w >= 1088 || rr.y + rr.h >= 480;
+            if (!clamped) assert(Math.abs(rr.x + geo.origin[0] - mg.EDGES[e].x) <= 2 && Math.abs(rr.y + geo.origin[1] - mg.EDGES[e].y) <= 2, e + ' ' + JSON.stringify(rr));
+        });
+        assert.strictEqual(mg.edgePatch(mg.BY_ID.g_gears, 'top_l', {}), null);
+        // label / value offsets: the text moves, the bar stays at the same spot on the map
+        const barAt = (ss) => { const gg = mg.geometry(mg.BY_ID.g_oil, ss), rr = mg.gaugeRect(mg.BY_ID.g_oil, ss, gg); return [rr.x + gg.box[0], rr.y + gg.box[1]]; };
+        const base0 = { mw_g_oil_x: 400, mw_g_oil_y: 200, mw_g_oil_angle: 30 };
+        const at0 = barAt(base0);
+        [{ mw_g_oil_lx: -40 }, { mw_g_oil_ly: -60, mw_g_oil_vx: 50 }, { mw_g_oil_vy: 70 }, { mw_g_oil_label: 'left' }, { mw_g_oil_label: 'stacked', mw_g_oil_lx: -20 }, { mw_g_oil_label: 'below' }].forEach((o) => {
+            assert.deepStrictEqual(barAt(Object.assign({}, base0, o)), at0, 'bar moved with ' + JSON.stringify(o));
+        });
+        // an edge preset still aims the bar's start at its point whatever the label does
+        const ep = mg.edgePatch(mg.BY_ID.g_oil, 'upper_r', { mw_g_oil_label: 'right', mw_g_oil_vy: 30 });
+        const es2 = Object.assign({ mw_g_oil_label: 'right', mw_g_oil_vy: 30 }, ep), eg = mg.geometry(mg.BY_ID.g_oil, es2), er = mg.gaugeRect(mg.BY_ID.g_oil, es2, eg);
+        if (!(er.x <= 0 || er.y <= 0 || er.x + er.w >= 1088 || er.y + er.h >= 480)) assert(Math.abs(er.x + eg.origin[0] - mg.EDGES.upper_r.x) <= 2 && Math.abs(er.y + eg.origin[1] - mg.EDGES.upper_r.y) <= 2);
+        // and with the default label it lands exactly
+        { const p2 = mg.edgePatch(mg.BY_ID.g_oil, 'upper_r', { mw_g_oil_ticks: false }, true); assert.strictEqual(p2.mw_g_oil_label, 'along'); const s2 = Object.assign({ mw_g_oil_ticks: false }, p2); const g2 = mg.geometry(mg.BY_ID.g_oil, s2), r2 = mg.gaugeRect(mg.BY_ID.g_oil, s2, g2);
+          assert(Math.abs(r2.x + g2.origin[0] - mg.EDGES.upper_r.x) <= 2 && Math.abs(r2.y + g2.origin[1] - mg.EDGES.upper_r.y) <= 2, JSON.stringify(r2)); }
+        // the studio's label / value modes
+        st.mode = 'label'; st.sel = st.items.findIndex((it) => it.id === 'g_regen');
+        st.nudge(1, 0); st.nudge(0, -1); assert.strictEqual(vals.mw_g_regen_lx, 2); assert.strictEqual(vals.mw_g_regen_ly, -2);
+        st.mode = 'value'; st.nudge(-1, 0); assert.strictEqual(vals.mw_g_regen_vx, -2);
+        st.draw();
+        st.mode = 'edge';
+        // label placement: text stays upright and outside the bar's own box in every mode
+        ['above', 'below', 'right', 'left', 'stacked', 'off'].forEach((mode) => {
+            [0, 90, -45].forEach((ang) => {
+                const ls = { mw_g_brake_label: mode, mw_g_brake_angle: ang };
+                const geo = mg.geometry(mg.BY_ID.g_brake, ls);
+                assert.strictEqual(geo.label, mode);
+                const lcv = new Canvas(geo.w, geo.h);
+                mg.paintGauge(mg.BY_ID.g_brake, lcv, geo, {
+                    t: { brakeBar: 20 }, units: unitsMod.METRIC_PRESET, thresh: {}, brake: { fg: 0.2 }, now: 1,
+                    COL: { outline: [2, 6, 12, 242], mapRailDim: [38, 62, 92, 185], white: '#f2f5fa', tagBlue: '#7fb8f0', orange: '#f97316', red: '#ef4444', amber: '#ffb347', dim: '#9ec5eb', green: '#34d399', cyan: '#38c7ff', icyBlue: '#5bc8ff' },
+                    formatTemp: unitsMod.formatTemp, drawText: (c, str, x, y, size, col, o) => c.text(str, x, y, size, col, o),
+                }, {});
+                const b = geo.box;
+                let outside = 0;
+                for (let y = 0; y < geo.h; y++) for (let x = 0; x < geo.w; x++) {
+                    if (lcv.d[(y * geo.w + x) * 4 + 3] > 0 && (x < b[0] || x > b[2] || y < b[1] || y > b[3])) outside++;
+                }
+                if (mode === 'off') assert.strictEqual(outside, 0, 'hidden label draws nothing outside the bar');
+                else assert(outside > 40, mode + ' ' + ang + ': the label sits outside the bar box (' + outside + ')');
+            });
+        });
+        // a straight bar turns with Angle (no longer only curved ones)
+        assert.notStrictEqual(mg.geometry(mg.BY_ID.g_oil, { mw_g_oil_angle: 45 }).h, mg.geometry(mg.BY_ID.g_oil, {}).h);
+        // corner anchor: X / Y place that corner of the box
+        const g0 = mg.geometry(mg.BY_ID.g_oil, {});
+        const br = mg.gaugeRect(mg.BY_ID.g_oil, { mw_g_oil_x: 1000, mw_g_oil_y: 400, mw_g_oil_anchor: 'br' }, g0);
+        assert.strictEqual(br.x + br.w + g0.pad[0], 1000); assert.strictEqual(br.y + br.h + g0.pad[1], 400);
+        // pairs: the second bar copies its partner's look and sits gap px across it
+        const ps = { mw_g_oil_x: 200, mw_g_oil_y: 200, mw_g_oil_angle: -40, mw_g_oil_size: 120, mw_g_cool_pair: 'g_oil', mw_g_cool_gap: 40, mw_g_cool_x: 900 };
+        const pe = mg.effective(ps);
+        assert.strictEqual(pe.mw_g_cool_angle, -40); assert.strictEqual(pe.mw_g_cool_size, 120);
+        const ro = mg.gaugeRect(mg.BY_ID.g_oil, pe, mg.geometry(mg.BY_ID.g_oil, pe));
+        const rc = mg.gaugeRect(mg.BY_ID.g_cool, pe, mg.geometry(mg.BY_ID.g_cool, pe));
+        assert(Math.abs(Math.hypot(rc.x - ro.x, rc.y - ro.y) - 48) <= 1.5, 'pair distance scales with size ' + JSON.stringify([ro, rc]));
+        const plain = {}; assert.strictEqual(mg.effective(plain), plain, 'no pairs: the settings themselves');
+        // a pair loop (each paired with the other) is ignored rather than chased
+        const loop = mg.effective({ mw_g_oil_pair: 'g_cool', mw_g_cool_pair: 'g_oil' });
+        assert(!Object.prototype.hasOwnProperty.call(loop, 'mw_g_oil_x') && !Object.prototype.hasOwnProperty.call(loop, 'mw_g_cool_x'));
+        // in the studio the arrows of a paired bar change the distance
+        vals.mw_g_cool_pair = 'g_regen'; vals.mw_g_cool_show = true;
+        st.sel = st.items.findIndex((it) => it.id === 'g_cool');
+        st.mode = 'move'; st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_cool_gap, 36);
+        st.draw();
+        st.mode = 'edge';
+        st.draw();
+        st.sel = gsel;
+        st.cycleMode(); assert.strictEqual(st.mode, 'label'); st.cycleMode(); st.cycleMode(); assert.strictEqual(st.mode, 'move');
+        st.toggleShow(); assert.strictEqual(vals.mw_g_gears_show, false);
+        // Next walks through gauges, then the readouts, and wraps
+        const n = st.items.length;
+        for (let i = 0; i < n; i++) st.next(1);
+        assert.strictEqual(st.current().id, 'g_gears');
+        assert(st.items.some((it) => it.kind === 'widget') && st.items.some((it) => it.kind === 'gauge'));
+        st.sel = st.items.findIndex((it) => it.id === 'oil');
+        st.draw();
+        // the built screen: M Laptimer state with a graphic and the bar buttons
+        const xml = fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'application.xml'), 'utf8');
+        assert(/widget="LT_State_Laptimer"[\s\S]*?LT_Label_1Graphic_Scalable[\s\S]*?name="Bar"/.test(xml), 'STUDIO canvas state');
+        assert.strictEqual((xml.match(/LT_Button_1Row_Laptimer/g) || []).length, 8);
+        const rt = fs.readFileSync(path.join(APP_DIR, 'lib', 'runtime.js'), 'utf8');
+        assert(/image\(name, img, cell\)/.test(rt) && /'Asset'/.test(rt), 'runtime pushes drawn images');
+    });
+
+    await test('Home widget: built like the kit (rhmiDataStartWidget installed + package), three views drawn, small widget text cells', () => {
+        const dist = path.join(ROOT, 'dist', 'cluster_metrics');
+        const ui = JSON.parse(fs.readFileSync(path.join(dist, 'rhmiDataStartWidget', 'uiDescription', 'uiDescription.json'), 'utf8'));
+        const comp = ui.containers['500'].components['501'];
+        assert.strictEqual(comp.type, 'startWidget'); assert.strictEqual(comp.name, 'CLUSTER_METRICS_WIDGET');
+        assert.strictEqual(comp.cells.Widget.value, 'LT_Table_OnlineApps_DriveRecorderWidget');
+        assert(fs.existsSync(path.join(dist, 'source', 'rhmiDataStartWidget', 'uiDescriptions', 'ID7', 'application.xml')), 'package format inside source/ (the .tgz the Store installs)');
+        const rtSpec = JSON.parse(fs.readFileSync(path.join(dist, 'source', 'javascript', 'lib', 'app-spec.json'), 'utf8'));
+        assert(rtSpec.startWidget && rtSpec.startWidget.image === 'BackgroundImage1');
+        const { HomeWidget, W, H } = require(path.join(APP_DIR, 'home_widget'));
+        const hw = new HomeWidget();
+        const t = { rpm: 3000, torqueNm: 250, stage: 'D', gear: 3, program: 'D', hvKw: 15, soc: 61, oilTempC: 98, coolantTempC: 92, gearboxOilC: 75, battTempC: 24, erangeKm: 33, frangeKm: 400 };
+        ['drive', 'temps', 'phev'].forEach((v) => {
+            const cv = hw.draw(t, { homeWidget: v }, unitsMod.METRIC_PRESET, 1000);
+            assert.strictEqual(cv.w, W); assert.strictEqual(cv.h, H);
+            let n = 0; for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 0) n++;
+            assert(n > 5000, v + ' draws too little');
+        });
+        const small = hw.cells(false, t, {}, unitsMod.METRIC_PRESET);
+        assert.strictEqual(small.Title[0], 'Cluster+'); assert(/kW/.test(small.TextRecordings[0]) && !/object/.test(small.TextRecordings[0]));
+        assert.strictEqual(small.Progress[0], 0.61);
+        assert.strictEqual(hw.cells(true, t, {}, unitsMod.METRIC_PRESET).Title[0], '');
+        const rt = require(path.join(APP_DIR, 'lib', 'runtime'));
+        assert.strictEqual(typeof rt.Widget, 'function'); assert.strictEqual(typeof rt.patchStartWidgetEvents, 'function');
     });
 
     console.log('\nAll ' + passed + ' tests passed.');

@@ -28,6 +28,20 @@ const EDRIVE_SHARED_DEFAULT = '/tmp/mgu-edrive.json';
 const PROBE_LOG_DEFAULT = '/tmp/cluster-metrics-probe.log';
 const PROBE_MAX_BYTES = 64 * 1024;
 const UDS_KW_KEEP_MS = 15000;
+const LMV_ECU = 0x19; // 25: transfer case (LMV), xDrive front-axle torque
+const ZF8HP_RATIOS = [5.0, 3.2, 2.143, 1.72, 1.313, 1.0, 0.823, 0.64];
+/** Front axle share (%) from the transfer case's front torque, or null when it can't be told (no gear / torque). */
+function estimateXdriveFront(frontNm, live) {
+    if (!(typeof frontNm === 'number' && isFinite(frontNm))) return null;
+    if (frontNm <= 5) return 0;                              // clutch open: all to the rear
+    const ratio = ZF8HP_RATIOS[Math.round(live.gear || 0) - 1];
+    const emFresh = live.bdsEmotorT && Date.now() - live.bdsEmotorT < 3000;
+    const tq = (typeof live.torqueNm === 'number' && isFinite(live.torqueNm) ? Math.max(0, live.torqueNm) : 0) +
+        (emFresh && typeof live.bdsEmotorTorqueNm === 'number' ? Math.max(0, live.bdsEmotorTorqueNm) : 0);
+    const input = ratio ? tq * ratio : 0;
+    if (input <= 50) return null;
+    return Math.max(0, Math.min(100, frontNm / input * 100));
+}
 const DSC_ECU = 0x29; // 41: G30 Brake ECU (DSC_G30N / DSC_G11 / IB_G05)
 
 function hexBytes(arr) {
@@ -1454,8 +1468,13 @@ function decodeBasicDataSetExtras(v) {
     if (!isQualifierInvalid(v.qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis) &&
         typeof v.valueDistributionLongitudinalTorqueRearAxisFrontAxis === 'number' &&
         isFinite(v.valueDistributionLongitudinalTorqueRearAxisFrontAxis) &&
-        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis <= 100) {
-        out.xdriveFrontPct = v.valueDistributionLongitudinalTorqueRearAxisFrontAxis;
+        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis > 0 &&
+        v.valueDistributionLongitudinalTorqueRearAxisFrontAxis <= 10000) {
+        // The REAR axle's share in 0.01 % (0..10000), as cauliflowermossgrape's M Vitals (config.scaling.torqueSplitRear)
+        // and alexp50's xDrive Studio read it; 0 = the field isn't filled, 65535 = invalid.
+        const raw = v.valueDistributionLongitudinalTorqueRearAxisFrontAxis;
+        out.xdriveRaw = raw;
+        out.xdriveFrontPct = 100 - raw * 0.01;
     }
     return out;
 }
@@ -2615,7 +2634,11 @@ class SignalHub {
                     }
                 }
                 const ex = decodeBasicDataSetExtras(v);
-                if (ex.xdriveFrontPct !== undefined) this.live.xdriveFrontPct = ex.xdriveFrontPct;
+                if (ex.xdriveFrontPct !== undefined) {
+                    this.live.xdriveFrontPct = ex.xdriveFrontPct;
+                    this.live.xdriveSrc = 'car';
+                    this.live.xdriveSplitT = Date.now();
+                }
                 if (ex.emotorRpm !== undefined) { this.live.bdsEmotorRpm = ex.emotorRpm; this.live.bdsEmotorT = Date.now(); }
                 if (ex.emotorTorqueNm !== undefined) { this.live.bdsEmotorTorqueNm = ex.emotorTorqueNm; this.live.bdsEmotorT = Date.now(); }
                 if (ex.roadGripMu !== undefined) this.live.roadGripMu = ex.roadGripMu;
@@ -3087,6 +3110,8 @@ class SignalHub {
             v12Uds: (enabled && (wantElecAlerts || (wantPanel && healthEnabled) || (wantCluster && (crMode === 'auto' || crMode === 'v12')))) || forceAll,
             gbxUds: (enabled && (wantThermAlerts || wantPerformance || (wantPanel && healthEnabled) || (wantCluster && (clMode === 'oil_gbx' || crMode === 'gbx')))) || forceAll,
             iatUds: (enabled && ((wantPerformance && veh !== 'phev') || (wantCluster && (crMode === 'iat' || crMode === 'auto')))) || forceAll,
+            // 0.9.38: the xDrive front / rear gauges' fallback (transfer case, UDS 22 DB32), only while one is shown
+            xdriveUds: Boolean(enabled && (s.mw_g_front_show === true || s.mw_g_rear_show === true)),
         };
 
         if (!this._started || this.stopped) return this._demand;
@@ -4017,6 +4042,23 @@ class SignalHub {
                         }, false);
                     }
                 }
+                // xDrive split fallback (as M Vitals does): when the car's own split signal is quiet, read the torque
+                // going to the front axle from the transfer case (LMV 0x19, 22 DB32, signed Nm x 0.25) and compare it
+                // with what the gearbox puts out (engine + e-motor torque x the gear's ZF 8HP ratio). An estimate.
+                const splitQuiet = !this.live.xdriveSplitT || Date.now() - this.live.xdriveSplitT > 10000;
+                if (this._demand.xdriveUds && splitQuiet && link.silent(LMV_ECU) && slowTick % 24 === 0 && typeof link.wake === 'function') link.wake(LMV_ECU);
+                if (this._demand.xdriveUds && splitQuiet && !link.silent(LMV_ECU)) {
+                    await exclusive(async () => {
+                        const u = await link.physical(LMV_ECU, 0x22, [0xDB, 0x32], 700);
+                        if (!isPositiveDid(u, 0xDB32)) return;
+                        const raw = s16At(u, 0);
+                        const nm = raw === null ? null : raw * 0.25;
+                        if (nm === null || nm < -200 || nm > 2500) return;
+                        this.live.xdriveFrontNm = nm;
+                        const est = estimateXdriveFront(nm, this.live);
+                        if (est !== null) { this.live.xdriveFrontPct = est; this.live.xdriveSrc = 'lmv'; this.live.xdriveLmvT = Date.now(); }
+                    }, false);
+                }
                 if (this._demand.iatUds && slowTick % 6 === 4 && !link.silent(dmeCfg.ecu || 18)) {
                     await exclusive(async () => {
                         const iatVal = await this.readers.dme.value('iat', dmeCfg.iat || []);
@@ -4080,6 +4122,66 @@ class SignalHub {
         if (typeof this.onCallStateChange === 'function') {
             try { this.onCallStateChange(st, prev); } catch (e) { /* ignore listener error */ }
         }
+    }
+
+    /**
+     * cluster-plus-tuned: only what the HUD ramp gauge needs (hud_ramp.js), cheap enough to call at 10-20 fps
+     * between the full snapshots. Same sources and the same choices as snapshot() for each value.
+     */
+    /**
+     * cluster-plus-tuned (HUD ramp): the gear, also while driving electric. The gearbox's own gear first; else the
+     * one guessed from the engine's rpm; else, engine off, the one whose ratio fits the e-motor's rpm at this speed
+     * (within 12 %). undefined when none is known.
+     */
+    _rampGear(now) {
+        const l = this.live;
+        if (typeof l.gear === 'number' && l.gear >= 1 && l.gear <= 8) return l.gear;
+        if (typeof l.guessedGear === 'number' && l.guessedGear >= 1) return l.guessedGear;
+        const sp = l.speedKmh;
+        if (!(typeof sp === 'number' && sp >= 5) || (l.rpm || 0) >= 350) return l.gear;
+        const sportFresh = l.sportPtT && now - l.sportPtT < 3500;
+        const bdsFresh = l.bdsEmotorT && now - l.bdsEmotorT < 4000;
+        const em = (sportFresh && typeof l.sportEmotorRpm === 'number') ? l.sportEmotorRpm
+            : ((bdsFresh && typeof l.bdsEmotorRpm === 'number') ? l.bdsEmotorRpm : null);
+        if (em === null || em < 300) return l.gear;
+        const K = (this.gearboxTracker && this.gearboxTracker.rpmPerKmhRatio) || 22.93;
+        const r = em / (sp * K);
+        let best = -1, err = Infinity;
+        for (let i = 0; i < ZF8_RATIOS.length; i++) {
+            const e = Math.abs(r - ZF8_RATIOS[i]) / ZF8_RATIOS[i];
+            if (e < err) { err = e; best = i; }
+        }
+        return err < 0.12 ? best + 1 : l.gear;
+    }
+
+    rampSnapshot(nowMs) {
+        const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
+        if (this.isDemoActive()) return this.snapshot(now);
+        const l = this.live;
+        const ipcFresh = this.ipc.active;
+        const speedKmh = l.speedKmh !== undefined ? l.speedKmh : null;
+        const isMovingForFastKw = l.stage !== 'P' && speedKmh !== null && speedKmh >= 1.5 && (l.rpm || 0) < 350;
+        const fastKwVal = isMovingForFastKw ? this.fastKw.now(now) : null;
+        const hvKw = (ipcFresh && typeof this.ipc.kw === 'number') ? this.ipc.kw
+            : (fastKwVal !== null ? fastKwVal
+                : (l.udsKw !== undefined && now - (l.udsKwT || 0) < UDS_KW_KEEP_MS ? l.udsKw : null));
+        const soc = (ipcFresh && typeof this.ipc.soc === 'number') ? this.ipc.soc
+            : (l.udsSoc !== undefined ? l.udsSoc
+                : (l.someipSocPct !== undefined ? l.someipSocPct : null));
+        const needleFresh = now - (l.needleT || 0) < 2500;
+        return {
+            speedKmh,
+            rpm: l.rpm !== undefined ? l.rpm : 0,
+            torqueNm: l.torqueNm !== undefined ? l.torqueNm : null,
+            gear: this._rampGear(now),
+            stage: l.stage || null,
+            program: l.mdriveProgram || l.program || 'D',
+            hvKw,
+            soc,
+            recupPct: (l.recupNeedlePct !== undefined && needleFresh) ? l.recupNeedlePct : 0,
+            drivePct: (l.driveNeedlePct !== undefined && needleFresh) ? l.driveNeedlePct : null,
+            kwPerPct: this.fastKw.n >= 3 ? [this.fastKw.theta[0], this.fastKw.theta[1]] : null,
+        };
     }
 
     snapshot(nowMs) {
@@ -4288,6 +4390,10 @@ class SignalHub {
             brakeHold: fb.brakeHold,
             absActive: fb.absActive,
             recupPct,
+            // cluster-plus-tuned (HUD ramp): BMW's own eDRIVE needle (%) and the learned kW per % (drive, recuperation)
+            drivePct: (l.driveNeedlePct !== undefined && now - (l.needleT || 0) < 2500) ? l.driveNeedlePct : null,
+            kwPerPct: this.fastKw.n >= 3 ? [this.fastKw.theta[0], this.fastKw.theta[1]] : null,
+            rampGear: this._rampGear(now),
             opModeHybrid: l.opModeHybrid !== undefined ? l.opModeHybrid : null,
             iceStartReason: l.iceStartReason || null,
             hudNav,
@@ -4323,7 +4429,8 @@ class SignalHub {
             rawSoc12: l.rawSoc12 !== undefined ? l.rawSoc12 : null,
             leadVehicle: this.leadTracker.snapshot(speedKmh, now),
             iatC: l.iatC !== undefined ? l.iatC : null,
-            xdriveFrontPct: l.xdriveFrontPct !== undefined ? l.xdriveFrontPct : null,
+            xdriveFrontPct: l.xdriveFrontPct !== undefined && !(l.xdriveSrc === 'lmv' && now - (l.xdriveLmvT || 0) > 6000) ? l.xdriveFrontPct : null,
+            xdriveSrc: l.xdriveSrc || null,
             tpms: l.tpms || {},
             smeAnswered: this.uds.smeAnswered,
             ipcActive: ipcFresh,
@@ -4396,6 +4503,7 @@ class SignalHub {
 }
 
 module.exports = {
+    estimateXdriveFront,
     SignalHub, GearGuess, FastKw, DemoGenerator, LeadVehicleTracker, GearboxTracker, RegenTracker, ZF8_RATIOS,
     decodeStatusBattery2, decodeCabinTemp,
     createHvacState, feedHvacClimate2, feedHvacClimateMaster, resolveHvacMode,

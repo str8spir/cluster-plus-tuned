@@ -46,6 +46,8 @@ const {
 const { getCarTopSchematic } = require('./car_schematic');
 const mapIcons = require('./map_icons');
 const mapWidgets = require('./map_widgets');
+const hudRamp = require('./hud_ramp');
+const mapGauges = require('./map_gauges');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
 const { computeIceBatteryCharge } = require('./signals');
 const { resolveTempThresholds } = require('./vehicle_profile');
@@ -172,6 +174,7 @@ const MAP_W = 1088;
 const MAP_H = 480;
 const MAP_LAYER_NAMES = ['map_speed', 'map_left', 'map_right'];
 const MAP_WIDGET_LAYER_NAMES = mapWidgets.WIDGETS.map((w) => 'mw_' + w.id);
+const MAP_GAUGE_LAYER_NAMES = mapGauges.GAUGES.map((g) => 'mw_' + g.id);
 
 /**
  * cluster-plus-tuned: place one map-mode block. Its own X/Y offset (setting `<prefix>X`/`<prefix>Y`) and size
@@ -325,6 +328,29 @@ function changes(was, now, w, h) {
     }
     if (right < left) return null;
     return { x: left, y: top, w: right - left + 1, h: bot - top + 1 };
+}
+
+/** cluster-plus-tuned: the changed tiles (tw x th) of an RGBA image, runs along a tile row merged into one rect. */
+function tiledChanges(was, now, w, h, tw, th) {
+    const out = [];
+    const row = w * 4;
+    for (let ty = 0; ty < h; ty += th) {
+        const hh = Math.min(th, h - ty);
+        let run = null;
+        for (let tx = 0; tx < w; tx += tw) {
+            const ww = Math.min(tw, w - tx);
+            let diff = false;
+            for (let y = ty; y < ty + hh && !diff; y++) {
+                const a = y * row + tx * 4;
+                if (Buffer.compare(now.subarray(a, a + ww * 4), was.subarray(a, a + ww * 4)) !== 0) diff = true;
+            }
+            if (diff) {
+                if (run) run.w += ww;
+                else { run = { x: tx, y: ty, w: ww, h: hh }; out.push(run); }
+            } else run = null;
+        }
+    }
+    return out;
 }
 
 function packRect(buf, iw, r) {
@@ -1142,7 +1168,7 @@ class OverlayRenderer {
         let showMapOverlay = false;
         if (wantCluster && !sleepYield && !phoneCallYield) {
             if (clusterSlotMode === 'map_only') {
-                showMapOverlay = wazeOn;
+                showMapOverlay = wazeOn || Boolean(this.studioOpen);    // cluster-plus-tuned: Layout studio previews
             } else {
                 panelAllowed = canPanel;
                 showMapOverlay = !canPanel && s.fallbackMapBar !== false && wazeOn;
@@ -1930,8 +1956,20 @@ class OverlayRenderer {
             this._setVisible('hud_road', false);
         }
 
+        // 2a2. cluster-plus-tuned: HUD RAMP GAUGE (hud_ramp.js; 420x100 at 100 %, centred, Position / Size settings).
+        // 'on' takes the 3-line block's place; 'both' keeps it. Hidden with the HUD (its yields), and by default while
+        // Cluster+'s own HUD directions or an alert card are up (they share the glass).
+        const rampOpts = hudRamp.optsFrom(s);
+        const rampOn = rampOpts.hudRamp === 'on' || rampOpts.hudRamp === 'both';
+        const rampNavBusy = Boolean(showOwnHudNav || showHudAlertCard || showHudAlertPillOnly);
+        const showRamp = Boolean(showHud && rampOn && !(rampOpts.rampDuringNav === 'hide' && rampNavBusy));
+        this._rampState = { show: showRamp, o: rampOpts, contend: hudContend };
+        this.lastSummary.showRamp = showRamp;
+        if (showRamp) this._paintRamp(t, now);
+        else this._setVisible('hud_ramp', false);
+
         // 2b. HUD TELEMETRY LAYER (268x100 at y=100..200 <= 202 ACC; uniform non-jumping layout below hud_road & strictly left of hud_headway)
-        if (showHud) {
+        if (showHud && !(rampOn && rampOpts.hudRamp === 'on')) {
             const hudX = clamp(HUD_BASE.x + hx, 120, 140);
             const lHud = this._ensureOrLocal('hud_main', {
                 target: 'hud', klass: 'overlay', contend: hudContend,
@@ -2042,8 +2080,18 @@ class OverlayRenderer {
                 this._setVisible(name, true);
                 this._upload(name);
             });
+            // cluster-plus-tuned: graphic gauges (map_gauges.js), each its own layer
+            this._gaugeBase = {
+                s, units, thresh: tempThresh,
+                brake: { fg, absActive: Boolean(t.absActive) },
+            };
+            this._gaugesOn = true;
+            this._lastT = t;
+            this._paintGauges(t, now, false);
         } else {
             MAP_WIDGET_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
+            MAP_GAUGE_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
+            this._gaugesOn = false;
         }
         if (showMapOverlay && !mapWidgetMode) {
             if (showBelowSpeed) {
@@ -2094,6 +2142,150 @@ class OverlayRenderer {
         } else {
             MAP_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
         }
+    }
+
+    /**
+     * cluster-plus-tuned: one frame of the HUD ramp gauge. t: a telemetry snapshot (full, or SignalHub.rampSnapshot);
+     * the layer is made again when its size changes. Never throws.
+     */
+    _paintRamp(t, now) {
+        try {
+            const st = this._rampState;
+            if (!st || !st.show) return false;
+            const o = st.o, rect = hudRamp.rectOf(o);
+            let layer = this.layers.hud_ramp;
+            if (layer && (layer.iw !== rect.w || layer.ih !== rect.h)) {
+                if (this.cr && typeof this.cr.drop === 'function') this.cr.drop(layer.ref);
+                delete this.layers.hud_ramp;
+                layer = null;
+            }
+            layer = this._ensureOrLocal('hud_ramp', {
+                target: 'hud', klass: 'overlay', contend: st.contend,
+                x: rect.x, y: rect.y, w: rect.w, h: rect.h, visible: true, z: 12,
+            });
+            if (!layer) return false;
+            if (!this._rampPainter || this._rampPainter.k !== o.k) {
+                this._rampPainter = new hudRamp.RampPainter(o.k);
+                this._rampKey = '';
+            }
+            if (!this._rampSmooth) this._rampSmooth = new hudRamp.Smoother(90);
+            const raw = o.rampTest ? hudRamp.testData(now, o) : hudRamp.dataFrom(t, o);
+            const d = this._rampSmooth.step(raw, now);
+            const key = hudRamp.frameKey(d, o);
+            // (the painter animates on its own while the shift lights blink or the peak marker slides back)
+            if (key !== this._rampKey || !layer.prevBuf || this._rampPainter.animating) {
+                this._rampPainter.paint(layer.cv, d, o);
+                this._rampKey = key;
+            }
+            this._setVisible('hud_ramp', true);
+            this._uploadTiled('hud_ramp');
+            return true;
+        } catch (e) {
+            if (!this._rampErr) { this._rampErr = true; this.log.warn('hud ramp: ' + (e && e.stack || e)); }
+            return false;
+        }
+    }
+
+    /**
+     * cluster-plus-tuned: uploads only the tiles that changed (40 x 25 px, runs of them merged along a row), not one
+     * box round every change: the band's tip and the big number change together every frame, and one box round
+     * both would send most of the image 20 times a second, out of the same KOMBI budget as the map.
+     */
+    _uploadTiled(name) {
+        const l = this.layers[name];
+        if (!l || !this.cr) return;
+        const now = Buffer.from(l.cv.d.buffer, l.cv.d.byteOffset, l.cv.d.length);
+        const w = l.iw || l.rect.w, h = l.ih || l.rect.h;
+        if (!l.prevBuf || l.prevBuf.length !== now.length) {
+            this.cr.pixels(l.ref, null, now);
+            l.prevBuf = Buffer.from(now);
+            this.bytesSent += now.length;
+            return;
+        }
+        const rects = tiledChanges(l.prevBuf, now, w, h, 40, 25);
+        if (!rects.length) return;
+        let area = 0;
+        rects.forEach((r) => { area += r.w * r.h; });
+        if (rects.length > 16 || area > 0.72 * w * h) {
+            this.cr.pixels(l.ref, null, now);
+            this.bytesSent += now.length;
+        } else {
+            const packed = Buffer.concat(rects.map((r) => packRect(now, w, r)));
+            this.cr.pixels(l.ref, rects, packed);
+            this.bytesSent += packed.length;
+        }
+        now.copy(l.prevBuf);
+    }
+
+    /**
+     * cluster-plus-tuned: draws the map gauges that are shown. fastOnly: only the quick ones (gear strip, ramp,
+     * brake, regen, power), from t = the last full snapshot with the fast values over it. Never throws.
+     */
+    _paintGauges(t, now, fastOnly) {
+        const base = this._gaugeBase;
+        if (!base) return 0;
+        const s = mapGauges.effective(base.s);       // paired bars sit beside their partner
+        if (!this._gaugeState) this._gaugeState = {};
+        if (!this._gaugeSmooth) this._gaugeSmooth = new hudRamp.Smoother(90);
+        const ro = hudRamp.optsFrom(s);
+        let ramp;
+        try { ramp = this._gaugeSmooth.step(hudRamp.dataFrom(t, ro), now); } catch (e) { ramp = {}; }
+        const ctx = {
+            t, units: base.units, thresh: base.thresh, brake: base.brake, ramp, now, rpm: ramp.rpm,
+            COL, formatTemp, drawText: drawTextOutline, shiftRpm: Number(s.rampShiftRpm) || 6000, rampOpts: s,
+        };
+        let fastShown = 0;
+        mapGauges.GAUGES.forEach((spec) => {
+            const name = 'mw_' + spec.id;
+            try {
+                if (!mapGauges.isShown(spec, s)) { this._setVisible(name, false); return; }
+                const fast = mapGauges.isFast(spec);
+                if (fast) fastShown++;
+                if (fastOnly && !fast) return;
+                const geo = mapGauges.geometry(spec, s);
+                const rect = mapGauges.gaugeRect(spec, s, geo);
+                let layer = this.layers[name];
+                if (layer && (layer.iw !== rect.iw || layer.ih !== rect.ih)) {
+                    if (this.cr && typeof this.cr.drop === 'function') this.cr.drop(layer.ref);
+                    delete this.layers[name];
+                    layer = null;
+                }
+                layer = this._ensureOrLocal(name, Object.assign({ target: 'map', klass: 'overlay', contend: false, visible: true, z: 21 }, rect));
+                if (!layer) return;
+                const st = this._gaugeState[spec.id] || (this._gaugeState[spec.id] = {});
+                const k = mapGauges.gaugeKey(spec, ctx, geo);
+                if (k === null || k !== st.key || st.anim || !layer.prevBuf) {
+                    st.anim = mapGauges.paintGauge(spec, layer.cv, geo, ctx, st);
+                    st.key = k;
+                }
+                this._setVisible(name, true);
+                this._uploadTiled(name);
+            } catch (e) {
+                if (!this._gaugeErr) { this._gaugeErr = true; this.log.warn('map gauge ' + spec.id + ': ' + (e && e.stack || e)); }
+            }
+        });
+        this._fastGauges = fastShown;
+        return fastShown;
+    }
+
+    /** cluster-plus-tuned: the ramp's own faster frames between full renders (main.js). True while it shows. */
+    renderRamp(t, nowMs) {
+        const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
+        let drew = false;
+        if (this._gaugesOn && this._fastGauges > 0) {
+            this._paintGauges(Object.assign({}, this._lastT || {}, t), now, true);
+            drew = true;
+        }
+        if (!this._rampState || !this._rampState.show) return drew;
+        return this._paintRamp(t, now) || drew;
+    }
+
+    /** Frames a second for the fast timer (main.js): the HUD ramp's setting, 20 for the quick map gauges, else 0. */
+    rampFps() {
+        const st = this._rampState;
+        const hud = st && st.show ? Number(st.o.rampFps) || 20 : 0;
+        const map = this._gaugesOn && this._fastGauges > 0 ? 20 : 0;
+        return Math.max(hud, map);
     }
 
     _ensureOrLocal(name, opts) {
