@@ -5,7 +5,8 @@
  * gauges and readouts. Left: the cluster's 1088x480 map area with every item where it sits, painted from
  * the same images the cluster gets. Right: the selected item, enlarged, with its settings.
  *
- * Bar buttons (app.json screen STUDIO): Next, Left, Right, Up, Down, Step (8 px / 1 px / size), Show, Options.
+ * Bar buttons (app.json screen STUDIO): Next, Left, Right, Up, Down, Step (8 px / 1 px / size / angle / edge), Show,
+ * Options. A bar paired with another (map_gauges.js effective) moves with it: its arrows change the distance.
  */
 
 const { Canvas } = require('./lib/canvas');
@@ -16,7 +17,7 @@ const W = 1600, H = 520;
 const MX = 12, MY = 20;                     // map area on the screen, 1:1
 const PX = MX + mapGauges.MAP_W + 18;       // side panel
 const PW = W - PX - 12;
-const MODES = ['move', 'fine', 'size'];
+const MODES = ['move', 'fine', 'size', 'angle', 'edge'];
 
 const BLUE = [61, 155, 255, 255];
 const WHITE = [240, 244, 250, 255];
@@ -115,6 +116,36 @@ class LayoutStudio {
         const s = this.settings.values;
         const set = (k, v) => { if (s[k] !== v) this.settings.set(k, v, 'studio'); };
         const k = (f) => 'mw_' + it.id + '_' + f;
+        if (this.mode === 'edge') {
+            // bar gauges: Left / Right walk the edge presets (map_gauges.js EDGES)
+            if (it.kind !== 'gauge' || it.spec.kind !== 'bar') return;
+            const ids = mapGauges.EDGE_IDS.filter((e) => e !== 'free');
+            const cur = ids.indexOf(s[k('edge')]);
+            const d = dx || dy;
+            const nxt = ids[((cur < 0 ? (d > 0 ? -1 : 0) : cur) + d + ids.length) % ids.length];
+            set(k('edge'), nxt);
+            // without main.js's listener (tests, bench) apply it here too
+            const patch = mapGauges.edgePatch(it.spec, nxt, s);
+            if (patch) Object.keys(patch).forEach((pk) => set(pk, patch[pk]));
+            return;
+        }
+        const es = mapGauges.effective(s);
+        const paired = it.kind === 'gauge' && es !== s && Object.prototype.hasOwnProperty.call(es, k('x'));
+        if (this.mode === 'angle') {
+            if (it.kind !== 'gauge' || it.spec.kind === 'ramp') return;
+            const d = dx || dy;
+            let a = Math.round(num(s[k('angle')], 0) / 5) * 5 + d * 5;
+            if (a > 180) a -= 360;
+            if (a < -180) a += 360;
+            set(k('angle'), a);
+            return;
+        }
+        if (paired && this.mode !== 'size') {
+            // a paired bar follows its partner: the arrows set the distance between the two
+            const d = dx || dy;
+            set(k('gap'), clamp(Math.round(num(s[k('gap')], 28) / 4) * 4 + d * (this.mode === 'fine' ? 4 : 8), -80, 80));
+            return;
+        }
         if (this.mode === 'size') {
             const d = dx || -dy;
             set(k('size'), clamp(Math.round(num(s[k('size')], 100) / 10) * 10 + d * 10, 50, 200));
@@ -147,6 +178,7 @@ class LayoutStudio {
     draw() {
         const cv = this.cv;
         const s = this.settings.values;
+        const es = mapGauges.effective(s);
         cv.clear([6, 8, 11, 255]);
         paintMapBackdrop(cv);
         const sel = this.current();
@@ -154,7 +186,7 @@ class LayoutStudio {
         let selRect = null;
         this.items.forEach((it) => {
             const on = shownOf(it, s);
-            const r = rectOf(it, s);
+            const r = rectOf(it, es);
             if (it === sel) selRect = r;
             const L = this._layer(it);
             if (on && L) blit(cv, L.cv, MX + r.x, MY + r.y, r.w, r.h);
@@ -176,6 +208,7 @@ class LayoutStudio {
     }
 
     _panel(cv, it, r, s, mapMode) {
+        const es = mapGauges.effective(s);
         let y = MY + 30;
         cv.text('LAYOUT STUDIO', PX, y, 22, DIM, { font: 'bold', spacing: 2 });
         y += 14;
@@ -195,7 +228,7 @@ class LayoutStudio {
         cv.text(it.title, PX, y, 30, WHITE, { font: 'bold' });
         y += 14;
         // enlarged preview
-        const box = { x: PX, y, w: PW, h: 170 };
+        const box = { x: PX, y, w: PW, h: 136 };
         cv.roundRect(box.x, box.y, box.w, box.h, 10, [18, 22, 30, 255]);
         const L = this._layer(it);
         const on = shownOf(it, s);
@@ -207,19 +240,28 @@ class LayoutStudio {
             const msg = !on ? 'Hidden: press Show' : (mapMode !== 'map_only' ? 'Shows in Center Map Area Only mode' : 'Shows while the map is on the cluster');
             cv.text(msg, box.x + box.w / 2, box.y + box.h / 2 + 8, 22, DIM, { font: 'label', align: 'center' });
         }
-        y += box.h + 40;
+        y += box.h + 32;
         const row = (label, val, hi) => {
             cv.text(label, PX, y, 22, DIM, { font: 'label' });
             cv.text(val, PX + PW, y, 24, hi ? BLUE : WHITE, { font: 'num', align: 'right' });
-            y += 34;
+            y += 30;
         };
         row('Show', on ? 'On' : 'Off', false);
         if (r) {
             row('Position', 'X ' + r.x + '   Y ' + r.y, this.mode !== 'size');
-            row('Size', num(s['mw_' + it.id + '_size'], 100) + ' %', this.mode === 'size');
+            row('Size', num(es['mw_' + it.id + '_size'], 100) + ' %', this.mode === 'size');
+        }
+        if (it.kind === 'gauge' && it.spec.kind !== 'ramp') {
+            const lead = mapGauges.BY_ID[s['mw_' + it.id + '_pair']];
+            row('Angle', num(es['mw_' + it.id + '_angle'], 0) + '°', this.mode === 'angle');
+            if (lead && es !== s && Object.prototype.hasOwnProperty.call(es, 'mw_' + it.id + '_x')) row('Paired with', lead.title.replace(/^Gauge: /, '') + '  ' + num(s['mw_' + it.id + '_gap'], 28) + ' px', false);
         }
         const modeText = this.mode === 'move' ? 'Arrows move 8 px' : this.mode === 'fine'
-            ? (it.kind === 'gauge' ? 'Arrows move 1 px' : 'Arrows move 8 px (readouts have no 1 px)') : 'Arrows change the size';
+            ? (it.kind === 'gauge' ? 'Arrows move 1 px' : 'Arrows move 8 px (readouts have no 1 px)')
+            : this.mode === 'size' ? 'Arrows change the size'
+            : this.mode === 'angle' ? 'Arrows turn it 5°'
+                : (it.spec.kind === 'bar' ? 'Arrows: along the map edge - ' + (mapGauges.EDGE_LABELS[s['mw_' + it.id + '_edge']] || 'pick one')
+                    : 'Edge presets are for the bar gauges');
         cv.roundRect(PX, y - 4, PW, 34, 8, [28, 34, 44, 255]);
         cv.text(modeText, PX + 12, y + 21, 20, WHITE, { font: 'label' });
     }

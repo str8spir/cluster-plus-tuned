@@ -1459,6 +1459,13 @@ mgu.run({
             studioButtons[b]();
             studioRefresh();
         }));
+        // cluster-plus-tuned: "Along the map edge" presets set the bar's shape, angle and position
+        settings.onChange((k, v) => {
+            const m = /^mw_(g_[a-z0-9]+)_edge$/.exec(k);
+            if (!m) return;
+            const patch = mapGaugesMod.edgePatch(mapGaugesMod.BY_ID[m[1]], v, settings.values);
+            if (patch) Object.keys(patch).forEach((pk) => { if (settings.values[pk] !== patch[pk]) settings.set(pk, patch[pk], 'edge'); });
+        });
         ui.onClick('BTN_LS_OPTIONS', () => {
             const it = studio.current();
             ui.open('MW_' + it.id.toUpperCase());

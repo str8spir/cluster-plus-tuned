@@ -2224,7 +2224,7 @@ class OverlayRenderer {
     _paintGauges(t, now, fastOnly) {
         const base = this._gaugeBase;
         if (!base) return 0;
-        const s = base.s;
+        const s = mapGauges.effective(base.s);       // paired bars sit beside their partner
         if (!this._gaugeState) this._gaugeState = {};
         if (!this._gaugeSmooth) this._gaugeSmooth = new hudRamp.Smoother(90);
         const ro = hudRamp.optsFrom(s);

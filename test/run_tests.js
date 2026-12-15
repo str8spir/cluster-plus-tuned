@@ -6525,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 133, 'Expected 133 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/start direction) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 141, 'Expected 141 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -7665,6 +7665,55 @@ function inBox(x, y, box) {
         st.cycleMode(); st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_size, 110);
         for (let i = 0; i < 20; i++) st.nudge(-1, 0);
         assert.strictEqual(vals.mw_g_gears_size, 50);
+        // edge presets (bar gauges): Left / Right walk them; each lays the bar along a side of the map cutout
+        // angle mode: 5° per press for every shape, wrapping at 180
+        st.cycleMode(); assert.strictEqual(st.mode, 'angle');
+        st.nudge(-1, 0); assert.strictEqual(vals.mw_g_gears_angle, -5);
+        vals.mw_g_gears_angle = 180; st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_angle, -175);
+        vals.mw_g_gears_angle = 0;
+        st.cycleMode(); assert.strictEqual(st.mode, 'edge');
+        st.nudge(1, 0); assert.strictEqual(vals.mw_g_gears_edge, undefined, 'the gear strip has no edge presets');
+        const gsel = st.sel;
+        st.sel = st.items.findIndex((it) => it.id === 'g_regen');
+        st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_regen_edge, 'top_l');
+        assert.strictEqual(vals.mw_g_regen_style, 'straight'); assert.strictEqual(vals.mw_g_regen_angle, 0);
+        st.nudge(1, 0); st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_regen_edge, 'upper_l'); assert.strictEqual(vals.mw_g_regen_angle, -40);
+        const mg = require(path.join(APP_DIR, 'map_gauges'));
+        Object.keys(mg.EDGES).forEach((e) => {
+            const p = mg.edgePatch(mg.BY_ID.g_oil, e, {});
+            const geo = mg.geometry(mg.BY_ID.g_oil, p), rr = mg.gaugeRect(mg.BY_ID.g_oil, p, geo);
+            // the bar starts where the preset says (within the fine nudge's reach)
+            assert(Math.abs(rr.x + geo.origin[0] - mg.EDGES[e].x) <= 2 && Math.abs(rr.y + geo.origin[1] - mg.EDGES[e].y) <= 2, e + ' ' + JSON.stringify(rr));
+        });
+        assert.strictEqual(mg.edgePatch(mg.BY_ID.g_gears, 'top_l', {}), null);
+        // a straight bar turns with Angle (no longer only curved ones)
+        assert.notStrictEqual(mg.geometry(mg.BY_ID.g_oil, { mw_g_oil_angle: 45 }).h, mg.geometry(mg.BY_ID.g_oil, {}).h);
+        // corner anchor: X / Y place that corner of the box
+        const g0 = mg.geometry(mg.BY_ID.g_oil, {});
+        const br = mg.gaugeRect(mg.BY_ID.g_oil, { mw_g_oil_x: 600, mw_g_oil_y: 300, mw_g_oil_anchor: 'br' }, g0);
+        assert.strictEqual(br.x + br.w, 600); assert.strictEqual(br.y + br.h, 300);
+        // pairs: the second bar copies its partner's look and sits gap px across it
+        const ps = { mw_g_oil_x: 200, mw_g_oil_y: 200, mw_g_oil_angle: -40, mw_g_oil_size: 120, mw_g_cool_pair: 'g_oil', mw_g_cool_gap: 40, mw_g_cool_x: 900 };
+        const pe = mg.effective(ps);
+        assert.strictEqual(pe.mw_g_cool_angle, -40); assert.strictEqual(pe.mw_g_cool_size, 120);
+        const ro = mg.gaugeRect(mg.BY_ID.g_oil, pe, mg.geometry(mg.BY_ID.g_oil, pe));
+        const rc = mg.gaugeRect(mg.BY_ID.g_cool, pe, mg.geometry(mg.BY_ID.g_cool, pe));
+        assert(Math.abs(Math.hypot(rc.x - ro.x, rc.y - ro.y) - 48) <= 1.5, 'pair distance scales with size ' + JSON.stringify([ro, rc]));
+        const plain = {}; assert.strictEqual(mg.effective(plain), plain, 'no pairs: the settings themselves');
+        // a pair loop (each paired with the other) is ignored rather than chased
+        const loop = mg.effective({ mw_g_oil_pair: 'g_cool', mw_g_cool_pair: 'g_oil' });
+        assert(!Object.prototype.hasOwnProperty.call(loop, 'mw_g_oil_x') && !Object.prototype.hasOwnProperty.call(loop, 'mw_g_cool_x'));
+        // in the studio the arrows of a paired bar change the distance
+        vals.mw_g_cool_pair = 'g_regen'; vals.mw_g_cool_show = true;
+        st.sel = st.items.findIndex((it) => it.id === 'g_cool');
+        st.mode = 'move'; st.nudge(1, 0);
+        assert.strictEqual(vals.mw_g_cool_gap, 36);
+        st.draw();
+        st.mode = 'edge';
+        st.draw();
+        st.sel = gsel;
         st.cycleMode(); assert.strictEqual(st.mode, 'move');
         st.toggleShow(); assert.strictEqual(vals.mw_g_gears_show, false);
         // Next walks through gauges, then the readouts, and wraps

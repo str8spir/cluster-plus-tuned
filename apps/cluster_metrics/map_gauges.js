@@ -7,8 +7,14 @@
  *   _fx, _fy    a fine nudge, -8..+8 px, on top of the coarse 8 / 4 px X / Y steps
  *   _style      straight | curved   (bar gauges and the gear strip)
  *   _bend       curved: how far the bar turns end to end, -90..+90 degrees (+ bends down, - up)
- *   _angle      the bar's direction at its start, -90..+90 degrees (0 = left to right, - climbs)
- * so a bar can run along the curved edge of the map's cut-out (set by eye).
+ *   _angle      the direction at its start, -180..+180 degrees (0 = left to right, - climbs, 180 = right to
+ *               left), for straight and curved alike (0.9.29)
+ *   _anchor     tl | tr | bl | br: which corner of the gauge's box X / Y place (that corner stays put when
+ *               the size or angle changes)
+ *   _pair       none | another bar's id: drawn beside that bar, parallel (same angle, curve, size, corner),
+ *   _gap        its distance from it, -80..+80 px across the bar (- = the other side)
+ *   _edge       a preset that lays the bar along one side of the map's cut-out (EDGES)
+ * so a bar can run along the edge of the map's cut-out, alone or as a pair.
  *
  * Gauges:
  *   bars    brake force (friction g), regen (kW), power (engine + electric kW, stacked), oil, coolant, gearbox oil,
@@ -146,7 +152,7 @@ function geometry(spec, s) {
     }
     const curved = s[key(spec.id, 'style')] === 'curved';
     const bend = curved ? clamp(num(s, key(spec.id, 'bend'), 30), -90, 90) : 0;
-    const angle = curved ? clamp(num(s, key(spec.id, 'angle'), 0), -90, 90) : 0;
+    const angle = clamp(num(s, key(spec.id, 'angle'), 0), -180, 180);
     const L = spec.kind === 'gears' ? 300 : BAR_L;
     const gk = spec.kind + '|' + L + '|' + bend + '|' + angle;
     const hit = geoCache.get(gk);
@@ -172,8 +178,11 @@ function geometry(spec, s) {
 function gaugeRect(spec, s, geo) {
     const scale = clamp(num(s, key(spec.id, 'size'), 100), 50, 200) / 100;
     const w = Math.max(1, Math.round(geo.w * scale)), h = Math.max(1, Math.round(geo.h * scale));
-    const x = Math.round(num(s, key(spec.id, 'x'), spec.x) + clamp(num(s, key(spec.id, 'fx'), 0), -8, 8));
-    const y = Math.round(num(s, key(spec.id, 'y'), spec.y) + clamp(num(s, key(spec.id, 'fy'), 0), -8, 8));
+    const anchor = String(s[key(spec.id, 'anchor')] || 'tl');
+    let x = Math.round(num(s, key(spec.id, 'x'), spec.x) + clamp(num(s, key(spec.id, 'fx'), 0), -8, 8));
+    let y = Math.round(num(s, key(spec.id, 'y'), spec.y) + clamp(num(s, key(spec.id, 'fy'), 0), -8, 8));
+    if (anchor[1] === 'r') x -= w;
+    if (anchor[0] === 'b') y -= h;
     return { x: clamp(x, 0, MAP_W - w), y: clamp(y, 0, MAP_H - h), w, h, iw: geo.w, ih: geo.h };
 }
 
@@ -318,6 +327,13 @@ function gaugeKey(spec, ctx, geo) {
     return [geo.key, m.label, m.value, m.segs.map((sg) => Math.round(sg[1] * 400) + sg[2]).join(','), String(m.col), t.stage].join('|') + (r.mode || '');
 }
 
+const EDGE_LABELS = {
+    free: 'Free (your own position)', top_l: 'Top edge, left', top_r: 'Top edge, right', upper_l: 'Upper left slant',
+    upper_r: 'Upper right slant', lower_l: 'Lower left slant', lower_r: 'Lower right slant', bottom_l: 'Bottom edge, left', bottom_r: 'Bottom edge, right',
+};
+const ANCHORS = [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']];
+const EDGE_SETTING = (id) => ({ key: key(id, 'edge'), label: 'Along the map edge', type: 'choice', default: 'free', options: EDGE_IDS.map((e) => [e, EDGE_LABELS[e]]) });
+
 /** Settings entries for one gauge (the menu: Show, X, Y, fine X / Y, Size, Style, Bend, Angle). */
 function settingsSchema() {
     const out = [];
@@ -332,10 +348,76 @@ function settingsSchema() {
         if (g.kind !== 'ramp') {
             out.push({ key: key(g.id, 'style'), label: 'Shape', type: 'choice', default: 'straight', options: [['straight', 'Straight'], ['curved', 'Curved (follow the map edge)']] });
             out.push({ key: key(g.id, 'bend'), label: 'Curve (end to end)', type: 'number', unit: '°', default: 30, steps: range(-90, 90, 5) });
-            out.push({ key: key(g.id, 'angle'), label: 'Start direction', type: 'number', unit: '°', default: 0, steps: range(-90, 90, 5) });
+            out.push({ key: key(g.id, 'angle'), label: 'Angle', type: 'number', unit: '°', default: 0, steps: range(-180, 180, 5) });
+            out.push({ key: key(g.id, 'anchor'), label: 'X / Y set this corner', type: 'choice', default: 'tl', options: ANCHORS });
+            if (g.kind === 'bar') {
+                out.push(EDGE_SETTING(g.id));
+                out.push({ key: key(g.id, 'pair'), label: 'Pair with (side by side)', type: 'choice', default: 'none',
+                    options: [['none', 'None (on its own)']].concat(GAUGES.filter((o) => o.kind === 'bar' && o.id !== g.id).map((o) => [o.id, o.title])) });
+                out.push({ key: key(g.id, 'gap'), label: 'Pair distance', type: 'number', unit: 'px', default: 28, steps: range(-80, 80, 4) });
+            }
         }
     });
     return out;
+}
+
+/**
+ * Edge presets (Sorin's sketch, 2026-12-15): a straight bar laid along one side of the map's cutout on the
+ * G05 cluster. x, y = where the bar starts (map pixels), a = its direction. Picking one sets Shape, angle and
+ * position; fine-tune from there. Measured from a photo of the cluster, so a few px off is expected.
+ */
+const EDGES = {
+    top_l: { x: 300, y: 40, a: 0 },
+    top_r: { x: 620, y: 40, a: 0 },
+    upper_l: { x: 140, y: 175, a: -40 },
+    upper_r: { x: 820, y: 50, a: 45 },
+    lower_l: { x: 120, y: 290, a: 55 },
+    lower_r: { x: 780, y: 450, a: -60 },
+    bottom_l: { x: 270, y: 440, a: 0 },
+    bottom_r: { x: 540, y: 440, a: 0 },
+};
+const EDGE_IDS = ['free'].concat(Object.keys(EDGES));
+
+/**
+ * The settings as the gauges use them: a paired bar takes its partner's angle, curve, size and corner and
+ * sits beside it, gap px across the bar. Cheap: an object over s holding only the derived values.
+ */
+function effective(s) {
+    let out = null;
+    GAUGES.forEach((g) => {
+        if (g.kind !== 'bar') return;
+        const lead = BY_ID[s[key(g.id, 'pair')]];
+        if (!lead || lead.kind !== 'bar' || lead.id === g.id || BY_ID[s[key(lead.id, 'pair')]]) return;
+        if (!out) out = Object.create(s);
+        ['style', 'bend', 'angle', 'size', 'anchor'].forEach((f) => { out[key(g.id, f)] = s[key(lead.id, f)]; });
+        const a = clamp(num(s, key(lead.id, 'angle'), 0), -180, 180) * Math.PI / 180;
+        const gap = clamp(num(s, key(g.id, 'gap'), 28), -80, 80) * clamp(num(s, key(lead.id, 'size'), 100), 50, 200) / 100;
+        out[key(g.id, 'x')] = num(s, key(lead.id, 'x'), lead.x) + clamp(num(s, key(lead.id, 'fx'), 0), -8, 8) - Math.sin(a) * gap;
+        out[key(g.id, 'y')] = num(s, key(lead.id, 'y'), lead.y) + clamp(num(s, key(lead.id, 'fy'), 0), -8, 8) + Math.cos(a) * gap;
+        out[key(g.id, 'fx')] = 0;
+        out[key(g.id, 'fy')] = 0;
+    });
+    return out || s;
+}
+
+/** The settings an edge preset sets for a bar gauge (keeps its size); null for 'free' or a non-bar. */
+function edgePatch(spec, edge, s) {
+    const e = EDGES[edge];
+    if (!e || !spec || spec.kind !== 'bar') return null;
+    const look = {};
+    look[key(spec.id, 'style')] = 'straight';
+    look[key(spec.id, 'angle')] = e.a;
+    look[key(spec.id, 'anchor')] = 'tl';
+    const geo = geometry(spec, look);
+    const sc = clamp(num(s || {}, key(spec.id, 'size'), 100), 50, 200) / 100;
+    const rx = clamp(Math.round(e.x - geo.origin[0] * sc), 0, MAP_W - Math.round(geo.w * sc));
+    const ry = clamp(Math.round(e.y - geo.origin[1] * sc), 0, MAP_H - Math.round(geo.h * sc));
+    const cx = clamp(Math.round(rx / 8) * 8, 0, MAP_W), cy = clamp(Math.round(ry / 4) * 4, 0, MAP_H);
+    look[key(spec.id, 'x')] = cx;
+    look[key(spec.id, 'y')] = cy;
+    look[key(spec.id, 'fx')] = clamp(rx - cx, -8, 8);
+    look[key(spec.id, 'fy')] = clamp(ry - cy, -8, 8);
+    return look;
 }
 
 const FAST_KINDS = { gears: true, ramp: true };
@@ -343,4 +425,4 @@ const FAST_IDS = { g_brake: true, g_regen: true, g_power: true };
 /** Gauges worth drawing between the full 4 Hz renders. */
 const isFast = (spec) => Boolean(FAST_KINDS[spec.kind] || FAST_IDS[spec.id]);
 
-module.exports = { GAUGES, BY_ID, MAP_W, MAP_H, isShown, geometry, gaugeRect, paintGauge, gaugeKey, barModel, gearState, settingsSchema, isFast, makePath };
+module.exports = { GAUGES, BY_ID, MAP_W, MAP_H, isShown, geometry, gaugeRect, paintGauge, gaugeKey, barModel, gearState, settingsSchema, isFast, makePath, EDGES, EDGE_IDS, EDGE_LABELS, edgePatch, effective, ANCHORS };

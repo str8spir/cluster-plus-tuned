@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.28",
+  "version": "0.9.29",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -911,14 +911,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_brake_show",
+        "mw_g_brake_anchor",
         "mw_g_brake_x",
         "mw_g_brake_y",
         "mw_g_brake_fx",
         "mw_g_brake_fy",
         "mw_g_brake_size",
+        "mw_g_brake_angle",
         "mw_g_brake_style",
         "mw_g_brake_bend",
-        "mw_g_brake_angle"
+        "mw_g_brake_edge",
+        "mw_g_brake_pair",
+        "mw_g_brake_gap"
       ]
     },
     {
@@ -928,14 +932,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_regen_show",
+        "mw_g_regen_anchor",
         "mw_g_regen_x",
         "mw_g_regen_y",
         "mw_g_regen_fx",
         "mw_g_regen_fy",
         "mw_g_regen_size",
+        "mw_g_regen_angle",
         "mw_g_regen_style",
         "mw_g_regen_bend",
-        "mw_g_regen_angle"
+        "mw_g_regen_edge",
+        "mw_g_regen_pair",
+        "mw_g_regen_gap"
       ]
     },
     {
@@ -945,14 +953,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_power_show",
+        "mw_g_power_anchor",
         "mw_g_power_x",
         "mw_g_power_y",
         "mw_g_power_fx",
         "mw_g_power_fy",
         "mw_g_power_size",
+        "mw_g_power_angle",
         "mw_g_power_style",
         "mw_g_power_bend",
-        "mw_g_power_angle"
+        "mw_g_power_edge",
+        "mw_g_power_pair",
+        "mw_g_power_gap"
       ]
     },
     {
@@ -962,14 +974,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_oil_show",
+        "mw_g_oil_anchor",
         "mw_g_oil_x",
         "mw_g_oil_y",
         "mw_g_oil_fx",
         "mw_g_oil_fy",
         "mw_g_oil_size",
+        "mw_g_oil_angle",
         "mw_g_oil_style",
         "mw_g_oil_bend",
-        "mw_g_oil_angle"
+        "mw_g_oil_edge",
+        "mw_g_oil_pair",
+        "mw_g_oil_gap"
       ]
     },
     {
@@ -979,14 +995,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_cool_show",
+        "mw_g_cool_anchor",
         "mw_g_cool_x",
         "mw_g_cool_y",
         "mw_g_cool_fx",
         "mw_g_cool_fy",
         "mw_g_cool_size",
+        "mw_g_cool_angle",
         "mw_g_cool_style",
         "mw_g_cool_bend",
-        "mw_g_cool_angle"
+        "mw_g_cool_edge",
+        "mw_g_cool_pair",
+        "mw_g_cool_gap"
       ]
     },
     {
@@ -996,14 +1016,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_gbx_show",
+        "mw_g_gbx_anchor",
         "mw_g_gbx_x",
         "mw_g_gbx_y",
         "mw_g_gbx_fx",
         "mw_g_gbx_fy",
         "mw_g_gbx_size",
+        "mw_g_gbx_angle",
         "mw_g_gbx_style",
         "mw_g_gbx_bend",
-        "mw_g_gbx_angle"
+        "mw_g_gbx_edge",
+        "mw_g_gbx_pair",
+        "mw_g_gbx_gap"
       ]
     },
     {
@@ -1013,14 +1037,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_btemp_show",
+        "mw_g_btemp_anchor",
         "mw_g_btemp_x",
         "mw_g_btemp_y",
         "mw_g_btemp_fx",
         "mw_g_btemp_fy",
         "mw_g_btemp_size",
+        "mw_g_btemp_angle",
         "mw_g_btemp_style",
         "mw_g_btemp_bend",
-        "mw_g_btemp_angle"
+        "mw_g_btemp_edge",
+        "mw_g_btemp_pair",
+        "mw_g_btemp_gap"
       ]
     },
     {
@@ -1030,14 +1058,18 @@
       "repoLink": false,
       "settings": [
         "mw_g_soc_show",
+        "mw_g_soc_anchor",
         "mw_g_soc_x",
         "mw_g_soc_y",
         "mw_g_soc_fx",
         "mw_g_soc_fy",
         "mw_g_soc_size",
+        "mw_g_soc_angle",
         "mw_g_soc_style",
         "mw_g_soc_bend",
-        "mw_g_soc_angle"
+        "mw_g_soc_edge",
+        "mw_g_soc_pair",
+        "mw_g_soc_gap"
       ]
     },
     {
@@ -1047,14 +1079,15 @@
       "repoLink": false,
       "settings": [
         "mw_g_gears_show",
+        "mw_g_gears_anchor",
         "mw_g_gears_x",
         "mw_g_gears_y",
         "mw_g_gears_fx",
         "mw_g_gears_fy",
         "mw_g_gears_size",
+        "mw_g_gears_angle",
         "mw_g_gears_style",
-        "mw_g_gears_bend",
-        "mw_g_gears_angle"
+        "mw_g_gears_bend"
       ]
     },
     {
@@ -8002,11 +8035,29 @@
     },
     {
       "key": "mw_g_brake_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -8043,7 +8094,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_brake_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_brake_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_brake_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_brake_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -8469,11 +8696,29 @@
     },
     {
       "key": "mw_g_regen_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -8510,7 +8755,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_regen_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_regen_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_regen_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_regen_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -8936,11 +9357,29 @@
     },
     {
       "key": "mw_g_power_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -8977,7 +9416,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_power_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_power_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_power_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_power_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -9403,11 +10018,29 @@
     },
     {
       "key": "mw_g_oil_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -9444,7 +10077,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_oil_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_oil_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_oil_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_oil_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -9870,11 +10679,29 @@
     },
     {
       "key": "mw_g_cool_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -9911,7 +10738,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_cool_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_cool_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_cool_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_cool_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -10337,11 +11340,29 @@
     },
     {
       "key": "mw_g_gbx_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -10378,7 +11399,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_gbx_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_gbx_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_gbx_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_gbx_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -10804,11 +12001,29 @@
     },
     {
       "key": "mw_g_btemp_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -10845,7 +12060,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_btemp_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_btemp_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_btemp_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_btemp_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -11271,11 +12662,29 @@
     },
     {
       "key": "mw_g_soc_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -11312,7 +12721,183 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_soc_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_soc_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_soc_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_soc_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
       ]
     },
     {
@@ -11738,11 +13323,29 @@
     },
     {
       "key": "mw_g_gears_angle",
-      "label": "Start direction",
+      "label": "Angle",
       "type": "number",
       "unit": "°",
       "default": 0,
       "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
         -90,
         -85,
         -80,
@@ -11779,7 +13382,49 @@
         75,
         80,
         85,
-        90
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_gears_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
       ]
     },
     {
