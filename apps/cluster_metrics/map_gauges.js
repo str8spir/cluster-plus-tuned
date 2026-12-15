@@ -57,6 +57,9 @@ const GAUGES = [
     { id: 'g_iat', title: 'Gauge: intake air temperature', kind: 'bar', x: 200, y: 180, on: false },
     { id: 'g_v12', title: 'Gauge: 12V battery', kind: 'bar', x: 432, y: 180, on: false },
     { id: 'g_erange', title: 'Gauge: electric range', kind: 'bar', x: 880, y: 74, on: false, phev: true },
+    // 0.9.35: xDrive torque split, two bars stacked (rear sits under front by default)
+    { id: 'g_front', title: 'Gauge: xDrive front axle', kind: 'bar', x: 432, y: 130, on: false },
+    { id: 'g_rear', title: 'Gauge: xDrive rear axle', kind: 'bar', x: 432, y: 170, on: false, pair: 'g_front', gap: 40 },
     { id: 'g_gears', title: 'Gauge: gear strip', kind: 'gears', x: 384, y: 16, on: false },
     { id: 'g_ramp', title: 'Gauge: ramp (power / rpm)', kind: 'ramp', x: 360, y: 300, on: false },
 ];
@@ -411,6 +414,13 @@ function barModel(id, ctx) {
         return { label: 'EV RANGE', value: shown === null ? '--' : Math.round(shown) + (mi ? ' mi' : ' km'), segs: shown ? [[0, c01(shown / max), COL.cyan]] : [],
             zones: [0.25], family: 'electric', col: v === null ? COL.dim : COL.cyan, warnCol: v !== null && v < 8 ? COL.amber : null, scale: [0, max / 2, max] };
     }
+    if (id === 'g_front' || id === 'g_rear') {
+        // valueDistributionLongitudinalTorqueRearAxisFrontAxis: the front axle's share in %, the rear gets the rest
+        const fp = isNum(t.xdriveFrontPct) && t.xdriveFrontPct >= 0 && t.xdriveFrontPct <= 100 ? t.xdriveFrontPct : null;
+        const v = fp === null ? null : id === 'g_front' ? fp : 100 - fp;
+        return { label: id === 'g_front' ? 'FRONT' : 'REAR', value: v === null ? '--%' : Math.round(v) + '%', segs: v ? [[0, v / 100, COL.white]] : [],
+            zones: [0.5], family: 'drive', col: v === null ? COL.dim : COL.white, scale: [0, 50, 100] };
+    }
     return { label: '', value: '', segs: [], zones: [], col: COL.white };
 }
 
@@ -564,9 +574,9 @@ function settingsSchema() {
                 out.push(EDGE_SETTING(g.id));
                 out.push({ key: key(g.id, 'lane'), label: 'Edge lane (stack along the edge)', type: 'choice', default: 0,
                     options: [[0, 'On the edge'], [1, '2nd, one bar in'], [2, '3rd'], [3, '4th']] });
-                out.push({ key: key(g.id, 'pair'), label: 'Pair with (side by side)', type: 'choice', default: 'none',
+                out.push({ key: key(g.id, 'pair'), label: 'Pair with (side by side)', type: 'choice', default: g.pair || 'none',
                     options: [['none', 'None (on its own)']].concat(GAUGES.filter((o) => o.kind === 'bar' && o.id !== g.id).map((o) => [o.id, o.title])) });
-                out.push({ key: key(g.id, 'gap'), label: 'Pair distance', type: 'number', unit: 'px', default: 28, steps: range(-80, 80, 4) });
+                out.push({ key: key(g.id, 'gap'), label: 'Pair distance', type: 'number', unit: 'px', default: g.gap || 28, steps: range(-80, 80, 4) });
             }
         }
     });
@@ -605,7 +615,7 @@ function effective(s) {
         // line the bars up by their paths (their labels may sit on different sides, so the boxes differ)
         const a = clamp(num(s, key(lead.id, 'angle'), 0), -180, 180) * Math.PI / 180;
         const sc = clamp(num(s, key(lead.id, 'size'), 100), 50, 200) / 100;
-        const gap = clamp(num(s, key(g.id, 'gap'), 28), -80, 80) * sc;
+        const gap = clamp(num(s, key(g.id, 'gap'), g.gap || 28), -80, 80) * sc;
         const lg = geometry(lead, s), lr = gaugeRect(lead, s, lg);   // lr: the canvas on the map (pad applied)
         const sx = lr.x + lg.origin[0] * sc - Math.sin(a) * gap, sy = lr.y + lg.origin[1] * sc + Math.cos(a) * gap;
         out[key(g.id, 'anchor')] = 'tl';

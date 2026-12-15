@@ -14,7 +14,7 @@ The map-area gauges follow one set of rules, so a new value only says **what** i
 | brake    | red                    | brake force, ABS |
 | thermal  | amber; icy blue cold, red over the warning | oil, coolant, gearbox, battery temp, intake air |
 | electric | cyan                   | battery charge, 12 V, electric range |
-| drive    | white, electric share blue | power, pedal, torque, boost |
+| drive    | white, electric share blue | power, pedal, torque, boost, xDrive front / rear |
 | shift    | green, yellow, red along the bar, blinks at the shift point | rpm / shift, gear row |
 | balance  | two-sided from a zero mark in the middle (left colour, right colour) | battery power (charge green / use cyan), cornering g, accel (white) / brake (red) g |
 

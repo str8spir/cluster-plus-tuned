@@ -45,6 +45,7 @@ const ICONS = {
     g_soc: (cv, x, y, s, col) => icons.battery(cv, x, y, s, col, {}), g_brake: icons.brakeDisc, g_regen: icons.bolt, g_power: icons.engine, g_rpm: icons.engine,
     g_hvkw: icons.bolt, g_pedal: icons.engine, g_torque: icons.engine, g_boost: icons.intakeAir, g_iat: icons.intakeAir,
     g_v12: (cv, x, y, s, col) => icons.battery(cv, x, y, s, col, {}), g_erange: icons.plug,
+    g_front: icons.gearbox, g_rear: icons.gearbox,
 };
 
 /** The level cut: s + d * k is constant along a screen-level line (horizontal for upright bars, vertical for flat ones). */

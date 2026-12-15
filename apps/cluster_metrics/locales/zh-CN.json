@@ -381,7 +381,9 @@
     "Gauge: engine torque": "仪表：发动机扭矩",
     "Gauge: intake air temperature": "仪表：进气温度",
     "Label before, value after the bar": "标签在前，数值在条后",
-    "On the edge": "在边缘上"
+    "On the edge": "在边缘上",
+    "Gauge: xDrive front axle": "仪表：xDrive 前轴",
+    "Gauge: xDrive rear axle": "仪表：xDrive 后轴"
   },
   "runtime": {
     "langName.en": "英语",

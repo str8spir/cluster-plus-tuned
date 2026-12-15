@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.34",
+  "version": "0.9.35",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -652,6 +652,16 @@
           "tworow",
           "BTN_MW_G_ERANGE",
           "Gauge: electric range"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_FRONT",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "tworow",
+          "BTN_MW_G_REAR",
+          "Gauge: xDrive rear axle"
         ],
         [
           "tworow",
@@ -1538,6 +1548,66 @@
         "mw_g_erange_vy",
         "mw_g_erange_ticks",
         "mw_g_erange_icon"
+      ]
+    },
+    {
+      "name": "MW_G_FRONT",
+      "kind": "menu",
+      "title": "Gauge: xDrive front axle",
+      "settings": [
+        "mw_g_front_show",
+        "mw_g_front_anchor",
+        "mw_g_front_x",
+        "mw_g_front_y",
+        "mw_g_front_fx",
+        "mw_g_front_fy",
+        "mw_g_front_size",
+        "mw_g_front_look",
+        "mw_g_front_thick",
+        "mw_g_front_angle",
+        "mw_g_front_style",
+        "mw_g_front_bend",
+        "mw_g_front_edge",
+        "mw_g_front_lane",
+        "mw_g_front_pair",
+        "mw_g_front_gap",
+        "mw_g_front_label",
+        "mw_g_front_lx",
+        "mw_g_front_ly",
+        "mw_g_front_vx",
+        "mw_g_front_vy",
+        "mw_g_front_ticks",
+        "mw_g_front_icon"
+      ]
+    },
+    {
+      "name": "MW_G_REAR",
+      "kind": "menu",
+      "title": "Gauge: xDrive rear axle",
+      "settings": [
+        "mw_g_rear_show",
+        "mw_g_rear_anchor",
+        "mw_g_rear_x",
+        "mw_g_rear_y",
+        "mw_g_rear_fx",
+        "mw_g_rear_fy",
+        "mw_g_rear_size",
+        "mw_g_rear_look",
+        "mw_g_rear_thick",
+        "mw_g_rear_angle",
+        "mw_g_rear_style",
+        "mw_g_rear_bend",
+        "mw_g_rear_edge",
+        "mw_g_rear_lane",
+        "mw_g_rear_pair",
+        "mw_g_rear_gap",
+        "mw_g_rear_label",
+        "mw_g_rear_lx",
+        "mw_g_rear_ly",
+        "mw_g_rear_vx",
+        "mw_g_rear_vy",
+        "mw_g_rear_ticks",
+        "mw_g_rear_icon"
       ]
     },
     {
@@ -9178,6 +9248,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -10351,6 +10429,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -11524,6 +11610,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -12697,6 +12791,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -13870,6 +13972,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -15043,6 +15153,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -16216,6 +16334,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -17389,6 +17515,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -18562,6 +18696,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -19735,6 +19877,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -20908,6 +21058,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -22081,6 +22239,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -23254,6 +23420,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -24427,6 +24601,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -25600,6 +25782,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -26773,6 +26963,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -27946,6 +28144,14 @@
         [
           "g_erange",
           "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -29119,6 +29325,14 @@
         [
           "g_v12",
           "Gauge: 12V battery"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
         ]
       ]
     },
@@ -29128,6 +29342,2368 @@
       "type": "number",
       "unit": "px",
       "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_front_show",
+      "label": "Show",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "mw_g_front_x",
+      "label": "Position X",
+      "type": "number",
+      "unit": "px",
+      "default": 432,
+      "steps": [
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80,
+        88,
+        96,
+        104,
+        112,
+        120,
+        128,
+        136,
+        144,
+        152,
+        160,
+        168,
+        176,
+        184,
+        192,
+        200,
+        208,
+        216,
+        224,
+        232,
+        240,
+        248,
+        256,
+        264,
+        272,
+        280,
+        288,
+        296,
+        304,
+        312,
+        320,
+        328,
+        336,
+        344,
+        352,
+        360,
+        368,
+        376,
+        384,
+        392,
+        400,
+        408,
+        416,
+        424,
+        432,
+        440,
+        448,
+        456,
+        464,
+        472,
+        480,
+        488,
+        496,
+        504,
+        512,
+        520,
+        528,
+        536,
+        544,
+        552,
+        560,
+        568,
+        576,
+        584,
+        592,
+        600,
+        608,
+        616,
+        624,
+        632,
+        640,
+        648,
+        656,
+        664,
+        672,
+        680,
+        688,
+        696,
+        704,
+        712,
+        720,
+        728,
+        736,
+        744,
+        752,
+        760,
+        768,
+        776,
+        784,
+        792,
+        800,
+        808,
+        816,
+        824,
+        832,
+        840,
+        848,
+        856,
+        864,
+        872,
+        880,
+        888,
+        896,
+        904,
+        912,
+        920,
+        928,
+        936,
+        944,
+        952,
+        960,
+        968,
+        976,
+        984,
+        992,
+        1000,
+        1008,
+        1016,
+        1024,
+        1032,
+        1040,
+        1048,
+        1056,
+        1064,
+        1072,
+        1080,
+        1088
+      ]
+    },
+    {
+      "key": "mw_g_front_y",
+      "label": "Position Y",
+      "type": "number",
+      "unit": "px",
+      "default": 132,
+      "steps": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80,
+        84,
+        88,
+        92,
+        96,
+        100,
+        104,
+        108,
+        112,
+        116,
+        120,
+        124,
+        128,
+        132,
+        136,
+        140,
+        144,
+        148,
+        152,
+        156,
+        160,
+        164,
+        168,
+        172,
+        176,
+        180,
+        184,
+        188,
+        192,
+        196,
+        200,
+        204,
+        208,
+        212,
+        216,
+        220,
+        224,
+        228,
+        232,
+        236,
+        240,
+        244,
+        248,
+        252,
+        256,
+        260,
+        264,
+        268,
+        272,
+        276,
+        280,
+        284,
+        288,
+        292,
+        296,
+        300,
+        304,
+        308,
+        312,
+        316,
+        320,
+        324,
+        328,
+        332,
+        336,
+        340,
+        344,
+        348,
+        352,
+        356,
+        360,
+        364,
+        368,
+        372,
+        376,
+        380,
+        384,
+        388,
+        392,
+        396,
+        400,
+        404,
+        408,
+        412,
+        416,
+        420,
+        424,
+        428,
+        432,
+        436,
+        440,
+        444,
+        448,
+        452,
+        456,
+        460,
+        464,
+        468,
+        472,
+        476,
+        480
+      ]
+    },
+    {
+      "key": "mw_g_front_fx",
+      "label": "Fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "key": "mw_g_front_fy",
+      "label": "Fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "key": "mw_g_front_size",
+      "label": "Size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200
+      ]
+    },
+    {
+      "key": "mw_g_front_style",
+      "label": "Shape",
+      "type": "choice",
+      "default": "straight",
+      "options": [
+        [
+          "straight",
+          "Straight"
+        ],
+        [
+          "curved",
+          "Curved (follow the map edge)"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_front_bend",
+      "label": "Curve (end to end)",
+      "type": "number",
+      "unit": "°",
+      "default": 30,
+      "steps": [
+        -90,
+        -85,
+        -80,
+        -75,
+        -70,
+        -65,
+        -60,
+        -55,
+        -50,
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90
+      ]
+    },
+    {
+      "key": "mw_g_front_angle",
+      "label": "Angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
+        -90,
+        -85,
+        -80,
+        -75,
+        -70,
+        -65,
+        -60,
+        -55,
+        -50,
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_front_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_front_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_front_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_front_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_front_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_front_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "inline",
+      "options": [
+        [
+          "inline",
+          "Label before, value after the bar"
+        ],
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
+        ],
+        [
+          "off",
+          "Hidden"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_front_lx",
+      "label": "Label: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_front_ly",
+      "label": "Label: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_front_vx",
+      "label": "Value: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_front_vy",
+      "label": "Value: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_front_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_front_lane",
+      "label": "Edge lane (stack along the edge)",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        [
+          0,
+          "On the edge"
+        ],
+        [
+          1,
+          "2nd, one bar in"
+        ],
+        [
+          2,
+          "3rd"
+        ],
+        [
+          3,
+          "4th"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_front_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
+        ],
+        [
+          "g_hvkw",
+          "Gauge: battery power (charge / use)"
+        ],
+        [
+          "g_pedal",
+          "Gauge: accelerator pedal"
+        ],
+        [
+          "g_torque",
+          "Gauge: engine torque"
+        ],
+        [
+          "g_boost",
+          "Gauge: boost pressure"
+        ],
+        [
+          "g_glat",
+          "Gauge: cornering g"
+        ],
+        [
+          "g_glong",
+          "Gauge: accel / brake g"
+        ],
+        [
+          "g_iat",
+          "Gauge: intake air temperature"
+        ],
+        [
+          "g_v12",
+          "Gauge: 12V battery"
+        ],
+        [
+          "g_erange",
+          "Gauge: electric range"
+        ],
+        [
+          "g_rear",
+          "Gauge: xDrive rear axle"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_front_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 28,
+      "steps": [
+        -80,
+        -76,
+        -72,
+        -68,
+        -64,
+        -60,
+        -56,
+        -52,
+        -48,
+        -44,
+        -40,
+        -36,
+        -32,
+        -28,
+        -24,
+        -20,
+        -16,
+        -12,
+        -8,
+        -4,
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rear_show",
+      "label": "Show",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "mw_g_rear_x",
+      "label": "Position X",
+      "type": "number",
+      "unit": "px",
+      "default": 432,
+      "steps": [
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80,
+        88,
+        96,
+        104,
+        112,
+        120,
+        128,
+        136,
+        144,
+        152,
+        160,
+        168,
+        176,
+        184,
+        192,
+        200,
+        208,
+        216,
+        224,
+        232,
+        240,
+        248,
+        256,
+        264,
+        272,
+        280,
+        288,
+        296,
+        304,
+        312,
+        320,
+        328,
+        336,
+        344,
+        352,
+        360,
+        368,
+        376,
+        384,
+        392,
+        400,
+        408,
+        416,
+        424,
+        432,
+        440,
+        448,
+        456,
+        464,
+        472,
+        480,
+        488,
+        496,
+        504,
+        512,
+        520,
+        528,
+        536,
+        544,
+        552,
+        560,
+        568,
+        576,
+        584,
+        592,
+        600,
+        608,
+        616,
+        624,
+        632,
+        640,
+        648,
+        656,
+        664,
+        672,
+        680,
+        688,
+        696,
+        704,
+        712,
+        720,
+        728,
+        736,
+        744,
+        752,
+        760,
+        768,
+        776,
+        784,
+        792,
+        800,
+        808,
+        816,
+        824,
+        832,
+        840,
+        848,
+        856,
+        864,
+        872,
+        880,
+        888,
+        896,
+        904,
+        912,
+        920,
+        928,
+        936,
+        944,
+        952,
+        960,
+        968,
+        976,
+        984,
+        992,
+        1000,
+        1008,
+        1016,
+        1024,
+        1032,
+        1040,
+        1048,
+        1056,
+        1064,
+        1072,
+        1080,
+        1088
+      ]
+    },
+    {
+      "key": "mw_g_rear_y",
+      "label": "Position Y",
+      "type": "number",
+      "unit": "px",
+      "default": 172,
+      "steps": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        68,
+        72,
+        76,
+        80,
+        84,
+        88,
+        92,
+        96,
+        100,
+        104,
+        108,
+        112,
+        116,
+        120,
+        124,
+        128,
+        132,
+        136,
+        140,
+        144,
+        148,
+        152,
+        156,
+        160,
+        164,
+        168,
+        172,
+        176,
+        180,
+        184,
+        188,
+        192,
+        196,
+        200,
+        204,
+        208,
+        212,
+        216,
+        220,
+        224,
+        228,
+        232,
+        236,
+        240,
+        244,
+        248,
+        252,
+        256,
+        260,
+        264,
+        268,
+        272,
+        276,
+        280,
+        284,
+        288,
+        292,
+        296,
+        300,
+        304,
+        308,
+        312,
+        316,
+        320,
+        324,
+        328,
+        332,
+        336,
+        340,
+        344,
+        348,
+        352,
+        356,
+        360,
+        364,
+        368,
+        372,
+        376,
+        380,
+        384,
+        388,
+        392,
+        396,
+        400,
+        404,
+        408,
+        412,
+        416,
+        420,
+        424,
+        428,
+        432,
+        436,
+        440,
+        444,
+        448,
+        452,
+        456,
+        460,
+        464,
+        468,
+        472,
+        476,
+        480
+      ]
+    },
+    {
+      "key": "mw_g_rear_fx",
+      "label": "Fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "key": "mw_g_rear_fy",
+      "label": "Fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "key": "mw_g_rear_size",
+      "label": "Size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200
+      ]
+    },
+    {
+      "key": "mw_g_rear_style",
+      "label": "Shape",
+      "type": "choice",
+      "default": "straight",
+      "options": [
+        [
+          "straight",
+          "Straight"
+        ],
+        [
+          "curved",
+          "Curved (follow the map edge)"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rear_bend",
+      "label": "Curve (end to end)",
+      "type": "number",
+      "unit": "°",
+      "default": 30,
+      "steps": [
+        -90,
+        -85,
+        -80,
+        -75,
+        -70,
+        -65,
+        -60,
+        -55,
+        -50,
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90
+      ]
+    },
+    {
+      "key": "mw_g_rear_angle",
+      "label": "Angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -180,
+        -175,
+        -170,
+        -165,
+        -160,
+        -155,
+        -150,
+        -145,
+        -140,
+        -135,
+        -130,
+        -125,
+        -120,
+        -115,
+        -110,
+        -105,
+        -100,
+        -95,
+        -90,
+        -85,
+        -80,
+        -75,
+        -70,
+        -65,
+        -60,
+        -55,
+        -50,
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135,
+        140,
+        145,
+        150,
+        155,
+        160,
+        165,
+        170,
+        175,
+        180
+      ]
+    },
+    {
+      "key": "mw_g_rear_anchor",
+      "label": "X / Y set this corner",
+      "type": "choice",
+      "default": "tl",
+      "options": [
+        [
+          "tl",
+          "Top left"
+        ],
+        [
+          "tr",
+          "Top right"
+        ],
+        [
+          "bl",
+          "Bottom left"
+        ],
+        [
+          "br",
+          "Bottom right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rear_look",
+      "label": "Look",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments in a frame"
+        ],
+        [
+          "line",
+          "Thin line"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rear_thick",
+      "label": "Thickness (segments)",
+      "type": "number",
+      "unit": "px",
+      "default": 20,
+      "steps": [
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32
+      ]
+    },
+    {
+      "key": "mw_g_rear_ticks",
+      "label": "Scale marks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_rear_icon",
+      "label": "Icon with the label",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mw_g_rear_label",
+      "label": "Label and value",
+      "type": "choice",
+      "default": "inline",
+      "options": [
+        [
+          "inline",
+          "Label before, value after the bar"
+        ],
+        [
+          "above",
+          "Above the bar"
+        ],
+        [
+          "below",
+          "Below the bar"
+        ],
+        [
+          "right",
+          "Right of the bar"
+        ],
+        [
+          "left",
+          "Left of the bar"
+        ],
+        [
+          "stacked",
+          "Letters down the side (for upright bars)"
+        ],
+        [
+          "along",
+          "Along the bar (turns with it)"
+        ],
+        [
+          "off",
+          "Hidden"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rear_lx",
+      "label": "Label: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rear_ly",
+      "label": "Label: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rear_vx",
+      "label": "Value: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rear_vy",
+      "label": "Value: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -78,
+        -76,
+        -74,
+        -72,
+        -70,
+        -68,
+        -66,
+        -64,
+        -62,
+        -60,
+        -58,
+        -56,
+        -54,
+        -52,
+        -50,
+        -48,
+        -46,
+        -44,
+        -42,
+        -40,
+        -38,
+        -36,
+        -34,
+        -32,
+        -30,
+        -28,
+        -26,
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10,
+        -8,
+        -6,
+        -4,
+        -2,
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "key": "mw_g_rear_edge",
+      "label": "Along the map edge",
+      "type": "choice",
+      "default": "free",
+      "options": [
+        [
+          "free",
+          "Free (your own position)"
+        ],
+        [
+          "top_l",
+          "Top edge, left"
+        ],
+        [
+          "top_r",
+          "Top edge, right"
+        ],
+        [
+          "upper_l",
+          "Upper left slant"
+        ],
+        [
+          "upper_r",
+          "Upper right slant"
+        ],
+        [
+          "lower_l",
+          "Lower left slant"
+        ],
+        [
+          "lower_r",
+          "Lower right slant"
+        ],
+        [
+          "bottom_l",
+          "Bottom edge, left"
+        ],
+        [
+          "bottom_r",
+          "Bottom edge, right"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rear_lane",
+      "label": "Edge lane (stack along the edge)",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        [
+          0,
+          "On the edge"
+        ],
+        [
+          1,
+          "2nd, one bar in"
+        ],
+        [
+          2,
+          "3rd"
+        ],
+        [
+          3,
+          "4th"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rear_pair",
+      "label": "Pair with (side by side)",
+      "type": "choice",
+      "default": "g_front",
+      "options": [
+        [
+          "none",
+          "None (on its own)"
+        ],
+        [
+          "g_brake",
+          "Gauge: brake force"
+        ],
+        [
+          "g_regen",
+          "Gauge: regen"
+        ],
+        [
+          "g_power",
+          "Gauge: power"
+        ],
+        [
+          "g_oil",
+          "Gauge: oil temperature"
+        ],
+        [
+          "g_cool",
+          "Gauge: coolant temperature"
+        ],
+        [
+          "g_gbx",
+          "Gauge: gearbox oil temperature"
+        ],
+        [
+          "g_btemp",
+          "Gauge: battery temperature"
+        ],
+        [
+          "g_soc",
+          "Gauge: battery charge"
+        ],
+        [
+          "g_rpm",
+          "Gauge: rpm / shift"
+        ],
+        [
+          "g_hvkw",
+          "Gauge: battery power (charge / use)"
+        ],
+        [
+          "g_pedal",
+          "Gauge: accelerator pedal"
+        ],
+        [
+          "g_torque",
+          "Gauge: engine torque"
+        ],
+        [
+          "g_boost",
+          "Gauge: boost pressure"
+        ],
+        [
+          "g_glat",
+          "Gauge: cornering g"
+        ],
+        [
+          "g_glong",
+          "Gauge: accel / brake g"
+        ],
+        [
+          "g_iat",
+          "Gauge: intake air temperature"
+        ],
+        [
+          "g_v12",
+          "Gauge: 12V battery"
+        ],
+        [
+          "g_erange",
+          "Gauge: electric range"
+        ],
+        [
+          "g_front",
+          "Gauge: xDrive front axle"
+        ]
+      ]
+    },
+    {
+      "key": "mw_g_rear_gap",
+      "label": "Pair distance",
+      "type": "number",
+      "unit": "px",
+      "default": 40,
       "steps": [
         -80,
         -76,

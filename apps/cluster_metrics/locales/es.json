@@ -381,7 +381,9 @@
     "Gauge: engine torque": "Indicador: par motor",
     "Gauge: intake air temperature": "Indicador: temperatura del aire de admisión",
     "Label before, value after the bar": "Etiqueta antes, valor después de la barra",
-    "On the edge": "En el borde"
+    "On the edge": "En el borde",
+    "Gauge: xDrive front axle": "Indicador: eje delantero xDrive",
+    "Gauge: xDrive rear axle": "Indicador: eje trasero xDrive"
   },
   "runtime": {
     "langName.en": "Inglés",

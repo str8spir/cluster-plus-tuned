@@ -6525,7 +6525,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 311, 'Expected 311 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances + 8 bars x label X/Y + value X/Y + rpm gauge 12 + 9 bar thicknesses + 9 more bars x 13 (0.9.34)) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 337, 'Expected 337 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances + 8 bars x label X/Y + value X/Y + rpm gauge 12 + 9 bar thicknesses + 9 more bars x 13 (0.9.34) + xDrive front/rear x 13) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
