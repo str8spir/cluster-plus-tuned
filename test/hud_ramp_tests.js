@@ -158,6 +158,7 @@ function fakeCr() {
             await wait(200);
             assert(cr.ops.some((o) => o[0] === 'drop' && o[1] === navImg[0][1]), 'card dropped after the route');
             assert(rt.st.layer, 'ramp stays');
+            assert.strictEqual(require(path.join(APP, 'hud_nav_renderer')).prepareHudText('Str. Pope\u0219ti Vest'), 'Str. Popesti Vest', 'Romanian letters kept as plain ones');
             // off
             settings.set('enabled', false);
             await wait(120);

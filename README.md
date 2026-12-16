@@ -41,7 +41,7 @@ ramp now draws the next turn itself (arrow, distance, street, lanes) in a small 
 **While a route runs: Keep the ramp, draw the directions** (default). It gives way to *Maps on cluster*'s HUD map.
 The other choices are *Give the HUD to BMW's directions* (the ramp leaves for the whole route) and *Keep the ramp,
 no directions*. The card has its own size and left / right, up / down, and shows in the Test pattern as a frame.
-Notes: [1.0.1](docs/releases/hud_ramp/1.0.1.md), [1.0.2](docs/releases/hud_ramp/1.0.2.md).
+Notes: [1.0.1](docs/releases/hud_ramp/1.0.1.md), [1.0.2](docs/releases/hud_ramp/1.0.2.md), [1.0.3](docs/releases/hud_ramp/1.0.3.md) (street names keep their letters).
 
 ![Ramp with directions](docs/images/hud-ramp-directions-1.0.2.png)
 
