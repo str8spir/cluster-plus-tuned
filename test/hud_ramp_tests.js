@@ -107,6 +107,28 @@ function fakeCr() {
             await wait(200);
             assert.strictEqual(cr.ops.filter((o) => o[0] === 'pixels').length, before, 'no frames while parked behind BMW');
             assert(/parked behind bmw/.test(rt.st.status));
+            // 1.0.1: a route runs -> the HUD goes back to BMW's directions for the whole route, +5 s
+            cr.emit('target', 'hud', 'shown', '', '', false, false);
+            await wait(120);
+            assert(rt.hub._demand.nav, 'route state read while giving way is on');
+            const imgR = cr.ops.filter((o) => o[0] === 'image').length;
+            rt.hub.isNavRouteActive = () => true;
+            await wait(150);
+            assert.strictEqual(cr.ops[cr.ops.length - 1][0], 'drop', 'dropped on a route');
+            assert(/Given way to the route/.test(rt.st.status), rt.st.status);
+            rt.hub.isNavRouteActive = () => false;
+            await wait(150);
+            assert.strictEqual(cr.ops.filter((o) => o[0] === 'image').length, imgR, 'not back at once');
+            rt.st.yieldUntil = Date.now();
+            await wait(150);
+            assert.strictEqual(cr.ops.filter((o) => o[0] === 'image').length, imgR + 1, 'back after the route');
+            settings.set('onRoute', 'keep');
+            await wait(60);
+            assert(!rt.hub._demand.nav, 'no route reads with Keep');
+            rt.hub.isNavRouteActive = () => true;
+            await wait(150);
+            assert.notStrictEqual(cr.ops[cr.ops.length - 1][0], 'drop', 'Keep the ramp: stays');
+            rt.hub.isNavRouteActive = () => false;
             // off
             settings.set('enabled', false);
             await wait(120);

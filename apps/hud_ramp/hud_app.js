@@ -74,8 +74,11 @@ function createBackground(bg, opts) {
     const { settings, log, dataDir } = bg;
     try { installStockBmwFonts(fontsMod, { cacheDir: dataDir, log }); } catch (e) { log.warn('fonts: ' + (e.message || e)); }
     const hub = new SignalHub(bg);
+    // 1.0.1: with any layer on the HUD the cluster hides BMW's direction card (and the phone's turns in it), so
+    // while a route runs the ramp gives the HUD back. Read the route state only when that is wanted.
+    const demandOpts = () => ({ diagVisible: false, nav: (settings.values.onRoute || 'yield') !== 'keep' });
     hub.start();
-    hub.syncDemand(settings.values, { diagVisible: false });
+    hub.syncDemand(settings.values, demandOpts());
 
     const st = {
         cr: null, layer: 0, kind: '', rect: null, cur: null, prev: null, target: null, status: 'Starting',
@@ -128,6 +131,25 @@ function createBackground(bg, opts) {
         now.copy(st.prev);
     }
 
+    // Like Redline: once let go, the HUD slot shows BMW's card after ~3 s and a new ask would only be parked behind
+    // it, so the ramp stays off for the whole route and comes back 5 s after it ends.
+    function routeYield(s) {
+        if ((s.onRoute || 'yield') === 'keep') { st.yieldUntil = 0; return false; }
+        const now = Date.now();
+        let route = false, map = false;
+        try {
+            route = Boolean(hub.isNavRouteActive && hub.isNavRouteActive());
+            const n = hub.navTracker && hub.navTracker.snapshot ? hub.navTracker.snapshot(now) : null;
+            map = Boolean(n && n.wocHudShowing);
+            if (n && n.routeActive) route = true;
+        } catch (e) { route = false; }
+        if (route || map) {
+            st.yieldUntil = now + 5000;
+            st.yieldWhy = map ? 'Given way to the HUD map' : 'Given way to the route directions';
+        }
+        return now < (st.yieldUntil || 0);
+    }
+
     function tick() {
         try {
             if (!st.cr || !st.cr.ready) return;
@@ -139,6 +161,7 @@ function createBackground(bg, opts) {
             if (!st.layer && holdOff()) { setStatus('Waiting for the car to be switched on'); return; }
             if (hub.isSleepActive && hub.isSleepActive(Date.now())) { if (st.layer) drop(); setStatus('Car asleep'); return; }
             const t = st.target;
+            if (!test && routeYield(s)) { if (st.layer) drop(); setStatus(st.yieldWhy); return; }
             if (t && t.disabled) { if (st.layer) drop(); setStatus('HUD turned off by cluster-render (after display errors)'); return; }
             if (test) {
                 if (st.kind !== 'test' && !makeLayer('test', { x: 0, y: 0, w: SCENE.w, h: SCENE.h })) return;
@@ -207,7 +230,7 @@ function createBackground(bg, opts) {
 
     connect();
     st.timer = setInterval(tick, Math.round(1000 / FPS));
-    settings.onChange(() => { hub.syncDemand(settings.values, { diagVisible: false }); tick(); });
+    settings.onChange(() => { hub.syncDemand(settings.values, demandOpts()); tick(); });
 
     return {
         st, hub,

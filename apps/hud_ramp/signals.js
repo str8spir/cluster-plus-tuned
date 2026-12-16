@@ -3081,7 +3081,8 @@ class SignalHub {
         const wantMedia = (enabled && wantPanel && mediaEnabled) || forceAll;
         const wantConsumption = (enabled && wantPanel && effEnabled) || forceAll;
         const wantPerformance = (enabled && wantPanel && perfEnabled) || forceAll;
-        const wantNav = (enabled && wantHud) || forceAll;
+        // hud_ramp 1.0.1 asks for the route state (ex.nav) to give the HUD to the directions
+        const wantNav = (enabled && (wantHud || ex.nav === true)) || forceAll;
         const wantHudAlerts = (enabled && wantHud) || forceAll;
         const wantClusterCallYield = Boolean(enabled && wantCluster && s.clusterCallYield === true);
         const wantCallState = wantClusterCallYield || wantHudAlerts || forceAll;
