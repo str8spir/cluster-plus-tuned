@@ -112,7 +112,7 @@ class Editor extends EventEmitter {
         this.renderer = opts.renderer || null;
         this.log = opts.log || console;
         this.spec = opts.spec || { screens: [] };
-        this.cv = new Canvas(W, H);
+        this._cv = null;                        // made when first painted (4.5 MB), not at app start
         this.items = studio.items();
         this.tab = 0;
         this.zone = 'list';
@@ -143,6 +143,8 @@ class Editor extends EventEmitter {
         });
         return out;
     }
+
+    get cv() { return this._cv || (this._cv = new Canvas(W, H)); }
 
     item(key) { return typeof this.settings.item === 'function' ? this.settings.item(key) : null; }
     val(key) { return Object.prototype.hasOwnProperty.call(this.pending, key) ? this.pending[key] : this.settings.values[key]; }
@@ -852,7 +854,14 @@ class GpuMenu extends EventEmitter {
             this.gpu.show(true);
             this.keepalive = setInterval(() => { if (Date.now() - this.sentAt > 700) { this.gpu.alive(); this.sentAt = Date.now(); } }, 400);
             // the picture of the map area is live (the gauges move with the car)
-            this.live = setInterval(() => { if (this.editor.isItems()) { this.editor.mark('preview'); this._kick(); } }, 500);
+            // only when the renderer sent the cluster something new (0.9.43: no repaint of an unchanged picture)
+            this.live = setInterval(() => {
+                const r = this.editor.renderer, sent = r ? r.bytesSent : 0;
+                if (!this.editor.isItems() || sent === this.liveSent) return;
+                this.liveSent = sent;
+                this.editor.mark('preview');
+                this._kick();
+            }, 1000);
         } else {
             this.gpu.show(false);
             this.ccu.last = null;

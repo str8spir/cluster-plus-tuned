@@ -2087,7 +2087,8 @@ class OverlayRenderer {
             };
             this._gaugesOn = true;
             this._lastT = t;
-            this._paintGauges(t, now, false);
+            // 0.9.43: the quick gauges are painted by the fast timer (main.js) once it runs: not twice
+            this._paintGauges(t, now, false, this._fastGauges > 0);
         } else {
             MAP_WIDGET_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
             MAP_GAUGE_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
@@ -2221,13 +2222,27 @@ class OverlayRenderer {
      * cluster-plus-tuned: draws the map gauges that are shown. fastOnly: only the quick ones (gear strip, ramp,
      * brake, regen, power), from t = the last full snapshot with the fast values over it. Never throws.
      */
-    _paintGauges(t, now, fastOnly) {
+    _paintGauges(t, now, fastOnly, skipFast) {
         const base = this._gaugeBase;
         if (!base) return 0;
-        const s = mapGauges.effective(base.s);       // paired bars sit beside their partner
+        // 0.9.43: shape and place are worked out once per settings change, not on every frame
+        let gc = this._gaugeGeo;
+        if (!fastOnly || !gc) {
+            const bs = base.s;
+            if (!this._gaugeKeys || this._gaugeKeysN !== Object.keys(bs).length) {
+                this._gaugeKeys = Object.keys(bs).filter((k) => /^mw_g_|^ramp/.test(k));
+                this._gaugeKeysN = Object.keys(bs).length;
+            }
+            let sig = '';
+            for (let i = 0; i < this._gaugeKeys.length; i++) sig += bs[this._gaugeKeys[i]] + '|';
+            if (!gc || gc.base !== bs || gc.sig !== sig) {
+                gc = this._gaugeGeo = { base: bs, sig, s: mapGauges.effective(bs), by: {} };
+            }
+        }
+        const s = gc.s;                              // paired bars sit beside their partner
         if (!this._gaugeState) this._gaugeState = {};
         if (!this._gaugeSmooth) this._gaugeSmooth = new hudRamp.Smoother(90);
-        const ro = hudRamp.optsFrom(s);
+        const ro = gc.ro || (gc.ro = hudRamp.optsFrom(s));
         let ramp;
         try { ramp = this._gaugeSmooth.step(hudRamp.dataFrom(t, ro), now); } catch (e) { ramp = {}; }
         const ctx = {
@@ -2238,12 +2253,17 @@ class OverlayRenderer {
         mapGauges.GAUGES.forEach((spec) => {
             const name = 'mw_' + spec.id;
             try {
-                if (!mapGauges.isShown(spec, s)) { this._setVisible(name, false); return; }
-                const fast = mapGauges.isFast(spec);
-                if (fast) fastShown++;
-                if (fastOnly && !fast) return;
-                const geo = mapGauges.geometry(spec, s);
-                const rect = mapGauges.gaugeRect(spec, s, geo);
+                let g = gc.by[spec.id];
+                if (!g) {
+                    const shown = mapGauges.isShown(spec, s);
+                    const geo = shown ? mapGauges.geometry(spec, s) : null;
+                    g = gc.by[spec.id] = { shown, fast: mapGauges.isFast(spec), geo, rect: geo ? mapGauges.gaugeRect(spec, s, geo) : null };
+                }
+                if (!g.shown) { this._setVisible(name, false); return; }
+                if (g.fast) fastShown++;
+                if (fastOnly && !g.fast) return;
+                if (skipFast && g.fast && this.layers[name] && this.layers[name].prevBuf) { this._setVisible(name, true); return; }
+                const geo = g.geo, rect = g.rect;
                 let layer = this.layers[name];
                 if (layer && (layer.iw !== rect.iw || layer.ih !== rect.ih)) {
                     if (this.cr && typeof this.cr.drop === 'function') this.cr.drop(layer.ref);
@@ -2254,12 +2274,12 @@ class OverlayRenderer {
                 if (!layer) return;
                 const st = this._gaugeState[spec.id] || (this._gaugeState[spec.id] = {});
                 const k = mapGauges.gaugeKey(spec, ctx, geo);
+                this._setVisible(name, true);
                 if (k === null || k !== st.key || st.anim || !layer.prevBuf) {
                     st.anim = mapGauges.paintGauge(spec, layer.cv, geo, ctx, st);
                     st.key = k;
+                    this._uploadTiled(name);         // nothing painted: nothing to compare or send
                 }
-                this._setVisible(name, true);
-                this._uploadTiled(name);
             } catch (e) {
                 if (!this._gaugeErr) { this._gaugeErr = true; this.log.warn('map gauge ' + spec.id + ': ' + (e && e.stack || e)); }
             }
@@ -2284,7 +2304,8 @@ class OverlayRenderer {
     rampFps() {
         const st = this._rampState;
         const hud = st && st.show ? Number(st.o.rampFps) || 20 : 0;
-        const map = this._gaugesOn && this._fastGauges > 0 ? 20 : 0;
+        // 0.9.43: 10 frames a second is enough for bars on the map (half the CPU of 20)
+        const map = this._gaugesOn && this._fastGauges > 0 ? 10 : 0;
         return Math.max(hud, map);
     }
 

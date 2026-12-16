@@ -530,7 +530,9 @@ function gaugeKey(spec, ctx, geo) {
     }
     if (spec.kind === 'ramp') return null;     // the ramp painter keeps its own pace
     const m = barModel(spec.id, ctx);
-    return [geo.key, m.label, m.value, m.segs.map((sg) => Math.round(sg[1] * 400) + sg[2]).join(','), String(m.col), t.stage,
+    // 0.9.43: only a change that shows repaints: a segmented bar by whole segments (half ones at the edges), a line by 1/160
+    const q = geo.look === 'line' || !geo.path ? 160 : 2 * Math.max(6, Math.round(geo.path.all / design.TOKENS.segPitch));
+    return [geo.key, m.label, m.value, m.segs.map((sg) => Math.round(sg[0] * q) + ':' + Math.round(sg[1] * q) + sg[2]).join(','), String(m.col), t.stage,
         m.blink ? Math.floor((ctx.now || 0) / 90) % 2 : ''].join('|') + (r.mode || '');
 }
 

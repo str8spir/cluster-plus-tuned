@@ -7627,7 +7627,7 @@ function inBox(x, y, box) {
         r.render(model, s, 1000);
         assert(r.layers.mw_g_gears && r.layers.mw_g_gears.visible && r.layers.mw_g_gears.target === 'map');
         assert(r.layers.mw_g_oil && r.layers.mw_g_oil.visible);
-        assert.strictEqual(r.rampFps(), 20, 'the gear strip asks for fast frames');
+        assert.strictEqual(r.rampFps(), 10, 'the gear strip asks for fast frames (10 a second since 0.9.43)');
         assert.strictEqual(r.renderRamp({ rpm: 2000, stage: 'D', gear: 5 }, 1100), true);
         // curved: the layer is made again at its new size
         const w0 = r.layers.mw_g_oil.iw;

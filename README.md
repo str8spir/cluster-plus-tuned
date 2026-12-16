@@ -124,6 +124,7 @@ Each release is published in the Releases tab with its own notes and pictures. T
 
 | Version | What changed | Notes |
 |---|---|---|
+| [0.9.43](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.43) | Less CPU (−70 % for the map gauges) | [notes](docs/releases/0.9.43.md) |
 | [0.9.42](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.42) | Edge presets measured on the real cluster | [notes](docs/releases/0.9.42.md) |
 | [0.9.41](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.41) | Quick editor: the menus as one drawn page (touch + knob) | [notes](docs/releases/0.9.41.md) |
 | [0.9.40](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.40) | Fast menus again (fix: minutes between actions) | [notes](docs/releases/0.9.40.md) |

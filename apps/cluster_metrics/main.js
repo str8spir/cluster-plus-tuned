@@ -1503,7 +1503,13 @@ mgu.run({
             if (shown) {
                 if (typeof ui.imageInvalidate === 'function') ui.imageInvalidate();
                 studioRefresh();
-                studioTimer = setInterval(studioPush, 700);
+                // 0.9.43: a new picture (a PNG encode) only when the cluster layers changed
+                let studioSent = renderer.bytesSent;
+                studioTimer = setInterval(() => {
+                    if (renderer.bytesSent === studioSent) return;
+                    studioSent = renderer.bytesSent;
+                    studioPush();
+                }, 1000);
             }
         });
 
@@ -1539,11 +1545,7 @@ mgu.run({
             renderer.studioOpen = shown || ui.isVisible('STUDIO');
             gpuMenu.visible(shown);
             if (editorTimer) { clearInterval(editorTimer); editorTimer = null; }
-            if (shown) {
-                tick(Date.now(), true);
-                // the overlay layers the picture shows are painted by the renderer's tick
-                editorTimer = setInterval(() => tick(Date.now(), true), 500);
-            }
+            if (shown) tick(Date.now(), true);     // the layers the picture shows, painted once now; then the normal 4 Hz tick
         });
         gpuMenu.start();
         ctx.stopGpuMenu = () => { if (editorTimer) clearInterval(editorTimer); gpuMenu.stop(); };
