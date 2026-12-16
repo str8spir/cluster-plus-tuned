@@ -49,7 +49,7 @@ move both its rows together.
 Since **0.9.49** each row can also be set on its own: an **angle** on top of the edge's (±45°, turned about the
 bar's start), **move** left / right and up / down (±80 px in 8 px steps), **fine** (±7 px in 1 px steps) and
 **size** (60–140 %). The bar fill is drawn by the cluster's GPU again (**Gear strip, ramp and look → Bar fill
-drawn by**: Cluster GPU / Pictures); if the cluster refuses it, the app falls back to pictures on its own.
+drawn by**: the cluster's GPU / Pictures); if the cluster refuses it, the app falls back to pictures on its own.
 
 ![Rows set on their own](docs/images/rows-0.9.49.png)
 
