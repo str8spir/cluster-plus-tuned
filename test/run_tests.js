@@ -7812,8 +7812,10 @@ function inBox(x, y, box) {
         const writes = [];
         const settings = { values: vals, item: (k) => spec.settings.find((x) => x.key === k), set: (k, v) => { vals[k] = v; writes.push(k); } };
         const e = new gm.Editor({ settings, spec });
-        let cv = e.paint();
-        assert.strictEqual(e.cv.w, gm.W); assert.strictEqual(e.cv.h, gm.H);
+        const rec = e.paint();
+        assert(rec && rec.words().length > 200, 'the page is recorded as draw commands');
+        assert.strictEqual(e.paint(), null, 'nothing changed: nothing recorded');
+        const pic = e.softPicture(); assert.strictEqual(pic.w, gm.W); assert.strictEqual(pic.h, gm.H);
         assert(e.rows().length === 22 && e.rows().every((r) => r.it.kind === 'gauge'), 'Gauges tab lists every gauge');
         // knob to a gauge, push: its chips; push: edit; turn: the value changes, written once pushed
         const oilIdx = e.rows().findIndex((r) => r.it.id === 'g_oil');
@@ -7827,8 +7829,19 @@ function inBox(x, y, box) {
         assert(!e.editing);
         // tilt down: on / off
         const on0 = !!vals.mw_g_oil_show; e.tilt('S'); assert.strictEqual(!!vals.mw_g_oil_show, !on0);
-        // tilt right walks the zones
-        e.tilt('E'); assert.strictEqual(e.zone, 'tabs'); e.tilt('E'); assert.strictEqual(e.zone, 'list');
+        // pushes left / right walk the zones; left from the tabs leaves the editor
+        assert.strictEqual(e.tilt('E'), null); assert.strictEqual(e.zone, 'chips');
+        e.tilt('W'); assert.strictEqual(e.zone, 'list'); e.tilt('W'); assert.strictEqual(e.zone, 'tabs');
+        assert.strictEqual(e.tilt('W'), 'back'); e.tilt('E'); assert.strictEqual(e.zone, 'list');
+        // while a chip changes, left / right go to the next setting without leaving the change (X -> Y)
+        e.tilt('E'); e.focus.chips = 1; e.press(); assert(e.editing);
+        const y0v = vals.mw_g_oil_y; e.tilt('E'); assert(e.editing); assert.strictEqual(e.editKey(), 'mw_g_oil_y');
+        e.lastTurn = 0; e.knob(1); e.press(); assert.strictEqual(vals.mw_g_oil_y, y0v + 4); assert.strictEqual(vals.mw_g_oil_edge, 'free');
+        // "More" opens the rest of the chips
+        assert.strictEqual(e.chips()[e.chips().length - 1], '__more');
+        e.focus.chips = e.chips().length - 1; e.press(); assert(e.chips().indexOf('mw_g_oil_thick') >= 0);
+        e.focus.chips = e.chips().length - 1; e.press(); assert.strictEqual(e.chips().indexOf('mw_g_oil_thick'), -1);
+        e.zone = 'list';
         // a settings tab: bool rows toggle on push, choices edit with the knob
         e.zone = 'tabs'; e.knob(3); assert.strictEqual(e.curTab().id, 'hud'); e.press(); assert.strictEqual(e.zone, 'list');
         assert(e.rows().some((r) => r.key === 'rampSize') && e.rows().some((r) => r.key === 'hudNavMode'));
@@ -7875,12 +7888,17 @@ function inBox(x, y, box) {
         rs(1, 'KEINE_BETAETIGUNG', 'OST_KURZ'); rs(1, 0, 'WEST_KURZ'); rs(1, 0, 'SUED_KURZ');
         rs(0xffff, 0, 0); rs(900, 0, 0);
         assert.deepStrictEqual(got, ['k3', 'p', 'tE', 'tW', 'tS']);
-        // uploads: only the tiles that changed
-        const prev = Buffer.from(e.cv.d);
-        e.cv.fillRect(700, 100, 10, 10, [255, 0, 0, 255]);
-        const tiles = gm.changedRects(e.cv.d, prev, [gm.PREV]);
+        // tile diffs (tools)
+        const curPx = Buffer.alloc(gm.W * gm.H * 4), prevPx = Buffer.from(curPx);
+        curPx.fill(255, (100 * gm.W + 700) * 4, (100 * gm.W + 710) * 4);
+        const tiles = gm.changedRects(curPx, prevPx, [gm.PREV]);
         assert.strictEqual(tiles.length, 1); assert(tiles[0].w <= 256 && tiles[0].h <= 32, JSON.stringify(tiles));
-        assert.strictEqual(gm.changedRects(e.cv.d, prev, [gm.PREV]).length, 0);
+        assert.strictEqual(gm.changedRects(curPx, prevPx, [gm.PREV]).length, 0);
+        // the renderer's controller events (held through the gate): counter steps, a press, a push left
+        const gg = []; const gc = new gm.GateCcu({ knob: (n) => gg.push('k' + n), press: () => gg.push('p'), tilt: (d) => gg.push('t' + d) });
+        gc.feed({ knob: 65535, press: 0, tilt: 0 }); gc.feed({ knob: 1, press: 0, tilt: 0 }); gc.feed({ knob: 1, press: 1, tilt: 0 });
+        gc.feed({ knob: 1, press: 1, tilt: 0 }); gc.feed({ knob: 1, press: 0, tilt: 10 }); gc.feed({ knob: 1, press: 15, tilt: 15 });
+        assert.deepStrictEqual(gg, ['k2', 'p', 'tW']);
         // the renderer connection: embed box, pixmap, a full upload then a frame; claim while shown
         const calls = [];
         class FakeClient extends require('events') {
@@ -7888,21 +7906,45 @@ function inBox(x, y, box) {
             connect() { calls.push('connect'); }
             mode(m) { calls.push('mode ' + m); }
             place(p) { calls.push('place ' + p.w + 'x' + p.h + ' ' + p.scale); }
-            pixmap(id, w, h) { calls.push('pixmap ' + w + 'x' + h); }
+            pixmap(id, w, h) { calls.push('pixmap ' + id + ' ' + w + 'x' + h); }
             fingers() {} show(on) { calls.push('show ' + on); } claim(r) { calls.push('claim ' + r.length); }
-            pixels(id, r) { calls.push('pixels ' + r.length + ' ' + r[0].w); }
-            frameWords(u) { calls.push('frame ' + u.length); } alive() {} close() {}
+            pixels(id, r) { calls.push('pixels ' + id + ' ' + r[0].w); }
+            grab(on) { calls.push('grab ' + on); }
+            frame(r) { calls.push('frame ' + r.words().length + ' ' + r.atlases.size); } alive() {} close() {}
         }
         const menu = new gm.GpuMenu({ settings, spec, RenderClient: FakeClient });
         menu.start();
         menu.gpu.emit('ready', {}, { modes: ['layer', 'embed'], embedBox: { x: 104, y: 88, w: 1796, h: 632 }, appArea: { x: 0, y: 0, w: 1920, h: 720 }, pixmap: true });
         assert(menu.available());
         menu.visible(true);
-        assert(calls.indexOf('mode embed') >= 0 && calls.indexOf('place 1796x632 1') >= 0 && calls.indexOf('pixmap 1796x632') >= 0);
-        assert(calls.indexOf('pixels 1 1796') >= 0 && calls.some((c) => /^frame 7$/.test(c)) && calls.indexOf('show true') >= 0 && calls.indexOf('claim 1') >= 0);
+        assert(calls.indexOf('mode embed') >= 0 && calls.indexOf('place 1796x632 1') >= 0);
+        assert(calls.indexOf('pixmap 1 1088x480') >= 0 && calls.indexOf('pixels 1 1088') >= 0, 'the photo goes once as a picture: ' + calls.join(', '));
+        assert(calls.some((c) => /^frame \d{3,} [1-9]/.test(c)) && calls.indexOf('show true') >= 0 && calls.indexOf('claim 1') >= 0);
+        assert(calls.indexOf('grab true') < 0, 'no gate: the HMI keeps the controller');
+        const nPix = calls.filter((c) => /^pixels/.test(c)).length, nFrames = calls.filter((c) => /^frame/.test(c)).length;
         menu.knob(1);
+        assert.strictEqual(calls.filter((c) => /^frame/.test(c)).length, nFrames + 1, 'a turn: one new frame');
+        assert.strictEqual(calls.filter((c) => /^pixels/.test(c)).length, nPix, 'a turn sends no pixels');
         menu.visible(false); assert(calls.indexOf('claim 0') >= 0 && calls.indexOf('show false') >= 0);
         menu.stop();
+        // with the HMI's controller gate the controller is held while the page shows, and its events drive the page
+        calls.length = 0;
+        const gmenu = new gm.GpuMenu({ settings, spec, RenderClient: FakeClient });
+        let left = 0; gmenu.on('back', () => { left++; });
+        gmenu.start();
+        gmenu.gpu.emit('ready', {}, { modes: ['embed'], embedBox: { x: 104, y: 88, w: 1796, h: 632 }, appArea: { x: 0, y: 0, w: 1920, h: 720 }, pixmap: true, controller: true });
+        gmenu.editor._setTab(0); gmenu.editor.zone = 'list';
+        gmenu.visible(true);
+        assert(calls.indexOf('grab true') >= 0);
+        gmenu.gpu.emit('ccu', { knob: 100, press: 0, tilt: 0 }); gmenu.gpu.emit('ccu', { knob: 102, press: 0, tilt: 0 });
+        assert.strictEqual(gmenu.editor.focus.list, 2);
+        gmenu.gpu.emit('ccu', { knob: 102, press: 1, tilt: 0 }); assert.strictEqual(gmenu.editor.zone, 'chips', 'push: the chips on the same page');
+        gmenu.gpu.emit('ccu', { knob: 102, press: 0, tilt: 10 }); gmenu.gpu.emit('ccu', { knob: 102, press: 0, tilt: 0 });
+        gmenu.gpu.emit('ccu', { knob: 102, press: 0, tilt: 10 }); gmenu.gpu.emit('ccu', { knob: 102, press: 0, tilt: 0 });
+        gmenu.gpu.emit('ccu', { knob: 102, press: 0, tilt: 10 });
+        assert.strictEqual(left, 1, 'left, left, left: chips -> list -> tabs -> out');
+        gmenu.visible(false); assert(calls.indexOf('grab false') >= 0);
+        gmenu.stop();
         // 0.9.44: the HMI drives the page through hidden buttons; while a value changes only that one shows
         const vis = {};
         const pm = new gm.GpuMenu({ settings, spec, RenderClient: FakeClient, proxies: { 1: { prefix: 'EDP', n: 72 }, 2: { prefix: 'EIP', n: 24 } }, setProxy: (n, v) => { vis[n] = v; } });

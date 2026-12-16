@@ -1429,6 +1429,8 @@ mgu.run({
             }
         });
         gpuMenu.on('open-item', () => ui.open('EDITOR_ITEM'));
+        // 0.9.45: the controller held through the gate: push left from the tabs leaves the editor
+        gpuMenu.on('back', () => { if (ui.isVisible('EDITOR_ITEM')) ui.open('EDITOR'); else ui.open('MAIN'); });
         let lastOwnHide = 0;
         let mainOpenedAt = 0;
         const editorLine = () => setTwoRow('TAB_EDITOR', trRhmi(activeLang(), 'Quick editor (touch + knob)'),

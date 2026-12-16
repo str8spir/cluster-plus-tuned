@@ -97,23 +97,27 @@ Home screen → widgets → **Cluster+**. **Main menu → Home widget** picks th
 
 ### Quick editor (0.9.41)
 
-![Quick editor](docs/images/gpu-editor-0.9.44.png)
+![Quick editor](docs/images/gpu-editor-0.9.45.png)
 
-The settings on one page, drawn by **mgu-render** (the Store's GPU renderer by robertnisipeanu and IterioDev) inside the app's own page, instead of hundreds of RHMI rows:
+The settings on one page, drawn by **mgu-render** (the Store's GPU renderer by robertnisipeanu and IterioDev) inside the app's own page, instead of hundreds of RHMI rows. Since 0.9.45 it is drawn the way M Vitals and Redline draw their screens: each frame is a short list of draw commands for the GPU (the idrive7-apps kit's recorder and fonts), and the knob is held directly through the HMI's controller gate when M Vitals' `mgu-inputgate` is installed.
 
 - **Left:** tabs (Gauges, Readouts, Cluster, HUD, Alerts, General). Since 0.9.44 every setting is here; the classic menus have 10 pages.
 - **Middle:** every item with its on / off switch.
 - **Right:** a live picture of the cluster's map area (a photo of the real G05 cutout), every item where it sits, a switch on each.
-- **Below:** the selected item's settings as chips (X, Y, size, angle, edge, lane, label, look and the rest).
+- **Below:** the selected item's main settings as chips (Show, X, Y, Size, Angle, Edge, Label); **More** shows the rest.
 
-| Input | What it does |
+| Input | What it does (knob held, 0.9.45) |
 |---|---|
-| Knob turn | Tabs, then the rows; on an item's page its settings; while a value changes, changes it |
-| Knob push | Opens an item's settings (Show first); on a setting: change it, push again to keep |
-| Back | From an item's page to the list, then out |
+| Knob turn | Tabs, rows, chips; while a value changes, changes it (turned fast, positions move 4 × as far) |
+| Knob push | Tabs → list → the item's chips; on a chip: change it, push again to keep |
+| Push right / left | Next / previous zone; while a chip changes: the next / previous setting, still changing (X → Y → Size → Angle) |
+| Push left from the tabs | Leaves the editor |
+| Push down / up | Item on / off; to the tabs |
 | Touch | Tap tabs, rows, switches, chips, − / +; drag an item in the picture to move it; two fingers to size it |
 
-![Quick editor, settings tab](docs/images/gpu-editor-hud-0.9.44.png)
+Without the controller gate the HMI's own focus drives the page through hidden buttons, as in 0.9.44 (push opens an item's page, Back returns).
+
+![Quick editor, settings tab](docs/images/gpu-editor-hud-0.9.45.png)
 
 It needs the **mgu-render** tool from the Store. Without it, the app opens the old menus as before. **General → Open the quick editor first** turns off opening it at start; **General → All settings (classic menus)** opens the old menus from the editor.
 
@@ -123,6 +127,7 @@ Each release is published in the Releases tab with its own notes and pictures. T
 
 | Version | What changed | Notes |
 |---|---|---|
+| [0.9.45](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.45) | Editor redone the Redline way: GPU draw commands, knob held directly | [notes](docs/releases/0.9.45.md) |
 | [0.9.44](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.44) | Editor fixed (no black page), menus 52 → 10 pages | [notes](docs/releases/0.9.44.md) |
 | [0.9.43](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.43) | Less CPU (−70 % for the map gauges) | [notes](docs/releases/0.9.43.md) |
 | [0.9.42](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.42) | Edge presets measured on the real cluster | [notes](docs/releases/0.9.42.md) |
@@ -167,6 +172,7 @@ The workflow builds and tests the app, then publishes `cluster_metrics@<version>
 
 - **Cluster+:** [chyiz](https://github.com/chyiz/idrive7-cluster-plus) (GPL-3.0).
 - **Ramp idea:** Redline, and the widget / drawn-screen runtime from the [cauliflowermossgrape idrive7-apps kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT).
+- **Quick editor drawing:** the recorder, glyph atlases and canvas of the [idrive7-apps kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT; Barlow font, OFL), in `apps/cluster_metrics/lib/kit/`.
 - **Quick editor renderer:** [mgu-render](https://github.com/robertnisipeanu/mgu-store) by robertnisipeanu and IterioDev (GPL-3.0); client in `apps/cluster_metrics/lib/gpu/`.
 - **xDrive split method:** M Vitals (cauliflowermossgrape) and xDrive Studio ([alexp50](https://github.com/alexp50/bmw-apps)).
 

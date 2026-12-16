@@ -1079,18 +1079,23 @@ class OverlayRenderer {
 
     _upload(name, forceWhole) {
         const l = this.layers[name];
-        if (!l || !this.cr) return;
+        if (!l) return;
+        // cluster-plus-tuned 0.9.45: ver counts the times the picture changed (the quick editor sends a layer's
+        // picture to the centre display again only then)
+        if (!this.cr) { l.ver = (l.ver || 0) + 1; return; }
         const nowBuf = Buffer.from(l.cv.d.buffer, l.cv.d.byteOffset, l.cv.d.length);
         if (forceWhole || !l.prevBuf) {
             this.cr.pixels(l.ref, null, nowBuf);
             l.prevBuf = Buffer.from(nowBuf);
             this.bytesSent += nowBuf.length;
+            l.ver = (l.ver || 0) + 1;
             return;
         }
         const imgW = l.iw || l.rect.w;
         const imgH = l.ih || l.rect.h;
         const rect = changes(l.prevBuf, nowBuf, imgW, imgH);
         if (!rect) return;
+        l.ver = (l.ver || 0) + 1;
         const areaFrac = (rect.w * rect.h) / (imgW * imgH);
         if (areaFrac > 0.72) {
             this.cr.pixels(l.ref, null, nowBuf);
@@ -2194,17 +2199,20 @@ class OverlayRenderer {
      */
     _uploadTiled(name) {
         const l = this.layers[name];
-        if (!l || !this.cr) return;
+        if (!l) return;
+        if (!this.cr) { l.ver = (l.ver || 0) + 1; return; }
         const now = Buffer.from(l.cv.d.buffer, l.cv.d.byteOffset, l.cv.d.length);
         const w = l.iw || l.rect.w, h = l.ih || l.rect.h;
         if (!l.prevBuf || l.prevBuf.length !== now.length) {
             this.cr.pixels(l.ref, null, now);
             l.prevBuf = Buffer.from(now);
             this.bytesSent += now.length;
+            l.ver = (l.ver || 0) + 1;
             return;
         }
         const rects = tiledChanges(l.prevBuf, now, w, h, 40, 25);
         if (!rects.length) return;
+        l.ver = (l.ver || 0) + 1;
         let area = 0;
         rects.forEach((r) => { area += r.w * r.h; });
         if (rects.length > 16 || area > 0.72 * w * h) {
