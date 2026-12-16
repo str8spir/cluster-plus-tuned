@@ -23,6 +23,12 @@ editor, the readouts, the Layout studio and the home widget are gone (they were 
 
 ### In the car (X5 45e, 2026-12-16)
 
+**This look is a combination of three apps**, all from str8spir's Store sources:
+
+1. **[Maps on cluster (fast)](https://github.com/str8spir/fast-maps-cluster)**: the CarPlay / Android Auto map on the cluster, tuned to move more smoothly (a fork of robertnisipeanu's Maps on cluster).
+2. **[Cluster+ (tuned)](https://github.com/str8spir/cluster-plus-tuned)**: the hybrid gauges along the map's cutout (power, brake force, oil, xDrive rear / front, ...), with BMW's own widgets left alone (a fork of chyiz's Cluster+).
+3. **[HUD ramp (hybrid)](https://github.com/str8spir/cluster-plus-tuned/tree/main/apps/hud_ramp)**: the ramp gauge and the next turn on the head-up display (same repo as Cluster+, its own app).
+
 ![Cluster+ 0.9.49 gauges around the map of Maps on cluster (fast)](docs/photos/car-full-2026-12-16.jpg)
 
 | Map-area gauges (power, brake force, oil, xDrive rear / front) | HUD ramp 1.0.2 with its own directions |
