@@ -2,6 +2,13 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      app:
+        description: 'Which app to build and release'
+        type: choice
+        options:
+          - cluster_metrics
+          - start_stop
+        default: cluster_metrics
       notes_only:
         description: 'Only rewrite the notes of existing releases from docs/releases (no build, no new release)'
         type: boolean
@@ -44,25 +51,28 @@ jobs:
       - name: Build and test
         if: ${{ !inputs.notes_only }}
         run: |
-          python3 scripts/mgu_build.py --stub-sdk cluster_metrics
-          node test/run_tests.js
+          APP="${{ inputs.app || 'cluster_metrics' }}"
+          python3 scripts/mgu_build.py --stub-sdk "$APP"
+          if [ "$APP" = "cluster_metrics" ]; then node test/run_tests.js; else node "test/${APP}_tests.js"; fi
           rm -rf dist
-          python3 scripts/mgu_build.py --omit-sdk cluster_metrics
+          python3 scripts/mgu_build.py --omit-sdk "$APP"
       - name: Publish release
         if: ${{ !inputs.notes_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VER=$(node -p "require('./apps/cluster_metrics/app.json').version")
-          TAG="cluster_metrics@${VER}"
+          APP="${{ inputs.app || 'cluster_metrics' }}"
+          VER=$(node -p "require('./apps/${APP}/app.json').version")
+          TITLE=$(node -p "require('./apps/${APP}/app.json').title")
+          TAG="${APP}@${VER}"
           gh release delete "$TAG" --yes --cleanup-tag || true
           # notes: docs/releases/<version>.md, with relative image / doc links pointed at this tag
-          NOTES="docs/releases/${VER}.md"
+          if [ "$APP" = "cluster_metrics" ]; then NOTES="docs/releases/${VER}.md"; else NOTES="docs/releases/${APP}/${VER}.md"; fi
           BASE="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}"
           BLOB="https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}"
           if [ -f "$NOTES" ]; then
             sed -e "s#](docs/images/#](${BASE}/docs/images/#g" -e "s#](docs/#](${BLOB}/docs/#g" "$NOTES" > /tmp/notes.md
           else
-            echo "Cluster+ (tuned) ${VER}. See the README." > /tmp/notes.md
+            echo "${TITLE} ${VER}. See the README." > /tmp/notes.md
           fi
-          gh release create "$TAG" "dist/cluster_metrics@${VER}.tgz" --target "$GITHUB_SHA" --title "Cluster+ (tuned) ${VER}" --notes-file /tmp/notes.md
+          gh release create "$TAG" "dist/${APP}@${VER}.tgz" --target "$GITHUB_SHA" --title "${TITLE} ${VER}" --notes-file /tmp/notes.md

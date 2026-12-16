@@ -94,6 +94,13 @@ Home screen → widgets → **Cluster+**. **Main menu → Home widget** picks th
 
 ![Home widget](docs/images/home-widget-0.9.30.png)
 
+### Start/Stop Off (separate app, 0.1.0)
+
+A second app in this Store source: switches the engine's auto start/stop off with one press, until the ignition is
+switched off, and back to normal (BMW's engine-unit job `5F8E`). It ships disarmed and never sends the permanent
+variant. On a plug-in hybrid it also has Battery Control / Hybrid buttons. Details, limits and a parked test:
+[docs/start_stop.md](docs/start_stop.md).
+
 ### Versions
 
 Each release is published in the Releases tab with its own notes and pictures. The source of those notes is `docs/releases/<version>.md`.
@@ -134,6 +141,9 @@ To release a version:
 3. Push, then run the **Release** workflow (Actions → Release → Run workflow).
 
 The workflow builds and tests the app, then publishes `cluster_metrics@<version>` with the `.tgz` and those notes.
+
+Start/Stop Off: bump `apps/start_stop/app.json`, add `docs/releases/start_stop/<version>.md`, and run the
+workflow with **app = start_stop** (tests: `node test/start_stop_tests.js`; it publishes `start_stop@<version>`).
 
 ### Credits
 
