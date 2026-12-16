@@ -7687,7 +7687,7 @@ function inBox(x, y, box) {
         assert.strictEqual(vals.mw_g_regen_edge, 'top_l');
         assert.strictEqual(vals.mw_g_regen_style, 'straight'); assert.strictEqual(vals.mw_g_regen_angle, 0);
         st.nudge(1, 0); st.nudge(1, 0);
-        assert.strictEqual(vals.mw_g_regen_edge, 'upper_l'); assert.strictEqual(vals.mw_g_regen_angle, -40);
+        assert.strictEqual(vals.mw_g_regen_edge, 'upper_l'); assert.strictEqual(vals.mw_g_regen_angle, require(path.join(APP_DIR, 'map_gauges')).EDGES.upper_l.a);
         const mg = require(path.join(APP_DIR, 'map_gauges'));
         Object.keys(mg.EDGES).forEach((e) => {
             const p = mg.edgePatch(mg.BY_ID.g_oil, e, {});
@@ -7709,8 +7709,8 @@ function inBox(x, y, box) {
         const es2 = Object.assign({ mw_g_oil_label: 'right', mw_g_oil_vy: 30 }, ep), eg = mg.geometry(mg.BY_ID.g_oil, es2), er = mg.gaugeRect(mg.BY_ID.g_oil, es2, eg);
         if (!(er.x <= 0 || er.y <= 0 || er.x + er.w >= 1088 || er.y + er.h >= 480)) assert(Math.abs(er.x + eg.origin[0] - mg.EDGES.upper_r.x) <= 2 && Math.abs(er.y + eg.origin[1] - mg.EDGES.upper_r.y) <= 2);
         // and with the default label it lands exactly
-        { const p2 = mg.edgePatch(mg.BY_ID.g_oil, 'upper_r', { mw_g_oil_ticks: false }, true); assert.strictEqual(p2.mw_g_oil_label, 'along'); const s2 = Object.assign({ mw_g_oil_ticks: false }, p2); const g2 = mg.geometry(mg.BY_ID.g_oil, s2), r2 = mg.gaugeRect(mg.BY_ID.g_oil, s2, g2);
-          assert(Math.abs(r2.x + g2.origin[0] - mg.EDGES.upper_r.x) <= 2 && Math.abs(r2.y + g2.origin[1] - mg.EDGES.upper_r.y) <= 2, JSON.stringify(r2)); }
+        { const p2 = mg.edgePatch(mg.BY_ID.g_oil, 'lower_l', { mw_g_oil_ticks: false }, true); assert.strictEqual(p2.mw_g_oil_label, 'along'); const s2 = Object.assign({ mw_g_oil_ticks: false }, p2); const g2 = mg.geometry(mg.BY_ID.g_oil, s2), r2 = mg.gaugeRect(mg.BY_ID.g_oil, s2, g2);
+          assert(Math.abs(r2.x + g2.origin[0] - mg.EDGES.lower_l.x) <= 2 && Math.abs(r2.y + g2.origin[1] - mg.EDGES.lower_l.y) <= 2, JSON.stringify(r2)); }
         // the studio's label / value modes
         st.mode = 'label'; st.sel = st.items.findIndex((it) => it.id === 'g_regen');
         st.nudge(1, 0); st.nudge(0, -1); assert.strictEqual(vals.mw_g_regen_lx, 2); assert.strictEqual(vals.mw_g_regen_ly, -2);

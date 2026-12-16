@@ -590,15 +590,17 @@ function settingsSchema() {
  * G05 cluster. x, y = where the bar starts (map pixels), a = its direction. Picking one sets Shape, angle and
  * position; fine-tune from there. Measured from a photo of the cluster, so a few px off is expected.
  */
+// cluster-plus-tuned 0.9.42: measured on Sorin's photo of the G05 map area (map_backdrop.jpg): inside the
+// visible cutout, clear of the speed, range, eDrive and drive-mode texts
 const EDGES = {
-    top_l: { x: 300, y: 40, a: 0 },
-    top_r: { x: 620, y: 40, a: 0 },
-    upper_l: { x: 140, y: 175, a: -40 },
-    upper_r: { x: 820, y: 50, a: 45 },
-    lower_l: { x: 120, y: 290, a: 55 },
-    lower_r: { x: 780, y: 450, a: -60 },
-    bottom_l: { x: 270, y: 440, a: 0 },
-    bottom_r: { x: 540, y: 440, a: 0 },
+    top_l: { x: 300, y: 64, a: 0 },
+    top_r: { x: 600, y: 64, a: 0 },
+    upper_l: { x: 192, y: 196, a: -56 },
+    upper_r: { x: 716, y: 30, a: 28 },
+    lower_l: { x: 196, y: 306, a: 52 },
+    lower_r: { x: 784, y: 462, a: -48 },
+    bottom_l: { x: 380, y: 432, a: 0 },
+    bottom_r: { x: 600, y: 432, a: 0 },
 };
 const EDGE_IDS = ['free'].concat(Object.keys(EDGES));
 
