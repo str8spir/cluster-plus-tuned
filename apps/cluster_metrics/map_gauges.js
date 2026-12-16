@@ -28,6 +28,7 @@
 const hudRamp = require('./hud_ramp');
 const style = require('./gauge_style');
 const design = require('./design');
+const legible = require('./legible');
 
 const MAP_W = 1088, MAP_H = 480;
 const BAR_L = 200, BAR_T = 10;
@@ -442,12 +443,16 @@ function paintGauge(spec, cv, geo, ctx, state) {
     cv.clear([0, 0, 0, 0]);
     const f = geo.field, path = geo.path, L = path.all;
     if (spec.kind === 'bar' && geo.look === 'segments') {
-        const m = barModel(spec.id, ctx), T = geo.T;
+        const m0 = barModel(spec.id, ctx), T = geo.T;
+        // 0.9.46: with the cluster's GPU drawing the lit segments (gpu_bars.js) this picture has the rest only
+        const m = ctx.litOnGpu ? Object.assign({}, m0, { segs: [], blink: false }) : m0;
         const blinkOn = Math.floor((ctx.now || 0) / 90) % 2 === 0;
-        style.paintSegments(cv, geo, m, T, blinkOn);
+        const strong = ctx.contrast === 'strong' || ctx.contrast === 'backing';
+        const icon = geo.icon ? legible.iconDrawer(style.ICONS[spec.id], ctx.contrast) : null;
+        style.paintSegments(cv, geo, m, T, blinkOn, strong);
         if (geo.ticks) style.paintTicks(cv, geo, m, T, (c, str, x, y, size, col, o) => ctx.drawText(c, str, x, y, size, col, o), pointAt);
-        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, geo.icon ? style.ICONS[spec.id] : null);
-        else paintBarLabel(cv, geo, m, ctx, T, geo.icon ? style.ICONS[spec.id] : null);
+        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, icon);
+        else paintBarLabel(cv, geo, m, ctx, T, icon);
         return Boolean(m.blink);
     }
     if (spec.kind === 'bar') {
@@ -459,8 +464,9 @@ function paintGauge(spec, cv, geo, ctx, state) {
         m.segs.forEach((sg) => { strip(cv, f, sg[0] * L, sg[1] * L, -T, T, sg[2]); tip = Math.max(tip, sg[1] * L); });
         m.zones.forEach((z) => { if (z > 0.01 && z < 0.99) strip(cv, f, z * L - 0.6, z * L + 0.6, -T, T, [2, 6, 12, 200]); });
         if (tip > 2) strip(cv, f, tip - 2, tip, -T - 1.5, T + 1.5, '#ffffff');
-        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, geo.icon ? style.ICONS[spec.id] : null);
-        else paintBarLabel(cv, geo, m, ctx, T, geo.icon ? style.ICONS[spec.id] : null);
+        const icon = geo.icon ? legible.iconDrawer(style.ICONS[spec.id], ctx.contrast) : null;
+        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, icon);
+        else paintBarLabel(cv, geo, m, ctx, T, icon);
         return Boolean(m.blink);
     }
     // the gear strip

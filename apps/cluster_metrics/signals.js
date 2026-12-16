@@ -4169,7 +4169,30 @@ class SignalHub {
             : (l.udsSoc !== undefined ? l.udsSoc
                 : (l.someipSocPct !== undefined ? l.someipSocPct : null));
         const needleFresh = now - (l.needleT || 0) < 2500;
+        // cluster-plus-tuned 0.9.46: the quick map gauges (brake force, pedal, g) read these between the full 4 Hz
+        // snapshots too; before, they only moved 4 times a second whatever the frame rate
+        const gLong = l.gLong !== undefined ? l.gLong : null;
+        const dscFresh = typeof this.dsc.caliperBar === 'number' && (now - (this.dsc.t || 0) < 4000 || this.dsc.caliperBar === 0);
+        const onThrottle = typeof l.pedalPct === 'number' && l.pedalPct >= 4.0 && !l.absActive && l.driverBraking !== true;
+        const brakeBar = onThrottle ? 0
+            : ((ipcFresh && typeof this.ipc.brakeBar === 'number') ? this.ipc.brakeBar
+                : (dscFresh ? this.dsc.caliperBar : null));
+        const gearNow = l.gear !== undefined ? l.gear : l.guessedGear;
+        const fb = computeFrictionBrake({
+            speedKmh, rpm: l.rpm !== undefined ? l.rpm : 0, gear: gearNow !== undefined ? gearNow : null, hvKw,
+            recupPct: (l.recupNeedlePct !== undefined && needleFresh) ? l.recupNeedlePct : 0, gLong,
+            pedalPct: l.pedalPct !== undefined ? l.pedalPct : null,
+            driverBraking: l.driverBraking !== undefined ? l.driverBraking : null, absActive: l.absActive === true,
+            torqueNm: l.torqueNm !== undefined ? l.torqueNm : null, massKg: l.massKg !== undefined ? l.massKg : null, brakeBar,
+        });
         return {
+            frictionG: fb.frictionG,
+            absActive: fb.absActive,
+            brakeBar,
+            pedalPct: l.pedalPct !== undefined ? l.pedalPct : null,
+            gLong,
+            gLat: l.gLat !== undefined ? l.gLat : null,
+            boostBar: l.boostBar !== undefined ? l.boostBar : null,
             speedKmh,
             rpm: l.rpm !== undefined ? l.rpm : 0,
             torqueNm: l.torqueNm !== undefined ? l.torqueNm : null,

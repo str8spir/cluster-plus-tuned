@@ -127,6 +127,7 @@ Each release is published in the Releases tab with its own notes and pictures. T
 
 | Version | What changed | Notes |
 |---|---|---|
+| [0.9.46](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.46) | Readable gauges (halo, Strong look), bar fill drawn by the cluster GPU at 25 fps | [notes](docs/releases/0.9.46.md) |
 | [0.9.45](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.45) | Editor redone the Redline way: GPU draw commands, knob held directly | [notes](docs/releases/0.9.45.md) |
 | [0.9.44](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.44) | Editor fixed (no black page), menus 52 → 10 pages | [notes](docs/releases/0.9.44.md) |
 | [0.9.43](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.43) | Less CPU (−70 % for the map gauges) | [notes](docs/releases/0.9.43.md) |

@@ -62,7 +62,7 @@ function cutSlope(path) {
  * A segment is lit when its middle lies in one of m.segs (so two-sided "balance" bars light from the centre).
  * T: half thickness. blinkOn: the blink phase (shift point, warnings).
  */
-function paintSegments(cv, geo, m, T, blinkOn) {
+function paintSegments(cv, geo, m, T, blinkOn, strong) {
     const f = geo.field, path = geo.path, L = path.all, S = f.S, D = f.D, idx = f.idx, w = cv.w;
     const k = geo.cut === undefined ? (geo.cut = cutSlope(path)) : geo.cut;
     const n = Math.max(6, Math.round(L / design.TOKENS.segPitch)), segLen = L / n, gap = Math.max(2, segLen * design.TOKENS.segGap);
@@ -81,10 +81,14 @@ function paintSegments(cv, geo, m, T, blinkOn) {
         return rampAt(base, pos);
     };
     const tk = design.TOKENS;
-    const frameCol = mix(base ? rampAt(base, 0.6) : rgba(m.col || '#e8edf3'), [0, 0, 0, 255], 0.25);
-    frameCol[3] = tk.frame.alpha;
-    const dark = [2, 6, 12, 170];
-    const fr0 = T + tk.frame.gap, fr1 = fr0 + tk.frame.width, g1 = fr1 + tk.glow.width;
+    // 0.9.46 strong: a brighter frame, fuller unlit segments and a dark band round the bar, so it reads over the
+    // shaded sides of the map
+    const frameCol = strong ? mix(base ? rampAt(base, 0.7) : rgba(m.col || '#e8edf3'), [255, 255, 255, 255], 0.2)
+        : mix(base ? rampAt(base, 0.6) : rgba(m.col || '#e8edf3'), [0, 0, 0, 255], 0.25);
+    frameCol[3] = strong ? 255 : tk.frame.alpha;
+    const unlitA = strong ? 92 : tk.unlitAlpha;
+    const dark = strong ? [2, 5, 10, 205] : [2, 6, 12, 170];
+    const fr0 = T + tk.frame.gap, fr1 = fr0 + (strong ? tk.frame.width + 0.6 : tk.frame.width), g1 = fr1 + tk.glow.width + (strong ? 1 : 0);
     for (let j = 0; j < idx.length; j++) {
         const i = idx[j], s = S[i], d = D[i], ad = Math.abs(d);
         if (ad > g1 + 0.5) continue;
@@ -98,12 +102,13 @@ function paintSegments(cv, geo, m, T, blinkOn) {
             if (ad <= fr0 && sp >= -fr0 && sp <= L + fr0) { cv._blend(x, y, dark, 1); continue; }
             // the glow: round the lit stretch only, fading out
             const pos = c01(sp / L);
+            const out = Math.max(ad - fr1, sp < 0 ? -sp - fr1 : 0, sp > L ? sp - L - fr1 : 0);
+            if (strong) cv._blend(x, y, [2, 5, 10, Math.round(150 * c01(1 - out / (g1 - fr1)))], 1);
             if (litHi > litLo && pos >= litLo && pos <= litHi && !(m.blink && !blinkOn)) {
                 const sg = litAt(pos);
                 if (sg) {
                     const gc = colOf(pos, sg).slice();
-                    const out = Math.max(ad - fr1, sp < 0 ? -sp - fr1 : 0, sp > L ? sp - L - fr1 : 0);
-                    gc[3] = Math.round(tk.glow.alpha * c01(1 - out / tk.glow.width));
+                    gc[3] = Math.round(tk.glow.alpha * (strong ? 1.4 : 1) * c01(1 - out / tk.glow.width));
                     if (gc[3] > 2) cv._blend(x, y, gc, 1);
                 }
             }
@@ -120,7 +125,7 @@ function paintSegments(cv, geo, m, T, blinkOn) {
             if (r < 1.5) col = mix(col, '#ffffff', tk.leadingEdge);
         } else {
             const c0 = base ? rampAt(base, pos) : (m.family === 'balance' && fam ? rgba(pos < 0.5 ? fam.left : fam.right) : rgba(m.col || '#9aa4b2'));
-            col = [c0[0], c0[1], c0[2], tk.unlitAlpha];
+            col = [c0[0], c0[1], c0[2], unlitA];
         }
         cv._blend(x, y, col, c01(T + 0.5 - ad));
     }
@@ -135,10 +140,12 @@ function paintSegments(cv, geo, m, T, blinkOn) {
 
 /** Text drawn on its own canvas and turned by ang (radians) about its centre (cx, cy). */
 function rotText(cv, str, cx, cy, ang, size, col, drawText, opts) {
-    const tw = Math.ceil(cv.textWidth(str, size, opts) + 8), th = Math.ceil(size * 1.6);
-    if (tw < 4) return;
+    // 0.9.46: room for the larger text and the halo of the strong looks (legible.js), the text in the middle
+    const tw0 = cv.textWidth(str, size, opts);
+    if (tw0 < 1) return;
+    const tw = Math.ceil(tw0 * 1.15 + 24), th = Math.ceil(size * 1.9 + 12);
     const tc = new Canvas(tw, th);
-    drawText(tc, str, 4, Math.round(size * 1.15), size, col, Object.assign({}, opts, { align: 'left' }));
+    drawText(tc, str, tw / 2, Math.round(th / 2 + size * 0.36), size, col, Object.assign({}, opts, { align: 'center' }));
     const ca = Math.cos(ang), sa = Math.sin(ang), hw = tw / 2, hh = th / 2;
     const ex = Math.abs(ca) * hw + Math.abs(sa) * hh, ey = Math.abs(sa) * hw + Math.abs(ca) * hh;
     const d = tc.d;

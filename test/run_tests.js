@@ -7983,6 +7983,71 @@ function inBox(x, y, box) {
         assert(fs.existsSync(path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'javascript', 'map_backdrop.jpg')), 'map_backdrop.jpg in the package');
     });
 
+    await test('Map gauges 0.9.46: readable look (halo text, strong bars) and the fill drawn by the cluster GPU', () => {
+        const G = require(path.join(APP_DIR, 'map_gauges'));
+        const O = require(path.join(APP_DIR, 'overlay_renderer'));
+        const legible = require(path.join(APP_DIR, 'legible'));
+        const gb = require(path.join(APP_DIR, 'gpu_bars'));
+        const spec = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        assert.strictEqual(spec.settings.find((x) => x.key === 'gaugeContrast').default, 'strong');
+        assert.strictEqual(spec.settings.find((x) => x.key === 'gaugeDraw').default, 'gpu');
+        // halo text: drawn once, then copied (same width as asked, cached)
+        const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
+        const cv = new Canvas(200, 60);
+        const dt = legible.textDrawer('strong', () => 0);
+        const w1 = dt(cv, '98°C', 10, 40, 20, '#ffffff', { font: 'bold' });
+        assert(w1 > 20); let dark = 0, lit = 0;
+        for (let i = 0; i < cv.d.length; i += 4) { if (cv.d[i + 3] > 100 && cv.d[i] < 40) dark++; if (cv.d[i] > 200) lit++; }
+        assert(dark > lit / 2 && lit > 30, 'a dark halo round the light glyphs ' + dark + ' / ' + lit);
+        // the renderer with a stand-in cluster-render
+        const s = {}; spec.settings.forEach((x) => { s[x.key] = x.default; });
+        Object.assign(s, { enabled: true, displayTarget: 'cluster', clusterSlotMode: 'map_only', mapLayout: 'widgets' });
+        Object.keys(s).filter((k) => /^mw_[a-z0-9]+_show$/.test(k) && !/^mw_g_/.test(k)).forEach((k) => { s[k] = false; });
+        s.mw_g_brake_show = true; s.mw_g_oil_show = true;
+        let ref = 1; const L = {}; const sent = { pixels: 0, uniform: 0 }; const refusedCbs = [];
+        const cr = {
+            set() {}, image() { const r = ref++; L[r] = { kind: 'image' }; return r; }, effect(o) { const r = ref++; L[r] = { kind: 'effect', o, u: {}, b: {} }; return r; },
+            asset(o) { const r = ref++; L[r] = { kind: 'asset', o }; return r; },
+            pixels(r) { if (L[r] && L[r].kind === 'image') sent.pixels++; }, bind(r, sm, a) { L[r].b[sm] = a; },
+            uniform(r, n, v) { L[r].u[n] = v; sent.uniform++; }, drop(r) { delete L[r]; }, close() {}, on(ev, fn) { if (ev === 'refused') refusedCbs.push(fn); },
+        };
+        const r = new O.OverlayRenderer({ allowPanel: true }); r.cr = cr; r._readWazeStatus = () => true;
+        const t = { speedKmh: 40, gear: 3, stage: 'D', oilTempC: 95, brakeBar: 0 };
+        const model = { lang: 'en', units: require(path.join(APP_DIR, 'units')).METRIC_PRESET, profile: { vehicleType: 'phev', engineOn: true, alerts: [] }, efficiency: {}, telemetry: t };
+        r.render(model, s, 1000);
+        const eff = Object.values(L).filter((l) => l.kind === 'effect');
+        assert.strictEqual(eff.length, 2, 'an effect layer per shown bar');
+        assert(/u_pos/.test(eff[0].o.fs) && eff[0].b.u_lit && eff[0].b.u_pos);
+        assert.strictEqual(r.rampFps(), 25, 'the bars run at 25 fps');
+        // braking: the fill moves by uniforms; the picture goes again only when its text changed, at most every 250 ms
+        sent.pixels = 0; sent.uniform = 0;
+        for (let i = 1; i <= 10; i++) { r.renderRamp({ frictionG: i * 0.05, brakeBar: i * 5 }, 1000 + i * 40); }
+        assert(sent.uniform >= 5, 'fill updates ' + sent.uniform);
+        assert(sent.pixels <= 3, 'pictures ' + sent.pixels);
+        // the editor's live picture needs the fill in the pictures: no GPU bars while it is open
+        r.studioOpen = true; r.render(model, s, 3000);
+        assert.strictEqual(Object.values(L).filter((l) => l.kind === 'effect').length, 0);
+        r.studioOpen = false; r.render(model, s, 3300); r.renderRamp({ frictionG: 0.1 }, 3340);
+        const eref = Object.keys(L).find((k) => L[k].kind === 'effect');
+        assert(eref, 'GPU bars again once the editor closed');
+        // a cluster-render that refuses the shader: back to pictures
+        const handlers = {};
+        const r2 = new O.OverlayRenderer({ allowPanel: true, ClusterRender: function () { return Object.assign(cr, { on: (ev, fn) => { handlers[ev] = fn; }, connect() {} }); } });
+        r2.log = { warn() {}, info() {} }; r2._readWazeStatus = () => true;
+        r2.connect(); r2.render(model, s, 5000); r2.renderRamp({ frictionG: 0.1 }, 5040);
+        const ref2 = Math.max.apply(null, Array.from(r2._gpuRefs));
+        handlers.refused('layer', ref2, 'shader did not compile');
+        assert(r2._gpuBarsBroken); r2.render(model, s, 5400); r2.renderRamp({ frictionG: 0.2 }, 5440);
+        assert.strictEqual(Object.keys(r2._gpuByLayer).length, 0, 'pictures again');
+        // maps: every lit pixel names its segment
+        const geo = G.geometry(G.BY_ID.g_oil, Object.assign({}, s, { mw_g_oil_style: 'straight' }));
+        const mp = gb.maps(geo, { segs: [], family: 'thermal' }, geo.T, true);
+        let litPx = 0; for (let i = 0; i < mp.pos.length; i++) if (mp.lit[i * 4 + 3] > 200) { litPx++; assert(mp.pos[i] > 0); }
+        assert(litPx > 100);
+        const u = gb.uniforms({ segs: [[0, 0.5, '#ffffff']], family: 'thermal' }, 10, true);
+        assert(u.u_r[0] < 0 && u.u_r[1] > 0.5 && u.u_r[1] < 0.6 && u.u_r[2] > 1);
+    });
+
     console.log('\nAll ' + passed + ' tests passed.');
     process.exit(0);
 })().catch((err) => {
