@@ -28,6 +28,7 @@
 const hudRamp = require('./hud_ramp');
 const style = require('./gauge_style');
 const design = require('./design');
+const legible = require('./legible');
 
 const MAP_W = 1088, MAP_H = 480;
 const BAR_L = 200, BAR_T = 10;
@@ -442,12 +443,16 @@ function paintGauge(spec, cv, geo, ctx, state) {
     cv.clear([0, 0, 0, 0]);
     const f = geo.field, path = geo.path, L = path.all;
     if (spec.kind === 'bar' && geo.look === 'segments') {
-        const m = barModel(spec.id, ctx), T = geo.T;
+        const m0 = barModel(spec.id, ctx), T = geo.T;
+        // 0.9.46: with the cluster's GPU drawing the lit segments (gpu_bars.js) this picture has the rest only
+        const m = ctx.litOnGpu ? Object.assign({}, m0, { segs: [], blink: false }) : m0;
         const blinkOn = Math.floor((ctx.now || 0) / 90) % 2 === 0;
-        style.paintSegments(cv, geo, m, T, blinkOn);
+        const strong = ctx.contrast === 'strong' || ctx.contrast === 'backing';
+        const icon = geo.icon ? legible.iconDrawer(style.ICONS[spec.id], ctx.contrast) : null;
+        style.paintSegments(cv, geo, m, T, blinkOn, strong);
         if (geo.ticks) style.paintTicks(cv, geo, m, T, (c, str, x, y, size, col, o) => ctx.drawText(c, str, x, y, size, col, o), pointAt);
-        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, geo.icon ? style.ICONS[spec.id] : null);
-        else paintBarLabel(cv, geo, m, ctx, T, geo.icon ? style.ICONS[spec.id] : null);
+        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, icon);
+        else paintBarLabel(cv, geo, m, ctx, T, icon);
         return Boolean(m.blink);
     }
     if (spec.kind === 'bar') {
@@ -459,8 +464,9 @@ function paintGauge(spec, cv, geo, ctx, state) {
         m.segs.forEach((sg) => { strip(cv, f, sg[0] * L, sg[1] * L, -T, T, sg[2]); tip = Math.max(tip, sg[1] * L); });
         m.zones.forEach((z) => { if (z > 0.01 && z < 0.99) strip(cv, f, z * L - 0.6, z * L + 0.6, -T, T, [2, 6, 12, 200]); });
         if (tip > 2) strip(cv, f, tip - 2, tip, -T - 1.5, T + 1.5, '#ffffff');
-        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, geo.icon ? style.ICONS[spec.id] : null);
-        else paintBarLabel(cv, geo, m, ctx, T, geo.icon ? style.ICONS[spec.id] : null);
+        const icon = geo.icon ? legible.iconDrawer(style.ICONS[spec.id], ctx.contrast) : null;
+        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, icon);
+        else paintBarLabel(cv, geo, m, ctx, T, icon);
         return Boolean(m.blink);
     }
     // the gear strip
@@ -530,7 +536,9 @@ function gaugeKey(spec, ctx, geo) {
     }
     if (spec.kind === 'ramp') return null;     // the ramp painter keeps its own pace
     const m = barModel(spec.id, ctx);
-    return [geo.key, m.label, m.value, m.segs.map((sg) => Math.round(sg[1] * 400) + sg[2]).join(','), String(m.col), t.stage,
+    // 0.9.43: only a change that shows repaints: a segmented bar by whole segments (half ones at the edges), a line by 1/160
+    const q = geo.look === 'line' || !geo.path ? 160 : 2 * Math.max(6, Math.round(geo.path.all / design.TOKENS.segPitch));
+    return [geo.key, m.label, m.value, m.segs.map((sg) => Math.round(sg[0] * q) + ':' + Math.round(sg[1] * q) + sg[2]).join(','), String(m.col), t.stage,
         m.blink ? Math.floor((ctx.now || 0) / 90) % 2 : ''].join('|') + (r.mode || '');
 }
 
@@ -590,15 +598,20 @@ function settingsSchema() {
  * G05 cluster. x, y = where the bar starts (map pixels), a = its direction. Picking one sets Shape, angle and
  * position; fine-tune from there. Measured from a photo of the cluster, so a few px off is expected.
  */
+// cluster-plus-tuned 0.9.42: measured on Sorin's photo of the G05 map area (map_backdrop.jpg): inside the
+// visible cutout, clear of the speed, range, eDrive and drive-mode texts
 const EDGES = {
-    top_l: { x: 300, y: 40, a: 0 },
-    top_r: { x: 620, y: 40, a: 0 },
-    upper_l: { x: 140, y: 175, a: -40 },
-    upper_r: { x: 820, y: 50, a: 45 },
-    lower_l: { x: 120, y: 290, a: 55 },
-    lower_r: { x: 780, y: 450, a: -60 },
-    bottom_l: { x: 270, y: 440, a: 0 },
-    bottom_r: { x: 540, y: 440, a: 0 },
+    top_l: { x: 300, y: 64, a: 0 },
+    top_r: { x: 600, y: 64, a: 0 },
+    upper_l: { x: 192, y: 196, a: -56 },
+    upper_r: { x: 716, y: 30, a: 28 },
+    lower_l: { x: 196, y: 306, a: 52 },
+    lower_r: { x: 784, y: 462, a: -48 },
+    bottom_l: { x: 380, y: 432, a: 0 },
+    bottom_r: { x: 600, y: 432, a: 0 },
+    // 0.9.48 slots: one flat bar centred at the top / bottom (label before, value after: ~480 px wide in all)
+    top: { x: 467, y: 64, a: 0 },
+    bottom: { x: 467, y: 432, a: 0 },
 };
 const EDGE_IDS = ['free'].concat(Object.keys(EDGES));
 

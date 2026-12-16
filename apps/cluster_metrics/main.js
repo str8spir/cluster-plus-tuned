@@ -15,6 +15,10 @@ const mgu = require('./lib/runtime');
 const fontsMod = require('./lib/fonts');
 const { installStockBmwFonts, warmupCjkAsync, getFontStatus } = require('./bmw_font');
 const { SignalHub } = require('./signals');
+const slotsMod = require('./slots');
+// 0.9.49: one page per place on the map cutout: [main menu row, page, edge]
+const SLOT_PAGES = [['TAB_UL', 'UL', 'upper_l'], ['TAB_LL', 'LL', 'lower_l'], ['TAB_UR', 'UR', 'upper_r'], ['TAB_LR', 'LR', 'lower_r'],
+    ['TAB_TOP', 'TOP', 'top'], ['TAB_BOTTOM', 'BOTTOM', 'bottom']];
 const { EfficiencyTracker } = require('./efficiency');
 const { VehicleProfile } = require('./vehicle_profile');
 const { OverlayRenderer } = require('./overlay_renderer');
@@ -425,27 +429,6 @@ function createBackgroundRuntime(bg) {
     hub.start();
     renderer.connect();
 
-    // cluster-plus-tuned: the home-screen widget (home_widget.js), drawn while one is placed
-    if (bg.widget) {
-        const { HomeWidget } = require('./home_widget');
-        const hw = new HomeWidget();
-        const wtext = {};
-        bg.widget.onChange((why) => { if (why === 'resized' || why === 'placed') Object.keys(wtext).forEach((k) => delete wtext[k]); });
-        bg.widget.loop(() => Number(settings.get('homeWidgetFps')) || 2, (inst) => {
-            const now = Date.now();
-            const t = hub.snapshot(now);
-            const units = hub.resolvedUnits();
-            const cells = hw.cells(inst.big, t, settings.values, units);
-            const prev = wtext[inst.spawnId] || (wtext[inst.spawnId] = {});
-            Object.keys(cells).forEach((k) => {
-                const v = JSON.stringify(cells[k][0]);
-                if (prev[k] === v) return;
-                prev[k] = v;
-                bg.widget.set(inst.spawnId, k, cells[k][0], cells[k][1]);
-            });
-            return inst.big ? hw.draw(t, settings.values, units, now) : null;
-        });
-    }
     hub.syncDemand(settings.values, { diagVisible: false });
 
     settings.onChange(() => {
@@ -640,9 +623,6 @@ mgu.run({
             for (let i = 0; i < panelOnlyComps.length; i++) {
                 ui.visible(panelOnlyComps[i], isPanel);
             }
-            // cluster-plus-tuned: per-block map layout only applies in Center Map Area Only mode
-            ui.visible('BTN_MAP_LAYOUT', !isPanel);
-            if (!isPanel) setTwoRow('BTN_MAP_LAYOUT', trRhmi(activeLang(), 'Map-area layout (per block)'), 'Move and resize each block on the map');
         }
 
         function isWidgetSettingOn(id) {
@@ -889,50 +869,22 @@ mgu.run({
 
             setTwoRow('STATUS_SUMMARY', stateTag, detailLine);
 
-            const targetNames = {
-                both: trRhmi(lang, 'Cluster + HUD'),
-                cluster: trRhmi(lang, 'Cluster only'),
-                hud: trRhmi(lang, 'HUD only'),
-            };
-            const genLine = (enabled ? tr(lang, 'ui.main.enabled', 'Enabled') : tr(lang, 'ui.main.paused', 'Paused')) + '  |  ' +
-                (targetNames[settings.get('displayTarget') || 'both'] || trRhmi(lang, 'Cluster + HUD')) +
+            const genLine = (enabled ? tr(lang, 'ui.main.enabled', 'Enabled') : tr(lang, 'ui.main.paused', 'Paused')) +
                 '  |  ' + tr(lang, 'ui.main.units', 'Units: {0}', units.system.toUpperCase());
             setTwoRow('TAB_GENERAL', trRhmi(lang, 'General'), genLine);
-
-            const clusExtras = [];
-            if (settings.get('cabinTempDisplay') !== false) clusExtras.push(tr(lang, 'ui.main.cabin', 'Cabin'));
-            if (settings.get('hvSocGauge') !== false && model.profile.vehicleType === 'phev') clusExtras.push(tr(lang, 'ui.main.hvPct', 'HV%'));
-            const clusLine = (settings.get('clusterSlotMode') === 'map_only'
-                ? tr(lang, 'ui.main.map0x100', 'Map 0x100')
-                : tr(lang, 'ui.main.fullPanel', 'Full Panel')) +
-                '  |  ' + tr(lang, 'ui.main.widgets', 'Widgets: {0}', currentWidgetOrderSummary(Boolean(sum.isCharging), lang)) +
-                (clusExtras.length ? ('  |  +' + clusExtras.join('/')) : '');
-            setTwoRow('TAB_CLUSTER', trRhmi(lang, 'Cluster'), clusLine);
-
-            const hwMode = settings.get('hudHeadway') || 'full';
-            const hudLine = tr(lang, 'ui.main.nav', 'Nav: {0}', (settings.get('hudNavMode') || 'own_nav_minimap')) +
-                '  |  ' + tr(lang, 'ui.main.headway', 'Headway: {0}', hwMode) +
-                '  |  ' + (settings.get('hudLine1') || 'efficiency_gear') +
-                '/' + (settings.get('hudLine2') || 'power') +
-                '/' + (settings.get('hudLine3') || 'brake');
-            setTwoRow('TAB_HUD', trRhmi(lang, 'HUD'), hudLine);
-
-            // cluster-plus-tuned: map-area gauges and the Layout studio
-            const gOn = require('./map_gauges').GAUGES.filter((g) => require('./map_gauges').isShown(g, settings.values)).length;
-            setTwoRow('TAB_GAUGES', trRhmi(lang, 'Gauges (map area)'), gOn + ' / ' + require('./map_gauges').GAUGES.length + ' ' + trRhmi(lang, 'shown'));
-            setTwoRow('TAB_WIDGET', trRhmi(lang, 'Home widget'), trRhmi(lang, { drive: 'Ramp gauge and gears', temps: 'Temperatures', phev: 'Battery and ranges' }[settings.get('homeWidget') || 'drive'] || 'Ramp gauge and gears') + '  |  ' + trRhmi(lang, 'Add it on the home screen: widgets, Cluster+'));
-            setTwoRow('TAB_STUDIO', trRhmi(lang, 'Layout studio (map area)'), trRhmi(lang, 'Picture of the map area: place and size each item'));
-
-            const alParts = [];
-            if (settings.get('alertTires') !== false) alParts.push(tr(lang, 'ui.main.tires', 'Tires'));
-            if (settings.get('alertThermals') !== false) alParts.push(tr(lang, 'ui.main.thermals', 'Thermals'));
-            if (settings.get('alertElectrical') !== false) alParts.push(tr(lang, 'ui.main.v12', '12V'));
-            if (settings.get('alertBrakes') !== false) alParts.push(tr(lang, 'ui.main.brakes', 'Brakes'));
-            if (settings.get('alertColdRpm') === true) alParts.push(tr(lang, 'ui.main.coldRpm', 'Cold RPM'));
-            const alLine = (alParts.length ? alParts.join(' + ') : tr(lang, 'ui.main.allOff', 'All Off')) +
-                (model.profile && model.profile.alerts && model.profile.alerts.length
-                    ? ('  |  ' + tr(lang, 'ui.main.activeAlerts', 'Active: {0}', model.profile.alerts.length)) : '');
-            setTwoRow('TAB_ALERTS', trRhmi(lang, 'Alerts'), alLine);
+            // 0.9.48: each gauge page's line lists what its slots hold (sent only when it changes: Ui caches)
+            const slotLine = (edges) => {
+                const names = [];
+                edges.forEach((e) => {
+                    for (let lane = 1; lane <= slotsMod.LANES; lane++) {
+                        const id = settings.get(slotsMod.slotKey(e, lane));
+                        const g = id && id !== 'none' ? slotsMod.SLOT_GAUGES.find((x) => x.id === id) : null;
+                        if (g) names.push(trRhmi(lang, slotsMod.SHORT[g.id] || g.title));
+                    }
+                });
+                return names.length ? names.join(', ') : trRhmi(lang, 'Empty');
+            };
+            SLOT_PAGES.forEach((p) => setTwoRow(p[0], trRhmi(lang, slotsMod.EDGE_TITLES[p[2]]), slotLine([p[2]])));
         }
 
         function updateDiagRows(model) {
@@ -1406,121 +1358,17 @@ mgu.run({
             });
         }
 
-        // cluster-plus-tuned: one sub-menu per map widget (Show, Position X/Y, Size)
-        const mapWidgetsMod = require('./map_widgets');
-        const syncMapWidgetButtons = () => {
-            const lang = activeLang();
-            mapWidgetsMod.WIDGETS.forEach((w) => {
-                const on = mapWidgetsMod.isShown(w, settings.values);
-                const r = mapWidgetsMod.widgetRect(w, settings.values);
-                const size = Number(settings.get(mapWidgetsMod.settingKey(w.id, 'size'))) || 100;
-                setTwoRow('BTN_MW_' + w.id.toUpperCase(), trRhmi(lang, w.title),
-                    on ? ('On  ' + r.x + ', ' + r.y + '  ' + size + '%') : 'Off');
-            });
-        };
-        // cluster-plus-tuned: the graphic gauges' sub-menus (map_gauges.js)
-        const mapGaugesMod = require('./map_gauges');
-        const syncGaugeButtons = () => {
-            const lang = activeLang();
-            mapGaugesMod.GAUGES.forEach((g) => {
-                const on = mapGaugesMod.isShown(g, settings.values);
-                const v = (f, d) => { const x = settings.get('mw_' + g.id + '_' + f); return x === undefined || x === null ? d : x; };
-                const shape = v('style', 'straight') === 'curved' ? ('  curved ' + v('bend', 30) + '°') : '';
-                setTwoRow('BTN_MW_' + g.id.toUpperCase(), trRhmi(lang, g.title),
-                    on ? ('On  ' + v('x', g.x) + ', ' + v('y', g.y) + '  ' + v('size', 100) + '%' + shape) : 'Off');
-            });
-        };
-        ui.onClick('BTN_MAP_LAYOUT', () => {
-            syncMapWidgetButtons();
-            syncGaugeButtons();
-            ui.open('MAP_LAYOUT');
+        // 0.9.48: no drawn editor any more (it blacked out on the car). The gauges sit in slots along the map edges,
+        // picked from short BMW lists; the pages below open them.
+        const GAUGE_PAGES = SLOT_PAGES.map((p) => p[1]).concat(['LOOK']);
+        SLOT_PAGES.concat([['TAB_LOOK', 'LOOK']]).forEach((p) => {
+            ui.onClick(p[0], () => ui.open(p[1]));
         });
-        mapWidgetsMod.WIDGETS.forEach((w) => {
-            ui.onClick('BTN_MW_' + w.id.toUpperCase(), () => {
-                ui.open('MW_' + w.id.toUpperCase());
-            });
-        });
-        mapGaugesMod.GAUGES.forEach((g) => {
-            ui.onClick('BTN_MW_' + g.id.toUpperCase(), () => {
-                ui.open('MW_' + g.id.toUpperCase());
-            });
-        });
-
-        // cluster-plus-tuned: Gauges menu and the Layout studio (layout_studio.js), a drawn picture of the map area
-        const openGauges = () => {
-            syncGaugeButtons();
-            ui.open('GAUGES');
-        };
-        ['TAB_GAUGES', 'BTN_GAUGES_ML'].forEach((b) => ui.onClick(b, openGauges));
-        const { LayoutStudio } = require('./layout_studio');
-        const studio = new LayoutStudio({ settings, renderer, log });
-        let studioTimer = null;
-        const studioPush = () => {
-            try { ui.image('STUDIO_GFX', studio.draw()); } catch (e) { log.warn('studio: ' + ((e && e.stack) || e)); }
-        };
-        const studioRefresh = () => {
-            // settings changed: let the renderer repaint the layers, then the picture
-            tick(Date.now(), true);
-            studioPush();
-        };
-        const openStudio = () => {
-            renderer.studioOpen = true;
-            ui.open('STUDIO');
-            studioRefresh();
-        };
-        ['TAB_STUDIO', 'BTN_STUDIO_ML', 'BTN_STUDIO_G'].forEach((b) => ui.onClick(b, openStudio));
-        const studioButtons = {
-            BTN_LS_NEXT: () => studio.next(1),
-            BTN_LS_LEFT: () => studio.nudge(-1, 0),
-            BTN_LS_RIGHT: () => studio.nudge(1, 0),
-            BTN_LS_UP: () => studio.nudge(0, -1),
-            BTN_LS_DOWN: () => studio.nudge(0, 1),
-            BTN_LS_STEP: () => studio.cycleMode(),
-            BTN_LS_SHOW: () => studio.toggleShow(),
-        };
-        Object.keys(studioButtons).forEach((b) => ui.onClick(b, () => {
-            studioButtons[b]();
-            studioRefresh();
-        }));
-        // cluster-plus-tuned: "Along the map edge" presets set the bar's shape, angle and position
-        settings.onChange((k, v) => {
-            // (and again when its lane, thickness, size or text changes, so it stays on its edge)
-            const m = /^mw_(g_[a-z0-9]+)_(edge|lane|thick|size|label|ticks|icon)$/.exec(k);
-            if (!m) return;
-            const edge = settings.values['mw_' + m[1] + '_edge'];
-            if (!edge || edge === 'free') return;
-            const patch = mapGaugesMod.edgePatch(mapGaugesMod.BY_ID[m[1]], edge, settings.values, m[2] === 'edge');
-            if (patch) Object.keys(patch).forEach((pk) => { if (settings.values[pk] !== patch[pk]) settings.set(pk, patch[pk], 'edge'); });
-        });
-        ui.onClick('BTN_LS_OPTIONS', () => {
-            const it = studio.current();
-            ui.open('MW_' + it.id.toUpperCase());
-        });
-        ui.onVisible((name, shown) => {
-            if (name !== 'STUDIO') return;
-            renderer.studioOpen = shown;
-            if (studioTimer) { clearInterval(studioTimer); studioTimer = null; }
-            if (shown) {
-                if (typeof ui.imageInvalidate === 'function') ui.imageInvalidate();
-                studioRefresh();
-                studioTimer = setInterval(studioPush, 700);
-            }
-        });
-
-        ui.onClick('TAB_WIDGET', () => ui.open('HOME_WIDGET'));
-        ui.onClick('TAB_HUD', () => {
-            syncRampButton();
-            ui.open('HUD');
-        });
-        // cluster-plus-tuned: the HUD ramp gauge's own menu
-        const syncRampButton = () => {
-            const v = settings.get('hudRamp') || 'off';
-            const shows = { power: 'Power', rpm: 'RPM', auto: 'Auto' }[settings.get('rampShows') || 'power'] || 'Power';
-            setTwoRow('BTN_HUD_RAMP', trRhmi(activeLang(), 'Ramp gauge (hybrid)'),
-                v === 'off' ? 'Off' : (shows + '  ' + (Number(settings.get('rampSize')) || 100) + '%' + (settings.get('rampTest') ? '  test sweep' : '')));
-        };
-        ui.onClick('BTN_HUD_RAMP', () => {
-            ui.open('HUD_RAMP');
+        // while a gauge page is open, the gauges show on the map even without a route (as the old studio did)
+        ui.onVisible((name) => {
+            if (GAUGE_PAGES.indexOf(name) < 0) return;
+            const open = GAUGE_PAGES.some((n) => ui.isVisible(n));
+            if (renderer.studioOpen !== open) { renderer.studioOpen = open; tick(Date.now(), true); }
         });
 
         ui.onClick('WIDGET_CHARGING', () => {
@@ -1594,10 +1442,8 @@ mgu.run({
                     applyRhmiLanguage(activeLang(), true);
                     syncAlertPreviewStatus(computeModel(Date.now()));
                 }
-            } else if (name === 'HUD' || name === 'HUD_RAMP' || name === 'MAP_LAYOUT' || String(name).indexOf('MW_') === 0) {
+            } else if (name === 'HUD') {
                 if (shown) applyRhmiLanguage(activeLang(), true);
-                if (shown && name === 'HUD') syncRampButton();
-                if (shown && name === 'MAP_LAYOUT') { syncMapWidgetButtons(); syncGaugeButtons(); }
             } else if (name === 'DIAG') {
                 diagVisible = shown;
                 runtime.diagVisible = shown;
@@ -1612,7 +1458,7 @@ mgu.run({
         applyRhmiLanguage(activeLang(), true);
         tick(Date.now(), true);
 
-        ctx.stop = runtime.cleanup;
+        ctx.stop = () => { runtime.cleanup(); };
         return runtime.cleanup;
     },
 });

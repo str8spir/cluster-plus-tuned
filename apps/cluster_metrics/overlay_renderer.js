@@ -48,6 +48,9 @@ const mapIcons = require('./map_icons');
 const mapWidgets = require('./map_widgets');
 const hudRamp = require('./hud_ramp');
 const mapGauges = require('./map_gauges');
+const slots = require('./slots');
+const legible = require('./legible');
+const gpuBars = require('./gpu_bars');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
 const { computeIceBatteryCharge } = require('./signals');
 const { resolveTempThresholds } = require('./vehicle_profile');
@@ -1071,6 +1074,9 @@ class OverlayRenderer {
     _setVisible(name, vis) {
         const l = this.layers[name];
         if (!l) return;
+        // 0.9.46: a bar's lit part (GPU effect layer) shows and hides with its picture
+        const gb = this._gpuByLayer && this._gpuByLayer[name];
+        if (gb) gb.place(gb.rect, vis);
         if (l.visible !== vis) {
             l.visible = vis;
             if (this.cr) this.cr.set(l.ref, { visible: vis });
@@ -1079,18 +1085,23 @@ class OverlayRenderer {
 
     _upload(name, forceWhole) {
         const l = this.layers[name];
-        if (!l || !this.cr) return;
+        if (!l) return;
+        // cluster-plus-tuned 0.9.45: ver counts the times the picture changed (the quick editor sends a layer's
+        // picture to the centre display again only then)
+        if (!this.cr) { l.ver = (l.ver || 0) + 1; return; }
         const nowBuf = Buffer.from(l.cv.d.buffer, l.cv.d.byteOffset, l.cv.d.length);
         if (forceWhole || !l.prevBuf) {
             this.cr.pixels(l.ref, null, nowBuf);
             l.prevBuf = Buffer.from(nowBuf);
             this.bytesSent += nowBuf.length;
+            l.ver = (l.ver || 0) + 1;
             return;
         }
         const imgW = l.iw || l.rect.w;
         const imgH = l.ih || l.rect.h;
         const rect = changes(l.prevBuf, nowBuf, imgW, imgH);
         if (!rect) return;
+        l.ver = (l.ver || 0) + 1;
         const areaFrac = (rect.w * rect.h) / (imgW * imgH);
         if (areaFrac > 0.72) {
             this.cr.pixels(l.ref, null, nowBuf);
@@ -1123,6 +1134,12 @@ class OverlayRenderer {
         });
         cr.on('refused', (op, ref, reason) => {
             const msg = op + ' ref=' + ref + ': ' + reason;
+            // 0.9.46: a cluster-render that won't take the bars' shader or pictures: the bars go back to pictures
+            if (this._gpuRefs && this._gpuRefs.has(ref) && !this._gpuBarsBroken) {
+                this._gpuBarsBroken = true;
+                this.log.warn('map gauges: the cluster refused the GPU bars (' + msg + '); drawing them as pictures');
+                this._dropGpuBars();
+            }
             if (this.refused.length < 16) this.refused.push(msg);
             this.log.warn('cluster-render refused ' + msg);
         });
@@ -1138,7 +1155,9 @@ class OverlayRenderer {
         const s = settingsObj || {};
         this.slotStatus = inspectClusterSlotConfig(this.confDir);
         const enabled = s.enabled !== false;
-        const targetPref = s.displayTarget || 'both';
+        // cluster-plus-tuned 0.9.48: cluster map area only. The HUD is the separate HUD ramp app, and the full-cluster
+        // 'panel' is gone (on many clusters it shares the HUD's scene, so the HUD could never show beside it).
+        const targetPref = 'cluster';
         const wantHud = enabled && (targetPref === 'both' || targetPref === 'hud');
         const wantCluster = enabled && (targetPref === 'both' || targetPref === 'cluster');
         const wazeOn = this._readWazeStatus(now);
@@ -1153,7 +1172,7 @@ class OverlayRenderer {
         //   - 'panel_only' (default): always render all 5 outer zones + re-implemented Right-Wing Widget on 0x203
         //     whether CarPlay/Waze or BMW Map is active (falls back to 'map' only if 0x202 conflict is present).
         //   - 'map_only': never map 0x203 (leaves KOMBI4's native BC widget active); render on 'map' when wazeOn.
-        const rawSlotMode = s.clusterSlotMode || 'panel_only';
+        const rawSlotMode = 'map_only';
         const clusterSlotMode = rawSlotMode === 'map_only' ? 'map_only' : 'panel_only';
         const canPanel = this.canUsePanel();
         const sleepYield = Boolean(!this.isBench && !t.demo && t.sleepActive);
@@ -2044,7 +2063,7 @@ class OverlayRenderer {
         // 3. MAP SLOT SIDE-BOTTOM OVERLAYS (0x100, contend: false — optional Map-Slot-Only mode)
         // cluster-plus-tuned: 'widgets' (default) draws every reading as its own movable, resizable widget;
         // 'classic' keeps upstream's three fixed blocks.
-        const mapWidgetMode = s.mapLayout !== 'classic';
+        const mapWidgetMode = true;     // 0.9.48: upstream's three fixed blocks are gone
         if (showMapOverlay && mapWidgetMode) {
             MAP_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
             const io = mapIconOpts(s);
@@ -2063,7 +2082,8 @@ class OverlayRenderer {
             const helpers = { COL, drawTextOutline, fitTextLine, formatTemp, cabinHvacPalette, tr };
             mapWidgets.WIDGETS.forEach((spec) => {
                 const name = 'mw_' + spec.id;
-                let want = mapWidgets.isShown(spec, s);
+                // 0.9.48: the text readouts are gone; the slot gauges show the same values
+                let want = false;
                 if (spec.id === 'speed' && !showBelowSpeed) want = false;
                 if (spec.id === 'brake' && !showBrakeRail) want = false;
                 if (spec.id === 'gear' && !gearText) want = false;
@@ -2087,7 +2107,8 @@ class OverlayRenderer {
             };
             this._gaugesOn = true;
             this._lastT = t;
-            this._paintGauges(t, now, false);
+            // 0.9.43: the quick gauges are painted by the fast timer (main.js) once it runs: not twice
+            this._paintGauges(t, now, false, this._fastGauges > 0);
         } else {
             MAP_WIDGET_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
             MAP_GAUGE_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
@@ -2193,17 +2214,20 @@ class OverlayRenderer {
      */
     _uploadTiled(name) {
         const l = this.layers[name];
-        if (!l || !this.cr) return;
+        if (!l) return;
+        if (!this.cr) { l.ver = (l.ver || 0) + 1; return; }
         const now = Buffer.from(l.cv.d.buffer, l.cv.d.byteOffset, l.cv.d.length);
         const w = l.iw || l.rect.w, h = l.ih || l.rect.h;
         if (!l.prevBuf || l.prevBuf.length !== now.length) {
             this.cr.pixels(l.ref, null, now);
             l.prevBuf = Buffer.from(now);
             this.bytesSent += now.length;
+            l.ver = (l.ver || 0) + 1;
             return;
         }
         const rects = tiledChanges(l.prevBuf, now, w, h, 40, 25);
         if (!rects.length) return;
+        l.ver = (l.ver || 0) + 1;
         let area = 0;
         rects.forEach((r) => { area += r.w * r.h; });
         if (rects.length > 16 || area > 0.72 * w * h) {
@@ -2221,29 +2245,62 @@ class OverlayRenderer {
      * cluster-plus-tuned: draws the map gauges that are shown. fastOnly: only the quick ones (gear strip, ramp,
      * brake, regen, power), from t = the last full snapshot with the fast values over it. Never throws.
      */
-    _paintGauges(t, now, fastOnly) {
+    _paintGauges(t, now, fastOnly, skipFast) {
         const base = this._gaugeBase;
         if (!base) return 0;
-        const s = mapGauges.effective(base.s);       // paired bars sit beside their partner
+        // 0.9.43: shape and place are worked out once per settings change, not on every frame
+        let gc = this._gaugeGeo;
+        if (!fastOnly || !gc) {
+            const bs = base.s;
+            if (!this._gaugeKeys || this._gaugeKeysN !== Object.keys(bs).length) {
+                this._gaugeKeys = Object.keys(bs).filter((k) => /^mw_g_|^ramp|^gauge(Contrast|Draw|Size|Fill)$|^slot_|^edge_|^row_|^gearStrip$|^miniRamp$/.test(k));
+                this._gaugeKeysN = Object.keys(bs).length;
+            }
+            let sig = '';
+            for (let i = 0; i < this._gaugeKeys.length; i++) sig += bs[this._gaugeKeys[i]] + '|';
+            if (!gc || gc.base !== bs || gc.sig !== sig) {
+                gc = this._gaugeGeo = { base: bs, sig, s: mapGauges.effective(slots.apply(bs)), by: {} };
+            }
+        }
+        const s = gc.s;                              // paired bars sit beside their partner
         if (!this._gaugeState) this._gaugeState = {};
         if (!this._gaugeSmooth) this._gaugeSmooth = new hudRamp.Smoother(90);
-        const ro = hudRamp.optsFrom(s);
+        const ro = gc.ro || (gc.ro = hudRamp.optsFrom(s));
         let ramp;
         try { ramp = this._gaugeSmooth.step(hudRamp.dataFrom(t, ro), now); } catch (e) { ramp = {}; }
+        // 0.9.46: readable over the shaded map sides (legible.js), and the bars' fill drawn by the cluster's GPU
+        const contrast = legible.MODES.indexOf(s.gaugeContrast) >= 0 ? s.gaugeContrast : 'strong';
+        const strong = contrast !== 'normal';
+        // (not while the quick editor is open: its live picture shows the layers' pictures, so they keep their fill)
+        const gpuOn = (s.gaugeFill || 'gpu') === 'gpu' && !!this.cr && !this._gpuBarsBroken && !this.studioOpen && typeof this.cr.effect === 'function';
+        if (!gpuOn && this._gpuByLayer && Object.keys(this._gpuByLayer).length) this._dropGpuBars();
+        // between full renders the quick snapshot brings the brake force itself (0.9.46)
+        const brake = fastOnly && typeof t.frictionG === 'number' && isFinite(t.frictionG)
+            ? { fg: Math.max(0, t.frictionG), absActive: Boolean(t.absActive) } : base.brake;
         const ctx = {
-            t, units: base.units, thresh: base.thresh, brake: base.brake, ramp, now, rpm: ramp.rpm,
-            COL, formatTemp, drawText: drawTextOutline, shiftRpm: Number(s.rampShiftRpm) || 6000, rampOpts: s,
+            t, units: base.units, thresh: base.thresh, brake, ramp, now, rpm: ramp.rpm,
+            COL: legible.colours(COL, contrast), formatTemp, drawText: legible.textDrawer(contrast, drawTextOutline),
+            shiftRpm: Number(s.rampShiftRpm) || 6000, rampOpts: s, contrast,
         };
+        const blinkOn = Math.floor(now / 90) % 2 === 0;
         let fastShown = 0;
         mapGauges.GAUGES.forEach((spec) => {
             const name = 'mw_' + spec.id;
             try {
-                if (!mapGauges.isShown(spec, s)) { this._setVisible(name, false); return; }
-                const fast = mapGauges.isFast(spec);
-                if (fast) fastShown++;
-                if (fastOnly && !fast) return;
-                const geo = mapGauges.geometry(spec, s);
-                const rect = mapGauges.gaugeRect(spec, s, geo);
+                let g = gc.by[spec.id];
+                if (!g) {
+                    const shown = mapGauges.isShown(spec, s);
+                    const geo = shown ? mapGauges.geometry(spec, s) : null;
+                    g = gc.by[spec.id] = { shown, fast: mapGauges.isFast(spec), geo, rect: geo ? mapGauges.gaugeRect(spec, s, geo) : null };
+                }
+                if (!g.shown) { this._setVisible(name, false); return; }
+                // a GPU bar costs a few bytes a frame: it runs with the quick ones
+                const gpuBar = gpuOn && spec.kind === 'bar' && g.geo && g.geo.look === 'segments';
+                if (gpuBar) g.fast = true;
+                if (g.fast) fastShown++;
+                if (fastOnly && !g.fast) return;
+                if (skipFast && g.fast && this.layers[name] && this.layers[name].prevBuf) { this._setVisible(name, true); return; }
+                const geo = g.geo, rect = g.rect;
                 let layer = this.layers[name];
                 if (layer && (layer.iw !== rect.iw || layer.ih !== rect.ih)) {
                     if (this.cr && typeof this.cr.drop === 'function') this.cr.drop(layer.ref);
@@ -2253,19 +2310,68 @@ class OverlayRenderer {
                 layer = this._ensureOrLocal(name, Object.assign({ target: 'map', klass: 'overlay', contend: false, visible: true, z: 21 }, rect));
                 if (!layer) return;
                 const st = this._gaugeState[spec.id] || (this._gaugeState[spec.id] = {});
-                const k = mapGauges.gaugeKey(spec, ctx, geo);
+                if (gpuBar) {
+                    this._setVisible(name, true);
+                    this._gpuBar(name, spec, geo, rect, layer, st, ctx, now, strong, blinkOn);
+                    return;
+                }
+                if (st.gpu) { st.gpu.drop(); st.gpu = null; delete this._gpuByLayer[name]; st.key = null; }
+                const k = mapGauges.gaugeKey(spec, ctx, geo) + '|' + contrast;
+                this._setVisible(name, true);
                 if (k === null || k !== st.key || st.anim || !layer.prevBuf) {
                     st.anim = mapGauges.paintGauge(spec, layer.cv, geo, ctx, st);
                     st.key = k;
+                    this._uploadTiled(name);         // nothing painted: nothing to compare or send
                 }
-                this._setVisible(name, true);
-                this._uploadTiled(name);
             } catch (e) {
                 if (!this._gaugeErr) { this._gaugeErr = true; this.log.warn('map gauge ' + spec.id + ': ' + (e && e.stack || e)); }
             }
         });
         this._fastGauges = fastShown;
         return fastShown;
+    }
+
+    /**
+     * cluster-plus-tuned 0.9.46: one segmented bar with its fill on the cluster's GPU (gpu_bars.js): the effect layer
+     * made once per shape, the fill as uniforms each frame, the picture (frame, unlit segments, text) only when its
+     * text changes, at most every 250 ms.
+     */
+    _gpuBar(name, spec, geo, rect, layer, st, ctx, now, strong, blinkOn) {
+        const m = mapGauges.barModel(spec.id, ctx);
+        const ramp = gpuBars.baseRamp(m);
+        const shape = [geo.key, layer.ref, layer.iw, layer.ih, strong, ramp ? ramp.join(',') : '-'].join('|');
+        if (!this._gpuByLayer) this._gpuByLayer = {};
+        if (!this._gpuRefs) this._gpuRefs = new Set();
+        if (!st.gpu || st.gpu.key !== shape) {
+            if (st.gpu) st.gpu.drop();
+            st.gpu = new gpuBars.GpuBar(this.cr, {
+                key: shape, maps: gpuBars.maps(geo, m, geo.T, strong), target: 'map', z: 22,
+                x: rect.x, y: rect.y, w: rect.w, h: rect.h, visible: layer.visible !== false,
+            });
+            if (!st.gpu.ok) { this._gpuBarsBroken = true; this.log.warn('map gauges: no GPU bar for ' + spec.id + '; pictures'); return; }
+            [st.gpu.ref, st.gpu.lit, st.gpu.pos].forEach((r) => this._gpuRefs.add(r));
+            this._gpuByLayer[name] = st.gpu;
+            st.key = null;
+        } else {
+            st.gpu.place({ x: rect.x, y: rect.y, w: rect.w, h: rect.h }, layer.visible !== false);
+        }
+        st.gpu.update(gpuBars.uniforms(m, st.gpu.n, blinkOn));
+        const bk = [geo.key, m.label, m.value, String(m.col), ctx.contrast, 'gpu'].join('|');
+        if (bk !== st.key && (!st.key || !layer.prevBuf || now - (st.baseAt || 0) >= 250)) {
+            mapGauges.paintGauge(spec, layer.cv, geo, Object.assign({}, ctx, { litOnGpu: true }), st);
+            st.key = bk;
+            st.baseAt = now;
+            st.anim = false;
+            this._uploadTiled(name);
+        }
+    }
+
+    _dropGpuBars() {
+        const by = this._gpuByLayer || {};
+        Object.keys(by).forEach((n) => { by[n].drop(); });
+        this._gpuByLayer = {};
+        this._gaugeGeo = null;                       // the quick / slow split again
+        Object.keys(this._gaugeState || {}).forEach((id) => { const st = this._gaugeState[id]; if (st.gpu) { st.gpu = null; st.key = null; } });
     }
 
     /** cluster-plus-tuned: the ramp's own faster frames between full renders (main.js). True while it shows. */
@@ -2284,7 +2390,10 @@ class OverlayRenderer {
     rampFps() {
         const st = this._rampState;
         const hud = st && st.show ? Number(st.o.rampFps) || 20 : 0;
-        const map = this._gaugesOn && this._fastGauges > 0 ? 20 : 0;
+        // 0.9.43: 10 frames a second is enough for bars on the map (half the CPU of 20)
+        // 0.9.46: 25 when the bars' fill is drawn by the cluster's GPU (a few bytes a frame, no picture)
+        const gpu = this._gpuByLayer && Object.keys(this._gpuByLayer).length > 0;
+        const map = this._gaugesOn && this._fastGauges > 0 ? (gpu ? 25 : 10) : 0;
         return Math.max(hud, map);
     }
 

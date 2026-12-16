@@ -311,7 +311,8 @@ def build_ui(spec):
         cid = nid()
         state_ids[scr['name']] = cid
         kind = scr.get('kind', 'list')
-        widget = 'LT_State_Laptimer' if kind == 'canvas' else 'LT_State_Wide' if kind in ('settings', 'menu') else 'LT_State_Regular_ContentHidden'
+        widget = ('LT_State_Laptimer' if kind == 'canvas' else 'LT_State_A4A_WelcomeApp' if kind == 'embed'
+                  else 'LT_State_Wide' if kind in ('settings', 'menu') else 'LT_State_Regular_ContentHidden')
         cont = {'type': 'state', 'name': scr['name'], 'components': {}}
         x = ['    <container id="%d" type="state" widget="%s">' % (cid, widget)]
         if main_id is not None and scr.get('parent', True):
@@ -325,6 +326,15 @@ def build_ui(spec):
             bar = [comp('barbutton', b[0], rows=[text_row(b[0], b[1])]) for b in scr.get('buttons', [])]
             if bar:
                 groups.append(('Bar', bar))
+        elif kind == 'embed':
+            # cluster-plus-tuned 0.9.41: mgu-render draws into this page template's box (gpu_menu.js).
+            # 0.9.44: hidden focusable buttons, one per item of the drawn page (as robertn's drawn Store has): the HMI's
+            # focus stays on the page (else mgu-render takes it for covered and the page goes black) and its knob /
+            # push reach the app as focus / press on them
+            n = int(scr.get('proxies', 0))
+            if n:
+                groups.append(('List', [comp('button', '%s_%02d' % (scr.get('proxyPrefix', 'EDP'), i),
+                                             rows=[{'Text': {'value': '', 'type': 'Text'}}], extra_props={3: 3}) for i in range(n)]))
         elif kind == 'settings':
             items = []
             settings_items(items)
@@ -761,7 +771,7 @@ def build_app(root, app_id, preview_only=False, omit_sdk=False, stub_sdk=False):
             if entry.endswith('.js'):
                 dst_name = 'app.js' if entry == 'main.js' else entry
                 shutil.copy(ep, os.path.join(js_dir, dst_name))
-            elif entry.endswith('.pack') or entry in ('LICENSE', 'NOTICE'):
+            elif entry.endswith('.pack') or entry.endswith('.jpg') or entry in ('LICENSE', 'NOTICE'):
                 shutil.copy(ep, os.path.join(js_dir, entry))
 
     lib_src = os.path.join(adir, 'lib')
