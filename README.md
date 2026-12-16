@@ -38,7 +38,7 @@ off, never on the `panel`). Turn Redline's own HUD off while using it. Notes: [d
 
 ![HUD test pattern](docs/images/hud-ramp-test-1.0.0.png)
 
-### Gauges in slots (0.9.48)
+### Gauges in slots (0.9.48, own row controls since 0.9.49)
 
 The map cutout has six places: the **upper and lower slant on each side**, the **top** and the **bottom**. Each has
 two rows: *on the edge*, and a *2nd row* one bar further in (a little shorter, moved away from the corner, so two
@@ -46,11 +46,16 @@ slants' inner rows don't meet). Pick a gauge for each row from a short list. The
 so stacked bars stay parallel. Each place also has **move in / out** (±20 px) and **move along** (±40 px), which
 move both its rows together.
 
+Since **0.9.49** each row can also be set on its own: an **angle** on top of the edge's (±45°, turned about the
+bar's start), **move** left / right and up / down (±80 px in 8 px steps), **fine** (±7 px in 1 px steps) and
+**size** (60–140 %). The bar fill is drawn by the cluster's GPU again (**Gear strip, ramp and look → Bar fill
+drawn by**: Cluster GPU / Pictures); if the cluster refuses it, the app falls back to pictures on its own.
+
+![Rows set on their own](docs/images/rows-0.9.49.png)
+
 | Page | Settings |
 |---|---|
-| Left side gauges | Upper left slant: on the edge / 2nd row / move in-out / move along; the same for the lower left slant |
-| Right side gauges | The same for the upper and lower right slants |
-| Top and bottom gauges | The same for the top and the bottom |
+| Upper left / lower left / upper right / lower right slant, top, bottom (one page each) | Row 1 and row 2 gauge; both rows: move in / out, move along; then for each row on its own: angle (±45°), move left / right and up / down (±80 px), fine (±7 px), size (60–140 %) |
 | Gear strip, ramp and look | Gear strip (off / top / bottom), power ramp, gauge size (70–130 %), readability, ramp shows power or rpm, power unit, icons or text |
 | General | On / off, language, units, temperature thresholds, vehicle, demo data |
 
@@ -77,6 +82,7 @@ Each release is published in the Releases tab with its own notes and pictures. T
 | [0.9.46](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.46) | Readable gauges (halo, Strong look), bar fill drawn by the cluster GPU at 25 fps | [notes](docs/releases/0.9.46.md) |
 | [0.9.47](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.47) | Safety hotfix: gauge fill back to pictures (GPU shader only as a test option), HUD guard-reset note | [notes](docs/releases/0.9.47.md) |
 | [0.9.48](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.48) | Stripped to the map area: gauges in slots along the cutout (two rows per edge, angle from the edge), short lists; no HUD, full cluster, editor, readouts or home widget | [notes](docs/releases/0.9.48.md) |
+| [0.9.49](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.49) | Each gauge row gets its own angle, move, fine move and size (short lists); bar fill by the cluster GPU again by default, pictures as fallback | [notes](docs/releases/0.9.49.md) |
 | [0.9.45](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.45) | Editor redone the Redline way: GPU draw commands, knob held directly | [notes](docs/releases/0.9.45.md) |
 | [0.9.44](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.44) | Editor fixed (no black page), menus 52 → 10 pages | [notes](docs/releases/0.9.44.md) |
 | [0.9.43](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.43) | Less CPU (−70 % for the map gauges) | [notes](docs/releases/0.9.43.md) |

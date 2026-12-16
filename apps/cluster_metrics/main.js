@@ -16,6 +16,9 @@ const fontsMod = require('./lib/fonts');
 const { installStockBmwFonts, warmupCjkAsync, getFontStatus } = require('./bmw_font');
 const { SignalHub } = require('./signals');
 const slotsMod = require('./slots');
+// 0.9.49: one page per place on the map cutout: [main menu row, page, edge]
+const SLOT_PAGES = [['TAB_UL', 'UL', 'upper_l'], ['TAB_LL', 'LL', 'lower_l'], ['TAB_UR', 'UR', 'upper_r'], ['TAB_LR', 'LR', 'lower_r'],
+    ['TAB_TOP', 'TOP', 'top'], ['TAB_BOTTOM', 'BOTTOM', 'bottom']];
 const { EfficiencyTracker } = require('./efficiency');
 const { VehicleProfile } = require('./vehicle_profile');
 const { OverlayRenderer } = require('./overlay_renderer');
@@ -881,9 +884,7 @@ mgu.run({
                 });
                 return names.length ? names.join(', ') : trRhmi(lang, 'Empty');
             };
-            setTwoRow('TAB_LEFT', trRhmi(lang, 'Left side gauges'), slotLine(['upper_l', 'lower_l']));
-            setTwoRow('TAB_RIGHT', trRhmi(lang, 'Right side gauges'), slotLine(['upper_r', 'lower_r']));
-            setTwoRow('TAB_TOPBOT', trRhmi(lang, 'Top and bottom gauges'), slotLine(['top_l', 'top_r', 'bottom_l', 'bottom_r']));
+            SLOT_PAGES.forEach((p) => setTwoRow(p[0], trRhmi(lang, slotsMod.EDGE_TITLES[p[2]]), slotLine([p[2]])));
         }
 
         function updateDiagRows(model) {
@@ -1359,13 +1360,14 @@ mgu.run({
 
         // 0.9.48: no drawn editor any more (it blacked out on the car). The gauges sit in slots along the map edges,
         // picked from short BMW lists; the pages below open them.
-        [['TAB_LEFT', 'LEFT'], ['TAB_RIGHT', 'RIGHT'], ['TAB_TOPBOT', 'TOPBOT'], ['TAB_LOOK', 'LOOK']].forEach((p) => {
+        const GAUGE_PAGES = SLOT_PAGES.map((p) => p[1]).concat(['LOOK']);
+        SLOT_PAGES.concat([['TAB_LOOK', 'LOOK']]).forEach((p) => {
             ui.onClick(p[0], () => ui.open(p[1]));
         });
         // while a gauge page is open, the gauges show on the map even without a route (as the old studio did)
         ui.onVisible((name) => {
-            if (name !== 'LEFT' && name !== 'RIGHT' && name !== 'TOPBOT' && name !== 'LOOK') return;
-            const open = ['LEFT', 'RIGHT', 'TOPBOT', 'LOOK'].some((n) => ui.isVisible(n));
+            if (GAUGE_PAGES.indexOf(name) < 0) return;
+            const open = GAUGE_PAGES.some((n) => ui.isVisible(n));
             if (renderer.studioOpen !== open) { renderer.studioOpen = open; tick(Date.now(), true); }
         });
 

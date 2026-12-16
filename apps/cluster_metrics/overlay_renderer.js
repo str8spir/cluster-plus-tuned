@@ -2253,7 +2253,7 @@ class OverlayRenderer {
         if (!fastOnly || !gc) {
             const bs = base.s;
             if (!this._gaugeKeys || this._gaugeKeysN !== Object.keys(bs).length) {
-                this._gaugeKeys = Object.keys(bs).filter((k) => /^mw_g_|^ramp|^gauge(Contrast|Draw|Size)$|^slot_|^edge_|^gearStrip$|^miniRamp$/.test(k));
+                this._gaugeKeys = Object.keys(bs).filter((k) => /^mw_g_|^ramp|^gauge(Contrast|Draw|Size|Fill)$|^slot_|^edge_|^row_|^gearStrip$|^miniRamp$/.test(k));
                 this._gaugeKeysN = Object.keys(bs).length;
             }
             let sig = '';
@@ -2272,7 +2272,7 @@ class OverlayRenderer {
         const contrast = legible.MODES.indexOf(s.gaugeContrast) >= 0 ? s.gaugeContrast : 'strong';
         const strong = contrast !== 'normal';
         // (not while the quick editor is open: its live picture shows the layers' pictures, so they keep their fill)
-        const gpuOn = s.gaugeDraw === 'gpu_test' && !!this.cr && !this._gpuBarsBroken && !this.studioOpen && typeof this.cr.effect === 'function';
+        const gpuOn = (s.gaugeFill || 'gpu') === 'gpu' && !!this.cr && !this._gpuBarsBroken && !this.studioOpen && typeof this.cr.effect === 'function';
         if (!gpuOn && this._gpuByLayer && Object.keys(this._gpuByLayer).length) this._dropGpuBars();
         // between full renders the quick snapshot brings the brake force itself (0.9.46)
         const brake = fastOnly && typeof t.frictionG === 'number' && isFinite(t.frictionG)

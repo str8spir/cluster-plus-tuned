@@ -303,7 +303,7 @@ function inBox(x, y, box) {
         assert(uiXml.indexOf('widget="LT_CheckBox_1Row"') >= 0, 'GENERAL must include native BMW checkbox switches');
         const uiDesc = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'uiDescription.json'), 'utf8'));
         const names = Object.values(uiDesc.containers || {}).map((c) => c.name);
-        ['MAIN', 'LEFT', 'RIGHT', 'TOPBOT', 'LOOK', 'GENERAL', 'DIAG'].forEach((n) => assert(names.indexOf(n) >= 0, 'screen ' + n));
+        ['MAIN', 'UL', 'LL', 'UR', 'LR', 'TOP', 'BOTTOM', 'LOOK', 'GENERAL', 'DIAG'].forEach((n) => assert(names.indexOf(n) >= 0, 'screen ' + n));
         ['CLUSTER', 'HUD', 'ALERTS', 'EDITOR', 'EDITOR_ITEM', 'BACKDROP_CAL', 'WIDGET_ORDER'].forEach((n) => assert(names.indexOf(n) < 0, 'no screen ' + n + ' (0.9.48)'));
         // short BMW lists only: a long list of values breaks the rotary (m-logo-overlay on an X5 45e)
         const specJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'cluster_metrics', 'app.json'), 'utf8'));
@@ -344,9 +344,9 @@ function inBox(x, y, box) {
             const appVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'cluster_metrics', 'app.json'), 'utf8')).version;
             assert(cellsUpdated.STATUS_SUMMARY.Text1stRow.indexOf('v' + appVer) >= 0,
                 'STATUS_SUMMARY must display running app version v' + appVer + ', got: ' + cellsUpdated.STATUS_SUMMARY.Text1stRow);
-            assert(cellsUpdated.TAB_GENERAL && cellsUpdated.TAB_LEFT && cellsUpdated.TAB_RIGHT && cellsUpdated.TAB_TOPBOT,
+            assert(cellsUpdated.TAB_GENERAL && cellsUpdated.TAB_UL && cellsUpdated.TAB_LR && cellsUpdated.TAB_BOTTOM,
                 'MAIN tabs must populate');
-            assert(/Power/.test(cellsUpdated.TAB_LEFT.Text2ndRow), 'the left page lists its gauges: ' + cellsUpdated.TAB_LEFT.Text2ndRow);
+            assert(/Power/.test(cellsUpdated.TAB_UL.Text2ndRow), 'the upper left page lists its gauges: ' + cellsUpdated.TAB_UL.Text2ndRow);
 
             hu.ui.comp('TAB_GENERAL').emit('action', {});
             await wait(20);
@@ -358,16 +358,16 @@ function inBox(x, y, box) {
             await wait(15);
             assert.strictEqual(hu.settings.get('enabled'), true);
 
-            hu.ui.comp('TAB_LEFT').emit('action', {});
+            hu.ui.comp('TAB_UL').emit('action', {});
             await wait(20);
-            assert(hu.stack.includes('LEFT'), 'TAB_LEFT must open LEFT page');
+            assert(hu.stack.includes('UL'), 'TAB_UL must open the upper left page');
             const regenRow = 1 + ['g_brake', 'g_regen'].indexOf('g_regen');   // row 0 = Empty
             hu.ui.comp('SET_SLOT_UPPER_L_2').emit('action', { row: regenRow });
             await wait(15);
             assert.strictEqual(hu.settings.get('slot_upper_l_2'), 'g_regen');
-            hu.ui.comp('TAB_RIGHT').emit('action', {});
+            hu.ui.comp('TAB_LR').emit('action', {});
             await wait(20);
-            assert(hu.stack.includes('RIGHT'));
+            assert(hu.stack.includes('LR'));
             hu.ui.comp('TAB_LOOK').emit('action', {});
             await wait(20);
             assert(hu.stack.includes('LOOK'));
@@ -1784,7 +1784,7 @@ function inBox(x, y, box) {
                 'SPANISCH__US must trigger Spanish DIAG_LANG with es-MX detail, got: ' + JSON.stringify(diagLang));
             assert.strictEqual(textWrites.SET_ENABLED, 'Activar Cluster+',
                 'SET_ENABLED button label must switch live to Spanish');
-            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Indicadores izquierda' || p[k] === 'Idioma')),
+            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Abajo' || p[k] === 'Idioma')),
                 'StringBundle.setStrings must receive Spanish RHMI strings');
 
             // Fallback to HMIContext2 ('1') when HMIContext yields KEINE_SPRACHE
@@ -1804,7 +1804,7 @@ function inBox(x, y, box) {
             diagLang = cellWrites['DIAG_LANG:0'];
             assert(diagLang && diagLang.Text1stRow.includes('Display Language (Manual: English)'),
                 'Manual EN override must show Manual: English, got: ' + JSON.stringify(diagLang));
-            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Left side gauges')),
+            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Bottom')),
                 'Manual EN override must restore English StringBundle entries');
 
             // Feed car back to ENGLISCH__US, then manually switch SET_LANGUAGE row 2 ('es')
@@ -2199,7 +2199,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 21, 'Expected 21 numeric settings (4 temperatures + 16 edge nudges + gauge size, 0.9.48) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 89, 'Expected 89 numeric settings (4 temperatures + 12 edge nudges + 72 row settings + gauge size, 0.9.49) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -2249,18 +2249,18 @@ function inBox(x, y, box) {
             assert.strictEqual(oilComp.cells['0:Value'], 2, 'coldOilC default 75C must map to step 2');
             assert.strictEqual(oilComp.cells['0:TextDescription'], 'Warm oil threshold: 167\u00b0F');
             assert.strictEqual(hudXComp.cells['0:Value'], 10, 'edge nudge default 0 must map to center step 10');
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Upper left slant: move in / out: 0 px');
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Both rows: move in / out: 0 px');
 
             // Turn HUD horizontal slider right (+10 px -> step 5) and left twice (-10 px -> step 3)
             hudXComp.turn(+1);
             await wait(30);
             assert.strictEqual(hu.settings.get('edge_upper_l_in'), 2);
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Upper left slant: move in / out: +2 px');
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Both rows: move in / out: +2 px');
             hudXComp.turn(-1);
             hudXComp.turn(-1);
             await wait(30);
             assert.strictEqual(hu.settings.get('edge_upper_l_in'), -2);
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Upper left slant: move in / out: -2 px');
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Both rows: move in / out: -2 px');
 
             // Switch units to Metric and turn warm oil threshold slider to 80°C (step 3)
             hu.ui.comp('SET_UNITSYSTEM').emit('action', { row: 2 }); // metric
@@ -2275,7 +2275,7 @@ function inBox(x, y, box) {
             hu.ui.comp('SET_LANGUAGE').emit('action', { row: 2 }); // es
             await wait(50);
             assert.strictEqual(oilComp.cells['0:TextDescription'], 'Umbral de aceite caliente: 80\u00b0C');
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Diagonal superior izquierda: hacia dentro / fuera: -2 px');
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Ambas filas: dentro / fuera: -2 px');
         } finally {
             if (hu.ctx && typeof hu.ctx.stop === 'function') hu.ctx.stop();
             if (prevIpc === undefined) delete process.env.CLUSTER_INFO_DIR; else process.env.CLUSTER_INFO_DIR = prevIpc;
@@ -2746,6 +2746,45 @@ function inBox(x, y, box) {
         // one gauge in two slots: the first one only
         const twice = slots.apply({ slot_upper_l_1: 'g_oil', slot_upper_r_1: 'g_oil' });
         assert.strictEqual(twice.mw_g_oil_edge, 'upper_l');
+    });
+
+    await test('Rows 0.9.49: each row turns about its start, moves, fine-moves and resizes on its own', () => {
+        const slots = require(path.join(APP_DIR, 'slots'));
+        const MG = require(path.join(APP_DIR, 'map_gauges'));
+        const startOf = (v, id) => {
+            const g = MG.BY_ID[id], geo = MG.geometry(g, v), rc = MG.gaugeRect(g, v, geo);
+            const sc = (v['mw_' + id + '_size'] || 100) / 100;
+            return [rc.x + geo.origin[0] * sc, rc.y + geo.origin[1] * sc];
+        };
+        const base = { slot_lower_l_1: 'g_brake', slot_lower_l_2: 'g_regen' };
+        const v0 = MG.effective(slots.apply(base));
+        const s0 = startOf(v0, 'g_brake'), r0 = startOf(v0, 'g_regen');
+        // angle tweak: angle changes, start stays, other row untouched
+        const va = MG.effective(slots.apply(Object.assign({}, base, { row_lower_l_1_ang: -20 })));
+        assert.strictEqual(va.mw_g_brake_angle, MG.EDGES.lower_l.a - 20);
+        assert.strictEqual(va.mw_g_regen_angle, MG.EDGES.lower_l.a);
+        const sa = startOf(va, 'g_brake');
+        assert(Math.hypot(sa[0] - s0[0], sa[1] - s0[1]) <= 3, 'turns about its start');
+        // move + fine move
+        const vm = MG.effective(slots.apply(Object.assign({}, base, { row_lower_l_2_mx: 16, row_lower_l_2_fy: 3 })));
+        const rm = startOf(vm, 'g_regen');
+        assert(Math.abs(rm[0] - r0[0] - 16) <= 1 && Math.abs(rm[1] - r0[1] - 3) <= 1, 'row 2 moved 16/3 px');
+        const sm = startOf(vm, 'g_brake');
+        assert(Math.abs(sm[0] - s0[0]) <= 1 && Math.abs(sm[1] - s0[1]) <= 1, 'row 1 untouched');
+        // size
+        const up = { slot_upper_r_1: 'g_soc' };
+        const u0 = MG.effective(slots.apply(up)), us = MG.effective(slots.apply(Object.assign({}, up, { row_upper_r_1_size: 80 })));
+        assert(us.mw_g_soc_size < u0.mw_g_soc_size, 'row 1 smaller');
+        const a0 = startOf(u0, 'g_soc'), ss = startOf(us, 'g_soc');
+        assert(Math.hypot(ss[0] - a0[0], ss[1] - a0[1]) <= 3, 'shrinks toward its start');
+        // all inside the map at the extremes
+        [{ row_lower_l_1_ang: 45, row_lower_l_1_size: 140, row_lower_l_1_mx: -80 }, { row_lower_l_2_ang: -45, row_lower_l_2_my: 80 }].forEach((o) => {
+            const v = MG.effective(slots.apply(Object.assign({}, base, o)));
+            ['g_brake', 'g_regen'].forEach((id) => {
+                const g = MG.BY_ID[id], rc = MG.gaugeRect(g, v, MG.geometry(g, v));
+                assert(rc.x >= 0 && rc.y >= 0 && rc.x + rc.w <= MG.MAP_W && rc.y + rc.h <= MG.MAP_H, id + ' inside');
+            });
+        });
     });
 
     console.log('\nAll ' + passed + ' tests passed.');

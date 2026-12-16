@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Gauges along the map cutout of the BMW iDrive 7 cluster (map area only, keeps BMW's own widgets): power, regen, brake force, battery, temperatures, g, xDrive split. Pick a gauge per slot; the angle follows the map edge.",
-  "version": "0.9.48",
+  "version": "0.9.49",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -335,18 +335,33 @@
         ],
         [
           "tworow",
-          "TAB_LEFT",
-          "Left side gauges"
+          "TAB_UL",
+          "Upper left slant"
         ],
         [
           "tworow",
-          "TAB_RIGHT",
-          "Right side gauges"
+          "TAB_LL",
+          "Lower left slant"
         ],
         [
           "tworow",
-          "TAB_TOPBOT",
-          "Top and bottom gauges"
+          "TAB_UR",
+          "Upper right slant"
+        ],
+        [
+          "tworow",
+          "TAB_LR",
+          "Lower right slant"
+        ],
+        [
+          "tworow",
+          "TAB_TOP",
+          "Top"
+        ],
+        [
+          "tworow",
+          "TAB_BOTTOM",
+          "Bottom"
         ],
         [
           "tworow",
@@ -366,59 +381,147 @@
       ]
     },
     {
-      "name": "LEFT",
+      "name": "UL",
       "kind": "menu",
-      "title": "Left side gauges",
+      "title": "Upper left slant",
       "repoLink": false,
       "settings": [
         "slot_upper_l_1",
         "slot_upper_l_2",
         "edge_upper_l_in",
         "edge_upper_l_along",
-        "slot_lower_l_1",
-        "slot_lower_l_2",
-        "edge_lower_l_in",
-        "edge_lower_l_along"
+        "row_upper_l_1_ang",
+        "row_upper_l_1_mx",
+        "row_upper_l_1_my",
+        "row_upper_l_1_fx",
+        "row_upper_l_1_fy",
+        "row_upper_l_1_size",
+        "row_upper_l_2_ang",
+        "row_upper_l_2_mx",
+        "row_upper_l_2_my",
+        "row_upper_l_2_fx",
+        "row_upper_l_2_fy",
+        "row_upper_l_2_size"
       ]
     },
     {
-      "name": "RIGHT",
+      "name": "LL",
       "kind": "menu",
-      "title": "Right side gauges",
+      "title": "Lower left slant",
+      "repoLink": false,
+      "settings": [
+        "slot_lower_l_1",
+        "slot_lower_l_2",
+        "edge_lower_l_in",
+        "edge_lower_l_along",
+        "row_lower_l_1_ang",
+        "row_lower_l_1_mx",
+        "row_lower_l_1_my",
+        "row_lower_l_1_fx",
+        "row_lower_l_1_fy",
+        "row_lower_l_1_size",
+        "row_lower_l_2_ang",
+        "row_lower_l_2_mx",
+        "row_lower_l_2_my",
+        "row_lower_l_2_fx",
+        "row_lower_l_2_fy",
+        "row_lower_l_2_size"
+      ]
+    },
+    {
+      "name": "UR",
+      "kind": "menu",
+      "title": "Upper right slant",
       "repoLink": false,
       "settings": [
         "slot_upper_r_1",
         "slot_upper_r_2",
         "edge_upper_r_in",
         "edge_upper_r_along",
-        "slot_lower_r_1",
-        "slot_lower_r_2",
-        "edge_lower_r_in",
-        "edge_lower_r_along"
+        "row_upper_r_1_ang",
+        "row_upper_r_1_mx",
+        "row_upper_r_1_my",
+        "row_upper_r_1_fx",
+        "row_upper_r_1_fy",
+        "row_upper_r_1_size",
+        "row_upper_r_2_ang",
+        "row_upper_r_2_mx",
+        "row_upper_r_2_my",
+        "row_upper_r_2_fx",
+        "row_upper_r_2_fy",
+        "row_upper_r_2_size"
       ]
     },
     {
-      "name": "TOPBOT",
+      "name": "LR",
       "kind": "menu",
-      "title": "Top and bottom gauges",
+      "title": "Lower right slant",
       "repoLink": false,
       "settings": [
-        "slot_top_l_1",
-        "slot_top_l_2",
-        "edge_top_l_in",
-        "edge_top_l_along",
-        "slot_top_r_1",
-        "slot_top_r_2",
-        "edge_top_r_in",
-        "edge_top_r_along",
-        "slot_bottom_l_1",
-        "slot_bottom_l_2",
-        "edge_bottom_l_in",
-        "edge_bottom_l_along",
-        "slot_bottom_r_1",
-        "slot_bottom_r_2",
-        "edge_bottom_r_in",
-        "edge_bottom_r_along"
+        "slot_lower_r_1",
+        "slot_lower_r_2",
+        "edge_lower_r_in",
+        "edge_lower_r_along",
+        "row_lower_r_1_ang",
+        "row_lower_r_1_mx",
+        "row_lower_r_1_my",
+        "row_lower_r_1_fx",
+        "row_lower_r_1_fy",
+        "row_lower_r_1_size",
+        "row_lower_r_2_ang",
+        "row_lower_r_2_mx",
+        "row_lower_r_2_my",
+        "row_lower_r_2_fx",
+        "row_lower_r_2_fy",
+        "row_lower_r_2_size"
+      ]
+    },
+    {
+      "name": "TOP",
+      "kind": "menu",
+      "title": "Top",
+      "repoLink": false,
+      "settings": [
+        "slot_top_1",
+        "slot_top_2",
+        "edge_top_in",
+        "edge_top_along",
+        "row_top_1_ang",
+        "row_top_1_mx",
+        "row_top_1_my",
+        "row_top_1_fx",
+        "row_top_1_fy",
+        "row_top_1_size",
+        "row_top_2_ang",
+        "row_top_2_mx",
+        "row_top_2_my",
+        "row_top_2_fx",
+        "row_top_2_fy",
+        "row_top_2_size"
+      ]
+    },
+    {
+      "name": "BOTTOM",
+      "kind": "menu",
+      "title": "Bottom",
+      "repoLink": false,
+      "settings": [
+        "slot_bottom_1",
+        "slot_bottom_2",
+        "edge_bottom_in",
+        "edge_bottom_along",
+        "row_bottom_1_ang",
+        "row_bottom_1_mx",
+        "row_bottom_1_my",
+        "row_bottom_1_fx",
+        "row_bottom_1_fy",
+        "row_bottom_1_size",
+        "row_bottom_2_ang",
+        "row_bottom_2_mx",
+        "row_bottom_2_my",
+        "row_bottom_2_fx",
+        "row_bottom_2_fy",
+        "row_bottom_2_size"
       ]
     },
     {
@@ -427,6 +530,7 @@
       "title": "Gear strip, ramp and look",
       "repoLink": false,
       "settings": [
+        "gaugeFill",
         "gearStrip",
         "miniRamp",
         "gaugeSize",
@@ -795,8 +899,24 @@
       ]
     },
     {
+      "key": "gaugeFill",
+      "label": "Bar fill drawn by",
+      "type": "choice",
+      "default": "gpu",
+      "options": [
+        [
+          "gpu",
+          "The cluster's GPU (smooth)"
+        ],
+        [
+          "pictures",
+          "Pictures (classic)"
+        ]
+      ]
+    },
+    {
       "key": "slot_upper_l_1",
-      "label": "Upper left slant: on the edge",
+      "label": "Row 1 gauge (on the edge)",
       "type": "choice",
       "default": "g_power",
       "options": [
@@ -888,7 +1008,7 @@
     },
     {
       "key": "slot_upper_l_2",
-      "label": "Upper left slant: 2nd row",
+      "label": "Row 2 gauge (further in)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -979,8 +1099,316 @@
       ]
     },
     {
+      "key": "row_upper_l_1_ang",
+      "label": "Row 1: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_upper_l_1_mx",
+      "label": "Row 1: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_l_1_my",
+      "label": "Row 1: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_l_1_fx",
+      "label": "Row 1: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_l_1_fy",
+      "label": "Row 1: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_l_1_size",
+      "label": "Row 1: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "row_upper_l_2_ang",
+      "label": "Row 2: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_upper_l_2_mx",
+      "label": "Row 2: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_l_2_my",
+      "label": "Row 2: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_l_2_fx",
+      "label": "Row 2: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_l_2_fy",
+      "label": "Row 2: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_l_2_size",
+      "label": "Row 2: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
       "key": "edge_upper_l_in",
-      "label": "Upper left slant: move in / out",
+      "label": "Both rows: move in / out",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1010,7 +1438,7 @@
     },
     {
       "key": "edge_upper_l_along",
-      "label": "Upper left slant: move along",
+      "label": "Both rows: move along",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1040,7 +1468,7 @@
     },
     {
       "key": "slot_lower_l_1",
-      "label": "Lower left slant: on the edge",
+      "label": "Row 1 gauge (on the edge)",
       "type": "choice",
       "default": "g_brake",
       "options": [
@@ -1132,7 +1560,7 @@
     },
     {
       "key": "slot_lower_l_2",
-      "label": "Lower left slant: 2nd row",
+      "label": "Row 2 gauge (further in)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -1223,8 +1651,316 @@
       ]
     },
     {
+      "key": "row_lower_l_1_ang",
+      "label": "Row 1: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_lower_l_1_mx",
+      "label": "Row 1: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_l_1_my",
+      "label": "Row 1: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_l_1_fx",
+      "label": "Row 1: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_l_1_fy",
+      "label": "Row 1: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_l_1_size",
+      "label": "Row 1: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "row_lower_l_2_ang",
+      "label": "Row 2: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_lower_l_2_mx",
+      "label": "Row 2: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_l_2_my",
+      "label": "Row 2: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_l_2_fx",
+      "label": "Row 2: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_l_2_fy",
+      "label": "Row 2: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_l_2_size",
+      "label": "Row 2: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
       "key": "edge_lower_l_in",
-      "label": "Lower left slant: move in / out",
+      "label": "Both rows: move in / out",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1254,7 +1990,7 @@
     },
     {
       "key": "edge_lower_l_along",
-      "label": "Lower left slant: move along",
+      "label": "Both rows: move along",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1284,7 +2020,7 @@
     },
     {
       "key": "slot_upper_r_1",
-      "label": "Upper right slant: on the edge",
+      "label": "Row 1 gauge (on the edge)",
       "type": "choice",
       "default": "g_soc",
       "options": [
@@ -1376,7 +2112,7 @@
     },
     {
       "key": "slot_upper_r_2",
-      "label": "Upper right slant: 2nd row",
+      "label": "Row 2 gauge (further in)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -1467,8 +2203,316 @@
       ]
     },
     {
+      "key": "row_upper_r_1_ang",
+      "label": "Row 1: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_upper_r_1_mx",
+      "label": "Row 1: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_r_1_my",
+      "label": "Row 1: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_r_1_fx",
+      "label": "Row 1: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_r_1_fy",
+      "label": "Row 1: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_r_1_size",
+      "label": "Row 1: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "row_upper_r_2_ang",
+      "label": "Row 2: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_upper_r_2_mx",
+      "label": "Row 2: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_r_2_my",
+      "label": "Row 2: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_upper_r_2_fx",
+      "label": "Row 2: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_r_2_fy",
+      "label": "Row 2: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_upper_r_2_size",
+      "label": "Row 2: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
       "key": "edge_upper_r_in",
-      "label": "Upper right slant: move in / out",
+      "label": "Both rows: move in / out",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1498,7 +2542,7 @@
     },
     {
       "key": "edge_upper_r_along",
-      "label": "Upper right slant: move along",
+      "label": "Both rows: move along",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1528,7 +2572,7 @@
     },
     {
       "key": "slot_lower_r_1",
-      "label": "Lower right slant: on the edge",
+      "label": "Row 1 gauge (on the edge)",
       "type": "choice",
       "default": "g_hvkw",
       "options": [
@@ -1620,7 +2664,7 @@
     },
     {
       "key": "slot_lower_r_2",
-      "label": "Lower right slant: 2nd row",
+      "label": "Row 2 gauge (further in)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -1711,8 +2755,316 @@
       ]
     },
     {
+      "key": "row_lower_r_1_ang",
+      "label": "Row 1: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_lower_r_1_mx",
+      "label": "Row 1: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_r_1_my",
+      "label": "Row 1: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_r_1_fx",
+      "label": "Row 1: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_r_1_fy",
+      "label": "Row 1: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_r_1_size",
+      "label": "Row 1: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "row_lower_r_2_ang",
+      "label": "Row 2: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_lower_r_2_mx",
+      "label": "Row 2: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_r_2_my",
+      "label": "Row 2: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_lower_r_2_fx",
+      "label": "Row 2: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_r_2_fy",
+      "label": "Row 2: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_lower_r_2_size",
+      "label": "Row 2: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
       "key": "edge_lower_r_in",
-      "label": "Lower right slant: move in / out",
+      "label": "Both rows: move in / out",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1742,7 +3094,7 @@
     },
     {
       "key": "edge_lower_r_along",
-      "label": "Lower right slant: move along",
+      "label": "Both rows: move along",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1771,8 +3123,8 @@
       ]
     },
     {
-      "key": "slot_top_l_1",
-      "label": "Top, left: on the edge",
+      "key": "slot_top_1",
+      "label": "Row 1 gauge (on the edge)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -1863,8 +3215,8 @@
       ]
     },
     {
-      "key": "slot_top_l_2",
-      "label": "Top, left: 2nd row",
+      "key": "slot_top_2",
+      "label": "Row 2 gauge (further in)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -1955,8 +3307,316 @@
       ]
     },
     {
-      "key": "edge_top_l_in",
-      "label": "Top, left: move in / out",
+      "key": "row_top_1_ang",
+      "label": "Row 1: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_top_1_mx",
+      "label": "Row 1: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_top_1_my",
+      "label": "Row 1: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_top_1_fx",
+      "label": "Row 1: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_top_1_fy",
+      "label": "Row 1: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_top_1_size",
+      "label": "Row 1: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "row_top_2_ang",
+      "label": "Row 2: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_top_2_mx",
+      "label": "Row 2: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_top_2_my",
+      "label": "Row 2: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_top_2_fx",
+      "label": "Row 2: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_top_2_fy",
+      "label": "Row 2: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_top_2_size",
+      "label": "Row 2: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "edge_top_in",
+      "label": "Both rows: move in / out",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1985,8 +3645,8 @@
       ]
     },
     {
-      "key": "edge_top_l_along",
-      "label": "Top, left: move along",
+      "key": "edge_top_along",
+      "label": "Both rows: move along",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -2015,8 +3675,8 @@
       ]
     },
     {
-      "key": "slot_top_r_1",
-      "label": "Top, right: on the edge",
+      "key": "slot_bottom_1",
+      "label": "Row 1 gauge (on the edge)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -2107,8 +3767,8 @@
       ]
     },
     {
-      "key": "slot_top_r_2",
-      "label": "Top, right: 2nd row",
+      "key": "slot_bottom_2",
+      "label": "Row 2 gauge (further in)",
       "type": "choice",
       "default": "none",
       "options": [
@@ -2199,496 +3859,316 @@
       ]
     },
     {
-      "key": "edge_top_r_in",
-      "label": "Top, right: move in / out",
+      "key": "row_bottom_1_ang",
+      "label": "Row 1: angle",
       "type": "number",
-      "unit": "px",
+      "unit": "°",
       "default": 0,
       "steps": [
-        -20,
-        -18,
-        -16,
-        -14,
-        -12,
-        -10,
-        -8,
-        -6,
-        -4,
-        -2,
-        0,
-        2,
-        4,
-        6,
-        8,
-        10,
-        12,
-        14,
-        16,
-        18,
-        20
-      ]
-    },
-    {
-      "key": "edge_top_r_along",
-      "label": "Top, right: move along",
-      "type": "number",
-      "unit": "px",
-      "default": 0,
-      "steps": [
+        -45,
         -40,
-        -36,
-        -32,
-        -28,
-        -24,
+        -35,
+        -30,
+        -25,
         -20,
-        -16,
-        -12,
-        -8,
-        -4,
-        0,
-        4,
-        8,
-        12,
-        16,
-        20,
-        24,
-        28,
-        32,
-        36,
-        40
-      ]
-    },
-    {
-      "key": "slot_bottom_l_1",
-      "label": "Bottom, left: on the edge",
-      "type": "choice",
-      "default": "none",
-      "options": [
-        [
-          "none",
-          "Empty"
-        ],
-        [
-          "g_brake",
-          "Brake force"
-        ],
-        [
-          "g_regen",
-          "Regen"
-        ],
-        [
-          "g_power",
-          "Power"
-        ],
-        [
-          "g_oil",
-          "Oil temp"
-        ],
-        [
-          "g_cool",
-          "Coolant temp"
-        ],
-        [
-          "g_gbx",
-          "Gearbox oil temp"
-        ],
-        [
-          "g_btemp",
-          "Battery temp"
-        ],
-        [
-          "g_soc",
-          "Battery charge"
-        ],
-        [
-          "g_rpm",
-          "Rpm / shift"
-        ],
-        [
-          "g_hvkw",
-          "Battery power"
-        ],
-        [
-          "g_pedal",
-          "Accelerator pedal"
-        ],
-        [
-          "g_torque",
-          "Engine torque"
-        ],
-        [
-          "g_boost",
-          "Boost"
-        ],
-        [
-          "g_glat",
-          "Cornering g"
-        ],
-        [
-          "g_glong",
-          "Accel / brake g"
-        ],
-        [
-          "g_iat",
-          "Intake air temp"
-        ],
-        [
-          "g_v12",
-          "12V battery"
-        ],
-        [
-          "g_erange",
-          "Electric range"
-        ],
-        [
-          "g_front",
-          "xDrive front"
-        ],
-        [
-          "g_rear",
-          "xDrive rear"
-        ]
-      ]
-    },
-    {
-      "key": "slot_bottom_l_2",
-      "label": "Bottom, left: 2nd row",
-      "type": "choice",
-      "default": "none",
-      "options": [
-        [
-          "none",
-          "Empty"
-        ],
-        [
-          "g_brake",
-          "Brake force"
-        ],
-        [
-          "g_regen",
-          "Regen"
-        ],
-        [
-          "g_power",
-          "Power"
-        ],
-        [
-          "g_oil",
-          "Oil temp"
-        ],
-        [
-          "g_cool",
-          "Coolant temp"
-        ],
-        [
-          "g_gbx",
-          "Gearbox oil temp"
-        ],
-        [
-          "g_btemp",
-          "Battery temp"
-        ],
-        [
-          "g_soc",
-          "Battery charge"
-        ],
-        [
-          "g_rpm",
-          "Rpm / shift"
-        ],
-        [
-          "g_hvkw",
-          "Battery power"
-        ],
-        [
-          "g_pedal",
-          "Accelerator pedal"
-        ],
-        [
-          "g_torque",
-          "Engine torque"
-        ],
-        [
-          "g_boost",
-          "Boost"
-        ],
-        [
-          "g_glat",
-          "Cornering g"
-        ],
-        [
-          "g_glong",
-          "Accel / brake g"
-        ],
-        [
-          "g_iat",
-          "Intake air temp"
-        ],
-        [
-          "g_v12",
-          "12V battery"
-        ],
-        [
-          "g_erange",
-          "Electric range"
-        ],
-        [
-          "g_front",
-          "xDrive front"
-        ],
-        [
-          "g_rear",
-          "xDrive rear"
-        ]
-      ]
-    },
-    {
-      "key": "edge_bottom_l_in",
-      "label": "Bottom, left: move in / out",
-      "type": "number",
-      "unit": "px",
-      "default": 0,
-      "steps": [
-        -20,
-        -18,
-        -16,
-        -14,
-        -12,
+        -15,
         -10,
-        -8,
-        -6,
-        -4,
-        -2,
+        -5,
         0,
-        2,
-        4,
-        6,
-        8,
+        5,
         10,
-        12,
-        14,
-        16,
-        18,
-        20
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
       ]
     },
     {
-      "key": "edge_bottom_l_along",
-      "label": "Bottom, left: move along",
+      "key": "row_bottom_1_mx",
+      "label": "Row 1: move left / right",
       "type": "number",
       "unit": "px",
       "default": 0,
       "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
         -40,
-        -36,
         -32,
-        -28,
         -24,
-        -20,
         -16,
-        -12,
         -8,
-        -4,
         0,
-        4,
         8,
-        12,
         16,
-        20,
         24,
-        28,
         32,
-        36,
-        40
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
       ]
     },
     {
-      "key": "slot_bottom_r_1",
-      "label": "Bottom, right: on the edge",
-      "type": "choice",
-      "default": "none",
-      "options": [
-        [
-          "none",
-          "Empty"
-        ],
-        [
-          "g_brake",
-          "Brake force"
-        ],
-        [
-          "g_regen",
-          "Regen"
-        ],
-        [
-          "g_power",
-          "Power"
-        ],
-        [
-          "g_oil",
-          "Oil temp"
-        ],
-        [
-          "g_cool",
-          "Coolant temp"
-        ],
-        [
-          "g_gbx",
-          "Gearbox oil temp"
-        ],
-        [
-          "g_btemp",
-          "Battery temp"
-        ],
-        [
-          "g_soc",
-          "Battery charge"
-        ],
-        [
-          "g_rpm",
-          "Rpm / shift"
-        ],
-        [
-          "g_hvkw",
-          "Battery power"
-        ],
-        [
-          "g_pedal",
-          "Accelerator pedal"
-        ],
-        [
-          "g_torque",
-          "Engine torque"
-        ],
-        [
-          "g_boost",
-          "Boost"
-        ],
-        [
-          "g_glat",
-          "Cornering g"
-        ],
-        [
-          "g_glong",
-          "Accel / brake g"
-        ],
-        [
-          "g_iat",
-          "Intake air temp"
-        ],
-        [
-          "g_v12",
-          "12V battery"
-        ],
-        [
-          "g_erange",
-          "Electric range"
-        ],
-        [
-          "g_front",
-          "xDrive front"
-        ],
-        [
-          "g_rear",
-          "xDrive rear"
-        ]
+      "key": "row_bottom_1_my",
+      "label": "Row 1: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
       ]
     },
     {
-      "key": "slot_bottom_r_2",
-      "label": "Bottom, right: 2nd row",
-      "type": "choice",
-      "default": "none",
-      "options": [
-        [
-          "none",
-          "Empty"
-        ],
-        [
-          "g_brake",
-          "Brake force"
-        ],
-        [
-          "g_regen",
-          "Regen"
-        ],
-        [
-          "g_power",
-          "Power"
-        ],
-        [
-          "g_oil",
-          "Oil temp"
-        ],
-        [
-          "g_cool",
-          "Coolant temp"
-        ],
-        [
-          "g_gbx",
-          "Gearbox oil temp"
-        ],
-        [
-          "g_btemp",
-          "Battery temp"
-        ],
-        [
-          "g_soc",
-          "Battery charge"
-        ],
-        [
-          "g_rpm",
-          "Rpm / shift"
-        ],
-        [
-          "g_hvkw",
-          "Battery power"
-        ],
-        [
-          "g_pedal",
-          "Accelerator pedal"
-        ],
-        [
-          "g_torque",
-          "Engine torque"
-        ],
-        [
-          "g_boost",
-          "Boost"
-        ],
-        [
-          "g_glat",
-          "Cornering g"
-        ],
-        [
-          "g_glong",
-          "Accel / brake g"
-        ],
-        [
-          "g_iat",
-          "Intake air temp"
-        ],
-        [
-          "g_v12",
-          "12V battery"
-        ],
-        [
-          "g_erange",
-          "Electric range"
-        ],
-        [
-          "g_front",
-          "xDrive front"
-        ],
-        [
-          "g_rear",
-          "xDrive rear"
-        ]
+      "key": "row_bottom_1_fx",
+      "label": "Row 1: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
       ]
     },
     {
-      "key": "edge_bottom_r_in",
-      "label": "Bottom, right: move in / out",
+      "key": "row_bottom_1_fy",
+      "label": "Row 1: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_bottom_1_size",
+      "label": "Row 1: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "row_bottom_2_ang",
+      "label": "Row 2: angle",
+      "type": "number",
+      "unit": "°",
+      "default": 0,
+      "steps": [
+        -45,
+        -40,
+        -35,
+        -30,
+        -25,
+        -20,
+        -15,
+        -10,
+        -5,
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45
+      ]
+    },
+    {
+      "key": "row_bottom_2_mx",
+      "label": "Row 2: move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_bottom_2_my",
+      "label": "Row 2: move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -80,
+        -72,
+        -64,
+        -56,
+        -48,
+        -40,
+        -32,
+        -24,
+        -16,
+        -8,
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80
+      ]
+    },
+    {
+      "key": "row_bottom_2_fx",
+      "label": "Row 2: fine left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_bottom_2_fy",
+      "label": "Row 2: fine up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "key": "row_bottom_2_size",
+      "label": "Row 2: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140
+      ]
+    },
+    {
+      "key": "edge_bottom_in",
+      "label": "Both rows: move in / out",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -2717,8 +4197,8 @@
       ]
     },
     {
-      "key": "edge_bottom_r_along",
-      "label": "Bottom, right: move along",
+      "key": "edge_bottom_along",
+      "label": "Both rows: move along",
       "type": "number",
       "unit": "px",
       "default": 0,

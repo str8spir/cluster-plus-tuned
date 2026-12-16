@@ -33,6 +33,16 @@ const SHORT = {
 const DEFAULT_SLOTS = { upper_l_1: 'g_power', lower_l_1: 'g_brake', upper_r_1: 'g_soc', lower_r_1: 'g_hvkw' };
 
 const slotKey = (edge, lane) => 'slot_' + edge + '_' + lane;
+// 0.9.49: each row's own fine-tuning (Sorin: the slots alone took away too much freedom). Short lists only.
+const rowKey = (edge, lane, f) => 'row_' + edge + '_' + lane + '_' + f;
+const ROW_FIELDS = [
+    ['ang', 'angle', '\u00b0', -45, 45, 5],
+    ['mx', 'move left / right', 'px', -80, 80, 8],
+    ['my', 'move up / down', 'px', -80, 80, 8],
+    ['fx', 'fine left / right', 'px', -7, 7, 1],
+    ['fy', 'fine up / down', 'px', -7, 7, 1],
+    ['size', 'size', '%', 60, 140, 10],
+];
 const nudgeKey = (edge, f) => 'edge_' + edge + '_' + f;
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const range = (a, b, st) => { const r = []; for (let v = a; v <= b; v += st) r.push(v); return r; };
@@ -43,11 +53,17 @@ function settingsSchema() {
     const opts = [['none', 'Empty']].concat(SLOT_GAUGES.map((g) => [g.id, SHORT[g.id] || g.title]));
     EDGES.forEach((e) => {
         for (let lane = 1; lane <= LANES; lane++) {
-            out.push({ key: slotKey(e, lane), label: EDGE_TITLES[e] + (lane === 1 ? ': on the edge' : ': 2nd row'), type: 'choice',
+            out.push({ key: slotKey(e, lane), label: lane === 1 ? 'Row 1 gauge (on the edge)' : 'Row 2 gauge (further in)', type: 'choice',
                 default: DEFAULT_SLOTS[e + '_' + lane] || 'none', options: opts });
         }
-        out.push({ key: nudgeKey(e, 'in'), label: EDGE_TITLES[e] + ': move in / out', type: 'number', unit: 'px', default: 0, steps: range(-20, 20, 2) });
-        out.push({ key: nudgeKey(e, 'along'), label: EDGE_TITLES[e] + ': move along', type: 'number', unit: 'px', default: 0, steps: range(-40, 40, 4) });
+        for (let lane = 1; lane <= LANES; lane++) {
+            ROW_FIELDS.forEach((f) => {
+                out.push({ key: rowKey(e, lane, f[0]), label: (lane === 1 ? 'Row 1: ' : 'Row 2: ') + f[1], type: 'number', unit: f[2],
+                    default: f[0] === 'size' ? 100 : 0, steps: range(f[3], f[4], f[5]) });
+            });
+        }
+        out.push({ key: nudgeKey(e, 'in'), label: 'Both rows: move in / out', type: 'number', unit: 'px', default: 0, steps: range(-20, 20, 2) });
+        out.push({ key: nudgeKey(e, 'along'), label: 'Both rows: move along', type: 'number', unit: 'px', default: 0, steps: range(-40, 40, 4) });
     });
     out.push({ key: 'gaugeSize', label: 'Gauge size', type: 'number', unit: '%', default: 100, steps: range(70, 130, 10) });
     out.push({ key: 'gearStrip', label: 'Gear strip', type: 'choice', default: 'off', options: [['off', 'Off'], ['top', 'Top of the map'], ['bottom', 'Bottom of the map']] });
@@ -66,6 +82,7 @@ function apply(s) {
     EDGES.forEach((e) => {
         for (let lane = 1; lane <= LANES; lane++) sig += '|' + s[slotKey(e, lane)];
         sig += '|' + s[nudgeKey(e, 'in')] + ',' + s[nudgeKey(e, 'along')];
+        for (let lane = 1; lane <= LANES; lane++) ROW_FIELDS.forEach((f) => { sig += ',' + s[rowKey(e, lane, f[0])]; });
     });
     if (sigCache.base === s && sigCache.key === sig) return sigCache.out;
     const out = Object.create(s);
@@ -74,6 +91,7 @@ function apply(s) {
     const size = Math.max(70, Math.min(130, Number(s.gaugeSize) || 100));
     const used = {};
     const placed = [];
+    const rows = [];
     EDGES.forEach((e) => {
         const E = MG.EDGES[e];
         const a = E.a * Math.PI / 180;
@@ -108,13 +126,14 @@ function apply(s) {
             out[k(id, 'fx')] = 0;
             out[k(id, 'fy')] = 0;
             placed.push(id);
+            rows.push({ id, e, lane });
         }
         // a canvas past the map's side is pushed back in by gaugeRect. Done per bar, that would shift one lane and
         // not the other (stacked bars no longer parallel), so the whole edge moves by the largest push instead.
         let px = 0, py = 0;
         placed.forEach((id) => {
             const g = MG.BY_ID[id], geo = MG.geometry(g, out);
-            const sc = size / 100, w = Math.round(geo.w * sc), h = Math.round(geo.h * sc);
+            const sc = out[k(id, 'size')] / 100, w = Math.round(geo.w * sc), h = Math.round(geo.h * sc);
             const x = out[k(id, 'x')] - Math.round(geo.pad[0] * sc), y = out[k(id, 'y')] - Math.round(geo.pad[1] * sc);
             const cx = Math.min(Math.max(x, 0), MG.MAP_W - w) - x, cy = Math.min(Math.max(y, 0), MG.MAP_H - h) - y;
             if (Math.abs(cx) > Math.abs(px)) px = cx;
@@ -122,6 +141,25 @@ function apply(s) {
         });
         if (px || py) placed.forEach((id) => { out[k(id, 'x')] += px; out[k(id, 'y')] += py; });
         placed.length = 0;
+    });
+    // 0.9.49: the row's own angle (turned about the bar's start), size (about the start too) and moves
+    rows.forEach((r) => {
+        const id = r.id, g = MG.BY_ID[id];
+        const num = (f, d) => { const v = Number(s[rowKey(r.e, r.lane, f)]); return isNum(v) ? v : d; };
+        const dAng = Math.max(-45, Math.min(45, num('ang', 0)));
+        const rs = Math.max(60, Math.min(140, num('size', 100)));
+        const mx = num('mx', 0) + num('fx', 0), my = num('my', 0) + num('fy', 0);
+        if (!dAng && rs === 100 && !mx && !my) return;
+        const geo0 = MG.geometry(g, out), sc0 = out[k(id, 'size')] / 100;
+        const sx = out[k(id, 'x')] - geo0.pad[0] * sc0 + geo0.origin[0] * sc0;
+        const sy = out[k(id, 'y')] - geo0.pad[1] * sc0 + geo0.origin[1] * sc0;
+        const ang = MG.EDGES[r.e].a + dAng;
+        out[k(id, 'angle')] = ang;
+        out[k(id, 'label')] = ang !== 0 ? 'along' : 'inline';
+        out[k(id, 'size')] = Math.round(out[k(id, 'size')] * rs / 100);
+        const geo1 = MG.geometry(g, out), sc1 = out[k(id, 'size')] / 100;
+        out[k(id, 'x')] = Math.round(sx + mx - (geo1.origin[0] - geo1.pad[0]) * sc1);
+        out[k(id, 'y')] = Math.round(sy + my - (geo1.origin[1] - geo1.pad[1]) * sc1);
     });
     const gs = s.gearStrip || 'off';
     out[k('g_gears', 'show')] = gs !== 'off';
@@ -137,4 +175,4 @@ function apply(s) {
     return out;
 }
 
-module.exports = { EDGES, LANES, EDGE_TITLES, SHORT, SLOT_GAUGES, DEFAULT_SLOTS, slotKey, nudgeKey, settingsSchema, apply };
+module.exports = { EDGES, LANES, EDGE_TITLES, SHORT, SLOT_GAUGES, DEFAULT_SLOTS, ROW_FIELDS, slotKey, rowKey, nudgeKey, settingsSchema, apply };
