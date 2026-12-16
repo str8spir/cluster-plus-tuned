@@ -7990,7 +7990,7 @@ function inBox(x, y, box) {
         const gb = require(path.join(APP_DIR, 'gpu_bars'));
         const spec = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
         assert.strictEqual(spec.settings.find((x) => x.key === 'gaugeContrast').default, 'strong');
-        assert.strictEqual(spec.settings.find((x) => x.key === 'gaugeDraw').default, 'gpu');
+        assert.strictEqual(spec.settings.find((x) => x.key === 'gaugeDraw').default, 'pictures');
         // halo text: drawn once, then copied (same width as asked, cached)
         const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
         const cv = new Canvas(200, 60);
@@ -8000,7 +8000,7 @@ function inBox(x, y, box) {
         for (let i = 0; i < cv.d.length; i += 4) { if (cv.d[i + 3] > 100 && cv.d[i] < 40) dark++; if (cv.d[i] > 200) lit++; }
         assert(dark > lit / 2 && lit > 30, 'a dark halo round the light glyphs ' + dark + ' / ' + lit);
         // the renderer with a stand-in cluster-render
-        const s = {}; spec.settings.forEach((x) => { s[x.key] = x.default; });
+        const s = {}; spec.settings.forEach((x) => { s[x.key] = x.default; }); s.gaugeDraw = 'gpu_test';
         Object.assign(s, { enabled: true, displayTarget: 'cluster', clusterSlotMode: 'map_only', mapLayout: 'widgets' });
         Object.keys(s).filter((k) => /^mw_[a-z0-9]+_show$/.test(k) && !/^mw_g_/.test(k)).forEach((k) => { s[k] = false; });
         s.mw_g_brake_show = true; s.mw_g_oil_show = true;

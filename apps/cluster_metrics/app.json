@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.46",
+  "version": "0.9.47",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -2096,10 +2096,10 @@
       "key": "gaugeDraw",
       "label": "Gauge drawing",
       "type": "choice",
-      "default": "gpu",
+      "default": "pictures",
       "options": [
-        ["gpu", "Cluster GPU (smooth, 25 fps)"],
-        ["pictures", "Pictures (classic, 10 fps)"]
+        ["pictures", "Pictures (safe, 10 fps)"],
+        ["gpu_test", "Cluster GPU (test only)"]
       ]
     },
     {

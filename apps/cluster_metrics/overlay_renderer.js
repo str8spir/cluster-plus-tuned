@@ -2268,7 +2268,7 @@ class OverlayRenderer {
         const contrast = legible.MODES.indexOf(s.gaugeContrast) >= 0 ? s.gaugeContrast : 'strong';
         const strong = contrast !== 'normal';
         // (not while the quick editor is open: its live picture shows the layers' pictures, so they keep their fill)
-        const gpuOn = s.gaugeDraw !== 'pictures' && !!this.cr && !this._gpuBarsBroken && !this.studioOpen && typeof this.cr.effect === 'function';
+        const gpuOn = s.gaugeDraw === 'gpu_test' && !!this.cr && !this._gpuBarsBroken && !this.studioOpen && typeof this.cr.effect === 'function';
         if (!gpuOn && this._gpuByLayer && Object.keys(this._gpuByLayer).length) this._dropGpuBars();
         // between full renders the quick snapshot brings the brake force itself (0.9.46)
         const brake = fastOnly && typeof t.frictionG === 'number' && isFinite(t.frictionG)
