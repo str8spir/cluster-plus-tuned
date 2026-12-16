@@ -71,9 +71,27 @@ function blit(dst, src, x, y, w, h) {
     }
 }
 
-/** A dark stand-in for the map: a few streets and a route, so placement reads like the cluster. */
+/** Sorin's photo of the G05 cluster's map area (2026-12-16), cropped to the 1088 x 480 map slot: the real cutout. */
+let backdrop;
+function photoBackdrop() {
+    if (backdrop !== undefined) return backdrop;
+    backdrop = null;
+    try {
+        const img = require('./image_decode').decodeImage(require('fs').readFileSync(require('path').join(__dirname, 'map_backdrop.jpg')));
+        if (img && img.w && img.h) {
+            const c = new Canvas(img.w, img.h);
+            c.d.set(img.rgba.subarray(0, c.d.length));
+            backdrop = c;
+        }
+    } catch (e) { backdrop = null; }
+    return backdrop;
+}
+
+/** The map area behind the gauges: the photo of the real cluster, else a dark stand-in with a few streets. */
 function paintMapBackdrop(cv) {
     const w = mapGauges.MAP_W, h = mapGauges.MAP_H;
+    const ph = photoBackdrop();
+    if (ph) { blit(cv, ph, MX, MY, w, h); cv.strokeRoundRect(MX, MY, w, h, 18, 2, [60, 70, 86, 255]); return; }
     cv.roundRect(MX, MY, w, h, 18, [14, 18, 24, 255]);
     const road = [30, 38, 50, 255];
     [[0.05, 0.78, 0.98, 0.62], [0.18, 0.0, 0.36, 1.0], [0.62, 0.0, 0.7, 1.0], [0.0, 0.3, 1.0, 0.38], [0.82, 0.0, 0.92, 1.0]].forEach((r) => {
