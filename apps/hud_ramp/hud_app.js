@@ -1,0 +1,223 @@
+'use strict';
+/**
+ * hud_app.js - HUD ramp (hybrid): the ramp gauge of Cluster+ (tuned), on the head-up display, as its own app.
+ *
+ * Drawn the way Redline (cauliflowermossgrape/idrive7-apps, MIT) draws its HUD, which works on the car:
+ *   - one picture layer on cluster-render's `hud` target (class overlay, z 0), never a shader: the HUD is drawn by
+ *     the instrument cluster's chip, and a heavy shader restarted a cluster (Redline 1.16);
+ *   - only the changed part of the picture is sent, and only when it changed;
+ *   - no new HUD layer while the car is off (vehicle state 5 or lower) or its drive readiness is starting (8) or
+ *     ending (12), and the layer is dropped at 12 / 5 and lower: cluster-render's mapping guard counts the cluster
+ *     going away within 10 s of the HUD being mapped as a strike, and two turn the HUD off for good;
+ *   - nothing on cluster-render's `panel` target (it can share the HUD's scene) and nothing on `map`;
+ *   - a test pattern (frame over the whole HUD + a sample gauge) to check the HUD while parked.
+ *
+ * Strict Node 8.16.2 (ES2017): no optional chaining, no ??, no dependencies.
+ */
+
+const fontsMod = require('./lib/fonts');
+const { Canvas } = require('./lib/canvas');
+const { installStockBmwFonts } = require('./bmw_font');
+const { SignalHub } = require('./signals');
+const hudRamp = require('./hud_ramp');
+
+let ClusterRender = null;
+try { ClusterRender = require('./lib/upstream/cluster_render_client'); } catch (e) { ClusterRender = null; }
+if (ClusterRender && ClusterRender.ClusterRender) ClusterRender = ClusterRender.ClusterRender;
+
+const SCENE = { w: 800, h: 480 };
+const isNum = (x) => typeof x === 'number' && isFinite(x);
+const FPS = 15;
+
+/** The rectangle of one frame that changed (rows and columns), or null. */
+function changedRect(prev, now, w, h) {
+    let y0 = -1, y1 = -1, x0 = w, x1 = -1;
+    const row = w * 4;
+    for (let y = 0; y < h; y++) {
+        const o = y * row;
+        let same = true;
+        for (let i = 0; i < row; i += 4) {
+            if (prev[o + i] !== now[o + i] || prev[o + i + 1] !== now[o + i + 1] || prev[o + i + 2] !== now[o + i + 2] || prev[o + i + 3] !== now[o + i + 3]) {
+                same = false;
+                const x = i / 4;
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+            }
+        }
+        if (!same) { if (y0 < 0) y0 = y; y1 = y; }
+    }
+    if (y0 < 0) return null;
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+function packRect(buf, w, r) {
+    const out = Buffer.alloc(r.w * r.h * 4);
+    for (let y = 0; y < r.h; y++) buf.copy(out, y * r.w * 4, ((r.y + y) * w + r.x) * 4, ((r.y + y) * w + r.x + r.w) * 4);
+    return out;
+}
+
+/** The test pattern: a bright frame round the whole HUD, a cross, and the words HUD TEST. */
+function drawTestPattern(cv) {
+    cv.clear([0, 0, 0, 0]);
+    const c = [255, 255, 255, 255], g = [62, 224, 140, 255];
+    for (let t = 0; t < 4; t++) {
+        cv.fillRect(t, t, SCENE.w - 2 * t, 1, c); cv.fillRect(t, SCENE.h - 1 - t, SCENE.w - 2 * t, 1, c);
+        cv.fillRect(t, t, 1, SCENE.h - 2 * t, c); cv.fillRect(SCENE.w - 1 - t, t, 1, SCENE.h - 2 * t, c);
+    }
+    cv.fillRect(SCENE.w / 2 - 1, 0, 2, SCENE.h, g);
+    cv.fillRect(0, SCENE.h / 2 - 1, SCENE.w, 2, g);
+    cv.text('HUD TEST', SCENE.w / 2, 76, 34, c, { font: 'bold', align: 'center' });
+}
+
+function createBackground(bg, opts) {
+    const CR = (opts && opts.ClusterRender) || ClusterRender;
+    const { settings, log, dataDir } = bg;
+    try { installStockBmwFonts(fontsMod, { cacheDir: dataDir, log }); } catch (e) { log.warn('fonts: ' + (e.message || e)); }
+    const hub = new SignalHub(bg);
+    hub.start();
+    hub.syncDemand(settings.values, { diagVisible: false });
+
+    const st = {
+        cr: null, layer: 0, kind: '', rect: null, cur: null, prev: null, target: null, status: 'Starting',
+        painter: null, smooth: new hudRamp.Smoother(90), key: '', timer: null, bytes: 0, lastCond: undefined,
+    };
+
+    const setStatus = (s) => { if (s !== st.status) { st.status = s; log.info('hud: ' + s); } };
+
+    function condition() {
+        const c = hub.live ? hub.live.carCondition : undefined;
+        return isNum(c) ? c : null;
+    }
+    /** Redline's rule: no new HUD layer while the car is off, or its drive readiness starts or ends. */
+    function holdOff() {
+        const c = condition();
+        return c !== null && (c <= 5 || c === 8 || c === 12);
+    }
+    function switchingOff() {
+        const c = condition();
+        return c !== null && (c <= 5 || c === 12);
+    }
+
+    function drop() {
+        if (st.cr && st.layer) st.cr.drop(st.layer);
+        st.layer = 0; st.kind = ''; st.prev = null; st.key = '';
+    }
+
+    function makeLayer(kind, r) {
+        drop();
+        st.layer = st.cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: kind === 'test' ? 1 : FPS });
+        if (!st.layer) { setStatus('Layer refused by the client'); return false; }
+        st.kind = kind; st.rect = r;
+        st.cur = new Canvas(r.w, r.h); st.prev = null; st.key = '';
+        return true;
+    }
+
+    function send() {
+        const now = Buffer.from(st.cur.d.buffer, st.cur.d.byteOffset, st.cur.d.length);
+        if (!st.prev) {
+            st.cr.pixels(st.layer, null, now);
+            st.prev = Buffer.from(now);
+            st.bytes += now.length;
+            return;
+        }
+        const r = changedRect(st.prev, now, st.rect.w, st.rect.h);
+        if (!r) return;
+        const packed = packRect(now, st.rect.w, r);
+        st.cr.pixels(st.layer, [r], packed);
+        st.bytes += packed.length;
+        now.copy(st.prev);
+    }
+
+    function tick() {
+        try {
+            if (!st.cr || !st.cr.ready) return;
+            const s = settings.values;
+            const on = s.enabled !== false;
+            const test = s.hudTest === true;
+            if (!on && !test) { if (st.layer) drop(); setStatus('Off'); return; }
+            if (switchingOff()) { if (st.layer) drop(); setStatus('Waiting for the car to be switched on'); return; }
+            if (!st.layer && holdOff()) { setStatus('Waiting for the car to be switched on'); return; }
+            if (hub.isSleepActive && hub.isSleepActive(Date.now())) { if (st.layer) drop(); setStatus('Car asleep'); return; }
+            const t = st.target;
+            if (t && t.disabled) { if (st.layer) drop(); setStatus('HUD turned off by cluster-render (after display errors)'); return; }
+            if (test) {
+                if (st.kind !== 'test' && !makeLayer('test', { x: 0, y: 0, w: SCENE.w, h: SCENE.h })) return;
+                if (!st.prev) { drawTestPattern(st.cur); const o = hudRamp.optsFrom(s), r = hudRamp.rectOf(o); const tc = new Canvas(r.w, r.h); new hudRamp.RampPainter(o.k).paint(tc, hudRamp.testData(Date.now(), o), o); st.cur.blit ? st.cur.blit(tc, r.x, r.y) : blit(st.cur, tc, r.x, r.y); send(); }
+                setStatus(targetText('Test pattern'));
+                return;
+            }
+            const o = hudRamp.optsFrom(s);
+            const r = hudRamp.rectOf(o);
+            if (st.kind !== 'ramp' || !st.rect || st.rect.w !== r.w || st.rect.h !== r.h) {
+                if (!makeLayer('ramp', r)) return;
+                st.painter = new hudRamp.RampPainter(o.k);
+            } else if (st.rect.x !== r.x || st.rect.y !== r.y) {
+                st.cr.set(st.layer, { x: r.x, y: r.y }); st.rect = r;
+            }
+            const paused = t && (t.state === 'parked' || t.state === 'waiting' || t.state === 'unavailable');
+            if (paused) { setStatus(targetText('Ramp')); return; }
+            const now = Date.now();
+            const raw = s.rampTest === true ? hudRamp.testData(now, o) : hudRamp.dataFrom(hub.rampSnapshot(now), o);
+            const d = st.smooth.step(raw, now);
+            const key = hudRamp.frameKey(d, o);
+            if (key !== st.key || !st.prev || st.painter.animating) {
+                st.painter.paint(st.cur, d, o);
+                st.key = key;
+                send();
+            }
+            setStatus(targetText('Ramp'));
+        } catch (e) {
+            if (!st.err) { st.err = true; log.warn('hud tick: ' + ((e && e.stack) || e)); }
+        }
+    }
+
+    function blit(dst, src, x, y) {
+        for (let yy = 0; yy < src.h; yy++) {
+            for (let xx = 0; xx < src.w; xx++) {
+                const i = (yy * src.w + xx) * 4;
+                if (src.d[i + 3] > 0) dst._blend(x + xx, y + yy, [src.d[i], src.d[i + 1], src.d[i + 2], 255], src.d[i + 3] / 255);
+            }
+        }
+    }
+
+    function targetText(what) {
+        const t = st.target;
+        if (!t) return what + ': waiting for the HUD';
+        return what + ': HUD ' + t.state + (t.holder ? ' behind ' + t.holder : '') + (t.reason ? ' (' + t.reason + ')' : '');
+    }
+
+    function connect() {
+        if (!CR) { setStatus('cluster_render_client.js missing'); return; }
+        const cr = st.cr = new CR('hud_ramp');
+        cr.on('ready', () => {
+            st.layer = 0; st.kind = ''; st.prev = null;
+            log.info('hud: connected to cluster-render (' + cr.backend + ', targets ' + cr.targets + ')');
+        });
+        cr.on('disconnected', () => { st.layer = 0; st.kind = ''; st.prev = null; setStatus('cluster-render went away, reconnecting'); });
+        cr.on('target', (name, state, holder, reason, guideDisabled, disabled) => {
+            if (name !== 'hud') return;
+            st.target = { state, holder, reason, disabled: !!disabled };
+            log.info('hud: target ' + state + (holder ? ' behind ' + holder : '') + (reason ? ' (' + reason + ')' : '') + (disabled ? ' DISABLED by the mapping guard' : ''));
+        });
+        cr.on('layer', (ref, state, reason) => { if (ref === st.layer) log.info('hud: layer ' + state + (reason ? ' (' + reason + ')' : '')); });
+        cr.on('refused', (op, ref, reason) => log.warn('hud: refused ' + op + ' ' + ref + ': ' + reason));
+        cr.on('quarantine', (reason) => setStatus('Kept off the display by cluster-render: ' + reason));
+        cr.connect();
+    }
+
+    connect();
+    st.timer = setInterval(tick, Math.round(1000 / FPS));
+    settings.onChange(() => { hub.syncDemand(settings.values, { diagVisible: false }); tick(); });
+
+    return {
+        st, hub,
+        cleanup() {
+            clearInterval(st.timer);
+            try { drop(); } catch (e) { /* ignore */ }
+            if (st.cr) { st.cr.removeAllListeners(); st.cr.close(); st.cr = null; }
+            hub.stop();
+        },
+    };
+}
+
+module.exports = { createBackground, changedRect, packRect, drawTestPattern, SCENE, FPS };
