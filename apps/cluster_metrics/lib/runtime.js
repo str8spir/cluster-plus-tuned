@@ -241,6 +241,10 @@ class Ui {
         this._hmiText = new HmiText();
         this._sliderStep = Object.create(null);
         this._sliderDesc = Object.create(null);
+        // cluster-plus-tuned 0.9.40: the last value sent per component / row / cell. A settings change refreshes
+        // every setting row (600+), and each call is a round trip to the HMI; sending only what changed keeps the
+        // menus responsive (0.9.39 sent ~380 calls per change and the menus took minutes to react).
+        this._sent = Object.create(null);
         this._ddState = Object.create(null);
         this.id8 = false;
     }
@@ -311,21 +315,41 @@ class Ui {
             .then((v) => { clearTimeout(timer); return v; });
     }
 
+    /** True when this exact value was already sent (and remembers it otherwise). */
+    _same(key, value) {
+        const v = typeof value === 'string' ? 's' + value : JSON.stringify(value);
+        if (this._sent[key] === v) return true;
+        this._sent[key] = v;
+        return false;
+    }
+
+    /** Forget what was sent (all, or one component), so the next calls go to the HMI again. */
+    resend(name) {
+        if (!name) { this._sent = Object.create(null); this._sliderStep = Object.create(null); this._sliderDesc = Object.create(null); return; }
+        const pre = name + '\x00';
+        Object.keys(this._sent).forEach((k) => { if (k.indexOf(pre) === 0) delete this._sent[k]; });
+        delete this._sliderStep[name];
+        delete this._sliderDesc[name];
+    }
+
     text(name, text, row, cell) {
         const c = this.comp(name);
-        return c ? this._try('text ' + name, this._hmiText.set(c, name, row || 0, cell || 'Text', text)) : Promise.resolve();
+        if (!c) return Promise.resolve();
+        if (this._same(name + '\x00t\x00' + (row || 0) + '\x00' + (cell || 'Text'), String(text == null ? '' : text))) return Promise.resolve();
+        return this._try('text ' + name, this._hmiText.set(c, name, row || 0, cell || 'Text', text));
     }
 
     cells(name, row, obj) {
         const c = this.comp(name);
         if (!c) return Promise.resolve();
-        const keys = Object.keys(obj);
+        const keys = Object.keys(obj).filter((k) => !this._same(name + '\x00c\x00' + row + '\x00' + k, String(obj[k] == null ? '' : obj[k])));
         return Promise.all(keys.map((k) => this._try('cell ' + name + '.' + k, this._hmiText.set(c, name, row, k, obj[k]))));
     }
 
     selected(name, row) {
         const c = this.comp(name);
-        return c ? this._try('selected ' + name, c.setValue('SelectedItem', row, 'UInt')) : Promise.resolve();
+        if (!c || this._same(name + '\x00sel', row)) return Promise.resolve();
+        return this._try('selected ' + name, c.setValue('SelectedItem', row, 'UInt'));
     }
 
     slider(name, stepIdx, descriptionText) {
@@ -399,17 +423,19 @@ class Ui {
 
     visible(name, on) {
         const c = this.comp(name);
-        return c ? this._try('visible ' + name, c.setProperty('Visible', on ? 1 : 0, 'UInt')) : Promise.resolve();
+        if (!c || this._same(name + '\x00vis', on ? 1 : 0)) return Promise.resolve();
+        return this._try('visible ' + name, c.setProperty('Visible', on ? 1 : 0, 'UInt'));
     }
 
     enabled(name, on) {
         const c = this.comp(name);
-        return c ? this._try('enabled ' + name, c.setProperty('Enabled', on ? 1 : 0, 'UInt')) : Promise.resolve();
+        if (!c || this._same(name + '\x00en', on ? 1 : 0)) return Promise.resolve();
+        return this._try('enabled ' + name, c.setProperty('Enabled', on ? 1 : 0, 'UInt'));
     }
 
     checked(name, on, row) {
         const c = this.comp(name);
-        if (!c) return Promise.resolve();
+        if (!c || this._same(name + '\x00chk\x00' + (row || 0), !!on)) return Promise.resolve();
         return this._try('checked ' + name, c.setValue(row || 0, 'eParam_RowSelected', !!on, 'Bool'));
     }
 
@@ -418,6 +444,7 @@ class Ui {
         if (!c) return;
         c.on('action', (ev) => {
             if (this.log && this.log.info) this.log.info('click ' + name);
+            this.resend(name);      // the HMI may have changed its own tick / selection: send this one again
             Promise.resolve().then(() => fn(ev || {})).catch((e) => {
                 if (this.log && this.log.error) this.log.error('click ' + name, e);
             });
@@ -505,9 +532,8 @@ function wireSettings(ctx) {
         return labelOf(s) + ': ' + valText;
     };
 
-    const refresh = (opts) => {
-        const o = opts || {};
-        return Promise.all(schema.map((s) => {
+    // one row's HMI updates (cached in Ui, so an unchanged row sends nothing)
+    const refreshRow = (s, o) => {
             const comp = 'SET_' + s.key.toUpperCase();
             if (!ui.comp(comp)) return null;
             if (s.when) ui.visible(comp, settings.shown(s));
@@ -531,7 +557,16 @@ function wireSettings(ctx) {
                 return ui.selected(comp, selIdx);
             }
             return ui.cells(comp, 0, { Text1stRow: labelOf(s), Text2ndRow: settings.display(s.key) });
-        }));
+    };
+    // all rows, 24 at a time, so the first fill (1000+ calls) doesn't flood the HMI's queue all at once
+    const refresh = (opts) => {
+        const o = opts || {};
+        let chain = Promise.resolve();
+        for (let i = 0; i < schema.length; i += 24) {
+            const part = schema.slice(i, i + 24);
+            chain = chain.then(() => Promise.all(part.map((s) => refreshRow(s, o))));
+        }
+        return chain;
     };
 
     for (let i = 0; i < schema.length; i++) {
