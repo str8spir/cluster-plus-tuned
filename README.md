@@ -13,13 +13,21 @@
 </div>
 
 > [!NOTE]
-> **This is `str8spir/cluster-plus-tuned`, a personal fork of [chyiz/idrive7-cluster-plus](https://github.com/chyiz/idrive7-cluster-plus)** (Cluster+ by [chyiz](https://github.com/chyiz), GPL-3.0). All credit for Cluster+ itself goes to chyiz. The fork is built for a **BMW X5 xDrive45e (G05, PHEV)** with BMW's stock BC widgets kept, so everything it adds lives on the cluster's **map area** (Center Map Area Only mode), on the **HUD** and on the **home screen**. Status: every release passes the desktop test suite; **none of it is tested in a car yet.**
+> **This is `str8spir/cluster-plus-tuned`, a personal fork of [chyiz/idrive7-cluster-plus](https://github.com/chyiz/idrive7-cluster-plus)** (Cluster+ by [chyiz](https://github.com/chyiz), GPL-3.0). All credit for Cluster+ itself goes to chyiz. The fork is built for a **BMW X5 xDrive45e (G05, PHEV)** with BMW's stock BC widgets kept, so everything it adds lives on the cluster's **map area** (Center Map Area Only mode), on the **HUD** and on the **home screen**. Status: every release passes the desktop test suite. **Car-tested on the X5 45e on 2026-12-16:** Cluster+ 0.9.49 map gauges (with *Maps on cluster (fast)*) and HUD ramp 1.0.2 with its own directions.
 
 ## Cluster+ (tuned): what the fork adds
 
 Since **0.9.48** the fork is a small, map-area-only app: graphic gauges along the cutout of the G05 cluster's map,
 with BMW's own widgets left alone. The HUD ramp moved out to its own app, and the full-cluster mode, the quick
 editor, the readouts, the Layout studio and the home widget are gone (they were slow or blacked out on the car).
+
+### In the car (X5 45e, 2026-12-16)
+
+![Cluster+ 0.9.49 gauges around the map of Maps on cluster (fast)](docs/photos/car-full-2026-12-16.jpg)
+
+| Map-area gauges (power, brake force, oil, xDrive rear / front) | HUD ramp 1.0.2 with its own directions |
+|---|---|
+| ![Gauges along the map cutout](docs/photos/car-mid-2026-12-16.jpg) | ![The ramp and the next turn on the HUD](docs/photos/car-hud-2026-12-16.jpg) |
 
 ![Default layout](docs/images/slots-default-0.9.48.png)
 
