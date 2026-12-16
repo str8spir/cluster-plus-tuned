@@ -6533,7 +6533,7 @@ function inBox(x, y, box) {
         const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
 
         const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 337, 'Expected 337 numeric settings (8 upstream + 16 map widgets x X/Y/Size + 9 HUD ramp + 10 map gauges x X/Y/fine X/fine Y/Size + 9 x curve/angle + 8 bar pair distances + 8 bars x label X/Y + value X/Y + rpm gauge 12 + 9 bar thicknesses + 9 more bars x 13 (0.9.34) + xDrive front/rear x 13) as native LT_Slider_LeftJustified_Fill_Steps');
+        assert.strictEqual(sliderMatches.length, 17, 'Expected 17 numeric settings (8 upstream + 9 HUD ramp; the map items are set in the quick editor since 0.9.44) as native LT_Slider_LeftJustified_Fill_Steps');
 
         const byName = {};
         Object.values(uiDesc.containers).forEach((cont) => {
@@ -6548,9 +6548,6 @@ function inBox(x, y, box) {
             ['SET_HUDNUDGEY', 8, true],
             ['SET_CLUSTERNUDGEX', 6, true],
             ['SET_CLUSTERNUDGEY', 6, true],
-            ['SET_MW_OIL_X', 136, false],
-            ['SET_MW_OIL_Y', 120, false],
-            ['SET_MW_OIL_SIZE', 15, false],
         ].forEach((row) => {
             const c = byName[row[0]];
             assert(c && c.type === 'slider', row[0] + ' must be native slider in uiDescription.json');
@@ -7775,8 +7772,9 @@ function inBox(x, y, box) {
         st.draw();
         // the built screen: M Laptimer state with a graphic and the bar buttons
         const xml = fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'application.xml'), 'utf8');
-        assert(/widget="LT_State_Laptimer"[\s\S]*?LT_Label_1Graphic_Scalable[\s\S]*?name="Bar"/.test(xml), 'STUDIO canvas state');
-        assert.strictEqual((xml.match(/LT_Button_1Row_Laptimer/g) || []).length, 8);
+        // 0.9.44: the studio's RHMI screen is gone (the quick editor places the items); its drawing helpers stay
+        assert(!/widget="LT_State_Laptimer"/.test(xml), 'no STUDIO canvas state');
+        assert(!/name="MW_G_OIL"|MW_G_OIL/.test(xml + JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'uiDescription.json'), 'utf8')))), 'no per-gauge sub-menus');
         const rt = fs.readFileSync(path.join(APP_DIR, 'lib', 'runtime.js'), 'utf8');
         assert(/image\(name, img, cell\)/.test(rt) && /'Asset'/.test(rt), 'runtime pushes drawn images');
     });
@@ -7832,11 +7830,12 @@ function inBox(x, y, box) {
         // tilt right walks the zones
         e.tilt('E'); assert.strictEqual(e.zone, 'tabs'); e.tilt('E'); assert.strictEqual(e.zone, 'list');
         // a settings tab: bool rows toggle on push, choices edit with the knob
-        e.zone = 'tabs'; e.knob(2); assert.strictEqual(e.curTab().id, 'hud'); e.press(); assert.strictEqual(e.zone, 'list');
-        assert(e.rows().some((r) => r.key === 'rampSize') && e.rows()[0].key === 'hudRamp');
+        e.zone = 'tabs'; e.knob(3); assert.strictEqual(e.curTab().id, 'hud'); e.press(); assert.strictEqual(e.zone, 'list');
+        assert(e.rows().some((r) => r.key === 'rampSize') && e.rows().some((r) => r.key === 'hudNavMode'));
+        e.knob(e.rows().findIndex((r) => r.key === 'hudRamp'));
         e.press(); e.knob(1); e.press(); assert.strictEqual(vals.hudRamp, 'on');
         const bi = e.rows().findIndex((r) => r.key === 'rampPeak');
-        e.knob(bi); e.press(); assert.strictEqual(vals.rampPeak, false);
+        e.knob(bi - e.focus.list); e.press(); assert.strictEqual(vals.rampPeak, false);
         e.zone = 'tabs'; e.knob(2); e.zone = 'list';
         assert.strictEqual(e.curTab().id, 'general');
         assert(e.rows().some((r) => r.type === 'action' && r.id === 'classic'));
@@ -7864,7 +7863,7 @@ function inBox(x, y, box) {
         // pinch
         e.pinchFrom = 100; e.pinch(1.5); e.flush(); assert.strictEqual(vals.mw_g_gears_size, 150);
         // only ASCII (and the degree sign) on the page: the vector fonts have nothing else
-        ['gauges', 'readouts', 'hud', 'home', 'general'].forEach((id, i) => { e._setTab(i); e.paint(); });
+        ['gauges', 'readouts', 'cluster', 'hud', 'alerts', 'general'].forEach((id, i) => { e._setTab(i); assert.strictEqual(e.curTab().id, id); e.paint(); });
         assert.strictEqual(gm.valueText(settings.item('mw_g_oil_angle'), -40), '-40°');
         assert.strictEqual(gm.stepValue(settings.item('mw_g_oil_size'), 200, 3), 200);
         // FrontCCU: counter steps (wrapping), a push per new press, E / S tilts; 0xffff and jumps are ignored
@@ -7912,9 +7911,9 @@ function inBox(x, y, box) {
         pm.gpu.emit('ready', {}, { modes: ['embed'], embedBox: { x: 104, y: 88, w: 1796, h: 632 }, appArea: { x: 0, y: 0, w: 1920, h: 720 }, pixmap: true });
         pm.editor._setTab(0);
         pm.visible(true, 1);
-        assert.strictEqual(vis.EDP_00, true); assert.strictEqual(vis.EDP_26, true); assert.strictEqual(vis.EDP_27, false, '5 tabs + 22 gauges');
-        pm.proxyFocus(1, 5 + 3, true); assert.strictEqual(pm.editor.curItem().id, pm.editor.rows()[3].it.id);
-        pm.proxyPress(1, 5 + 3); assert.strictEqual(opened, pm.editor.rows()[3].it.id);
+        assert.strictEqual(vis.EDP_00, true); assert.strictEqual(vis.EDP_27, true); assert.strictEqual(vis.EDP_28, false, '6 tabs + 22 gauges');
+        pm.proxyFocus(1, 6 + 3, true); assert.strictEqual(pm.editor.curItem().id, pm.editor.rows()[3].it.id);
+        pm.proxyPress(1, 6 + 3); assert.strictEqual(opened, pm.editor.rows()[3].it.id);
         pm.visible(true, 2); assert.strictEqual(pm.editor.zone, 'chips');
         assert.strictEqual(vis.EIP_00, true);
         pm.proxyFocus(2, 3, true); assert.strictEqual(pm.editor.chips()[pm.editor.focus.chips], 'mw_' + opened + '_size');

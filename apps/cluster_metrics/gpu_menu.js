@@ -48,9 +48,10 @@ const STEPPER_W = 156;
 const TABS = [
     { id: 'gauges', title: 'Gauges', kind: 'gauge' },
     { id: 'readouts', title: 'Readouts', kind: 'widget' },
-    { id: 'hud', title: 'HUD ramp', screens: ['HUD_RAMP', 'HUD'] },
-    { id: 'home', title: 'Home widget', screens: ['HOME_WIDGET'] },
-    { id: 'general', title: 'General', screens: ['GENERAL', 'CLUSTER', 'MAP_LAYOUT'], actions: [['classic', 'All settings (classic menus)']] },
+    { id: 'cluster', title: 'Cluster', screens: ['CLUSTER'] },
+    { id: 'hud', title: 'HUD', screens: ['HUD'] },
+    { id: 'alerts', title: 'Alerts', screens: ['ALERTS'] },
+    { id: 'general', title: 'General', screens: ['GENERAL'], actions: [['classic', 'All settings (classic menus)']] },
 ];
 const ZONES = ['tabs', 'list', 'chips'];
 
@@ -422,9 +423,9 @@ class Editor extends EventEmitter {
             cv.text(t.title, RAIL.x + 24, y + 38, 23, on ? WH : DIM, { font: 'bold' });
             this._hitAdd('rail', RAIL.x, y, RAIL.w, 60, { tap: () => { this._setTab(i); this.zone = 'list'; this.markAll(); } });
         });
-        cv.text('Knob: choose', RAIL.x + 4, H - 64, 15, DIM);
-        cv.text('Push: open / edit', RAIL.x + 4, H - 44, 15, DIM);
-        cv.text('Tilt right: next area', RAIL.x + 4, H - 24, 15, DIM);
+        cv.text('Turn: choose', RAIL.x + 4, H - 64, 15, DIM);
+        cv.text('Push: open / change', RAIL.x + 4, H - 44, 15, DIM);
+        cv.text('Back: return', RAIL.x + 4, H - 24, 15, DIM);
     }
 
     _keepVisible(n, per) {
@@ -624,7 +625,7 @@ class Editor extends EventEmitter {
         }
         if (stepper) this._stepper(C.x + C.w - STEPPER_W, C.y + 8, 76, 'chips');
         cv.text(stepper ? 'Turn the knob or tap - / + to change, push to keep'
-            : (this.zone === 'chips' ? 'Push to change the chosen setting  |  tilt right: back to the tabs' : 'Push on a row (or tilt right) for its settings  |  tilt down: on / off'),
+            : (this.zone === 'chips' ? 'Push to change the chosen setting  |  Back: to the list' : 'Push on a row for its settings (Show is the first)'),
         C.x, H - 4, 14, DIM);
         cv.text('LIVE picture: tap a switch to show / hide, drag to move, two fingers to size', C.x + C.w, H - 4, 14, DIM, { align: 'right' });
     }

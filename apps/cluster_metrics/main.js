@@ -640,9 +640,6 @@ mgu.run({
             for (let i = 0; i < panelOnlyComps.length; i++) {
                 ui.visible(panelOnlyComps[i], isPanel);
             }
-            // cluster-plus-tuned: per-block map layout only applies in Center Map Area Only mode
-            ui.visible('BTN_MAP_LAYOUT', !isPanel);
-            if (!isPanel) setTwoRow('BTN_MAP_LAYOUT', trRhmi(activeLang(), 'Map-area layout (per block)'), 'Move and resize each block on the map');
         }
 
         function isWidgetSettingOn(id) {
@@ -916,12 +913,6 @@ mgu.run({
                 '/' + (settings.get('hudLine2') || 'power') +
                 '/' + (settings.get('hudLine3') || 'brake');
             setTwoRow('TAB_HUD', trRhmi(lang, 'HUD'), hudLine);
-
-            // cluster-plus-tuned: map-area gauges and the Layout studio
-            const gOn = require('./map_gauges').GAUGES.filter((g) => require('./map_gauges').isShown(g, settings.values)).length;
-            setTwoRow('TAB_GAUGES', trRhmi(lang, 'Gauges (map area)'), gOn + ' / ' + require('./map_gauges').GAUGES.length + ' ' + trRhmi(lang, 'shown'));
-            setTwoRow('TAB_WIDGET', trRhmi(lang, 'Home widget'), trRhmi(lang, { drive: 'Ramp gauge and gears', temps: 'Temperatures', phev: 'Battery and ranges' }[settings.get('homeWidget') || 'drive'] || 'Ramp gauge and gears') + '  |  ' + trRhmi(lang, 'Add it on the home screen: widgets, Cluster+'));
-            setTwoRow('TAB_STUDIO', trRhmi(lang, 'Layout studio (map area)'), trRhmi(lang, 'Picture of the map area: place and size each item'));
 
             const alParts = [];
             if (settings.get('alertTires') !== false) alParts.push(tr(lang, 'ui.main.tires', 'Tires'));
@@ -1406,82 +1397,8 @@ mgu.run({
             });
         }
 
-        // cluster-plus-tuned: one sub-menu per map widget (Show, Position X/Y, Size)
-        const mapWidgetsMod = require('./map_widgets');
-        const syncMapWidgetButtons = () => {
-            const lang = activeLang();
-            mapWidgetsMod.WIDGETS.forEach((w) => {
-                const on = mapWidgetsMod.isShown(w, settings.values);
-                const r = mapWidgetsMod.widgetRect(w, settings.values);
-                const size = Number(settings.get(mapWidgetsMod.settingKey(w.id, 'size'))) || 100;
-                setTwoRow('BTN_MW_' + w.id.toUpperCase(), trRhmi(lang, w.title),
-                    on ? ('On  ' + r.x + ', ' + r.y + '  ' + size + '%') : 'Off');
-            });
-        };
-        // cluster-plus-tuned: the graphic gauges' sub-menus (map_gauges.js)
+        // 0.9.44: the per-item sub-menus and the Layout studio are gone: the quick editor (gpu_menu.js) has them
         const mapGaugesMod = require('./map_gauges');
-        const syncGaugeButtons = () => {
-            const lang = activeLang();
-            mapGaugesMod.GAUGES.forEach((g) => {
-                const on = mapGaugesMod.isShown(g, settings.values);
-                const v = (f, d) => { const x = settings.get('mw_' + g.id + '_' + f); return x === undefined || x === null ? d : x; };
-                const shape = v('style', 'straight') === 'curved' ? ('  curved ' + v('bend', 30) + '°') : '';
-                setTwoRow('BTN_MW_' + g.id.toUpperCase(), trRhmi(lang, g.title),
-                    on ? ('On  ' + v('x', g.x) + ', ' + v('y', g.y) + '  ' + v('size', 100) + '%' + shape) : 'Off');
-            });
-        };
-        ui.onClick('BTN_MAP_LAYOUT', () => {
-            syncMapWidgetButtons();
-            syncGaugeButtons();
-            ui.open('MAP_LAYOUT');
-        });
-        mapWidgetsMod.WIDGETS.forEach((w) => {
-            ui.onClick('BTN_MW_' + w.id.toUpperCase(), () => {
-                ui.open('MW_' + w.id.toUpperCase());
-            });
-        });
-        mapGaugesMod.GAUGES.forEach((g) => {
-            ui.onClick('BTN_MW_' + g.id.toUpperCase(), () => {
-                ui.open('MW_' + g.id.toUpperCase());
-            });
-        });
-
-        // cluster-plus-tuned: Gauges menu and the Layout studio (layout_studio.js), a drawn picture of the map area
-        const openGauges = () => {
-            syncGaugeButtons();
-            ui.open('GAUGES');
-        };
-        ['TAB_GAUGES', 'BTN_GAUGES_ML'].forEach((b) => ui.onClick(b, openGauges));
-        const { LayoutStudio } = require('./layout_studio');
-        const studio = new LayoutStudio({ settings, renderer, log });
-        let studioTimer = null;
-        const studioPush = () => {
-            try { ui.image('STUDIO_GFX', studio.draw()); } catch (e) { log.warn('studio: ' + ((e && e.stack) || e)); }
-        };
-        const studioRefresh = () => {
-            // settings changed: let the renderer repaint the layers, then the picture
-            tick(Date.now(), true);
-            studioPush();
-        };
-        const openStudio = () => {
-            renderer.studioOpen = true;
-            ui.open('STUDIO');
-            studioRefresh();
-        };
-        ['TAB_STUDIO', 'BTN_STUDIO_ML', 'BTN_STUDIO_G'].forEach((b) => ui.onClick(b, openStudio));
-        const studioButtons = {
-            BTN_LS_NEXT: () => studio.next(1),
-            BTN_LS_LEFT: () => studio.nudge(-1, 0),
-            BTN_LS_RIGHT: () => studio.nudge(1, 0),
-            BTN_LS_UP: () => studio.nudge(0, -1),
-            BTN_LS_DOWN: () => studio.nudge(0, 1),
-            BTN_LS_STEP: () => studio.cycleMode(),
-            BTN_LS_SHOW: () => studio.toggleShow(),
-        };
-        Object.keys(studioButtons).forEach((b) => ui.onClick(b, () => {
-            studioButtons[b]();
-            studioRefresh();
-        }));
         // cluster-plus-tuned: "Along the map edge" presets set the bar's shape, angle and position
         settings.onChange((k, v) => {
             // (and again when its lane, thickness, size or text changes, so it stays on its edge)
@@ -1492,27 +1409,6 @@ mgu.run({
             const patch = mapGaugesMod.edgePatch(mapGaugesMod.BY_ID[m[1]], edge, settings.values, m[2] === 'edge');
             if (patch) Object.keys(patch).forEach((pk) => { if (settings.values[pk] !== patch[pk]) settings.set(pk, patch[pk], 'edge'); });
         });
-        ui.onClick('BTN_LS_OPTIONS', () => {
-            const it = studio.current();
-            ui.open('MW_' + it.id.toUpperCase());
-        });
-        ui.onVisible((name, shown) => {
-            if (name !== 'STUDIO') return;
-            renderer.studioOpen = shown;
-            if (studioTimer) { clearInterval(studioTimer); studioTimer = null; }
-            if (shown) {
-                if (typeof ui.imageInvalidate === 'function') ui.imageInvalidate();
-                studioRefresh();
-                // 0.9.43: a new picture (a PNG encode) only when the cluster layers changed
-                let studioSent = renderer.bytesSent;
-                studioTimer = setInterval(() => {
-                    if (renderer.bytesSent === studioSent) return;
-                    studioSent = renderer.bytesSent;
-                    studioPush();
-                }, 1000);
-            }
-        });
-
         // cluster-plus-tuned 0.9.41: the drawn editor (gpu_menu.js) on mgu-render, in the EDITOR page; the RHMI
         // menus stay as they were for a car without the renderer (Store tool "mgu-render")
         const { GpuMenu } = require('./gpu_menu');
@@ -1557,7 +1453,7 @@ mgu.run({
                 if (fromOutside && gpuMenu.available() && settings.get('editorFirst') !== false) ui.open('EDITOR');
             }
             if (name !== 'EDITOR' && name !== 'EDITOR_ITEM') return;
-            renderer.studioOpen = ui.isVisible('EDITOR') || ui.isVisible('EDITOR_ITEM') || ui.isVisible('STUDIO');
+            renderer.studioOpen = ui.isVisible('EDITOR') || ui.isVisible('EDITOR_ITEM');
             gpuMenu.visible(shown, name === 'EDITOR_ITEM' ? 2 : 1);
             if (shown) tick(Date.now(), true);     // the layers the picture shows, painted once now; then the normal 4 Hz tick
         });
@@ -1567,21 +1463,7 @@ mgu.run({
         gpuMenu.start();
         ctx.stopGpuMenu = () => gpuMenu.stop();
 
-        ui.onClick('TAB_WIDGET', () => ui.open('HOME_WIDGET'));
-        ui.onClick('TAB_HUD', () => {
-            syncRampButton();
-            ui.open('HUD');
-        });
-        // cluster-plus-tuned: the HUD ramp gauge's own menu
-        const syncRampButton = () => {
-            const v = settings.get('hudRamp') || 'off';
-            const shows = { power: 'Power', rpm: 'RPM', auto: 'Auto' }[settings.get('rampShows') || 'power'] || 'Power';
-            setTwoRow('BTN_HUD_RAMP', trRhmi(activeLang(), 'Ramp gauge (hybrid)'),
-                v === 'off' ? 'Off' : (shows + '  ' + (Number(settings.get('rampSize')) || 100) + '%' + (settings.get('rampTest') ? '  test sweep' : '')));
-        };
-        ui.onClick('BTN_HUD_RAMP', () => {
-            ui.open('HUD_RAMP');
-        });
+        ui.onClick('TAB_HUD', () => ui.open('HUD'));
 
         ui.onClick('WIDGET_CHARGING', () => {
             // Auto-managed read-only status indicator: cannot be turned off while charging or enabled when not charging
@@ -1654,10 +1536,8 @@ mgu.run({
                     applyRhmiLanguage(activeLang(), true);
                     syncAlertPreviewStatus(computeModel(Date.now()));
                 }
-            } else if (name === 'HUD' || name === 'HUD_RAMP' || name === 'MAP_LAYOUT' || String(name).indexOf('MW_') === 0) {
+            } else if (name === 'HUD') {
                 if (shown) applyRhmiLanguage(activeLang(), true);
-                if (shown && name === 'HUD') syncRampButton();
-                if (shown && name === 'MAP_LAYOUT') { syncMapWidgetButtons(); syncGaugeButtons(); }
             } else if (name === 'DIAG') {
                 diagVisible = shown;
                 runtime.diagVisible = shown;

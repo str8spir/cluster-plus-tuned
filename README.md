@@ -97,24 +97,23 @@ Home screen → widgets → **Cluster+**. **Main menu → Home widget** picks th
 
 ### Quick editor (0.9.41)
 
-![Quick editor](docs/images/gpu-editor-0.9.41.png)
+![Quick editor](docs/images/gpu-editor-0.9.44.png)
 
 The settings on one page, drawn by **mgu-render** (the Store's GPU renderer by robertnisipeanu and IterioDev) inside the app's own page, instead of hundreds of RHMI rows:
 
-- **Left:** tabs (Gauges, Readouts, HUD ramp, Home widget, General).
+- **Left:** tabs (Gauges, Readouts, Cluster, HUD, Alerts, General). Since 0.9.44 every setting is here; the classic menus have 10 pages.
 - **Middle:** every item with its on / off switch.
 - **Right:** a live picture of the cluster's map area (a photo of the real G05 cutout), every item where it sits, a switch on each.
 - **Below:** the selected item's settings as chips (X, Y, size, angle, edge, lane, label, look and the rest).
 
 | Input | What it does |
 |---|---|
-| Knob turn | Moves the focus; while a value is being edited, changes it |
-| Knob push | Tabs → list → the item's chips; on a chip or a setting: edit, push again to keep |
-| Tilt right | Next area (tabs, list, chips) |
-| Tilt down | Item on / off |
+| Knob turn | Tabs, then the rows; on an item's page its settings; while a value changes, changes it |
+| Knob push | Opens an item's settings (Show first); on a setting: change it, push again to keep |
+| Back | From an item's page to the list, then out |
 | Touch | Tap tabs, rows, switches, chips, − / +; drag an item in the picture to move it; two fingers to size it |
 
-![Quick editor, settings tab](docs/images/gpu-editor-hud-0.9.41.png)
+![Quick editor, settings tab](docs/images/gpu-editor-hud-0.9.44.png)
 
 It needs the **mgu-render** tool from the Store. Without it, the app opens the old menus as before. **General → Open the quick editor first** turns off opening it at start; **General → All settings (classic menus)** opens the old menus from the editor.
 
@@ -124,6 +123,7 @@ Each release is published in the Releases tab with its own notes and pictures. T
 
 | Version | What changed | Notes |
 |---|---|---|
+| [0.9.44](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.44) | Editor fixed (no black page), menus 52 → 10 pages | [notes](docs/releases/0.9.44.md) |
 | [0.9.43](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.43) | Less CPU (−70 % for the map gauges) | [notes](docs/releases/0.9.43.md) |
 | [0.9.42](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.42) | Edge presets measured on the real cluster | [notes](docs/releases/0.9.42.md) |
 | [0.9.41](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.41) | Quick editor: the menus as one drawn page (touch + knob) | [notes](docs/releases/0.9.41.md) |
