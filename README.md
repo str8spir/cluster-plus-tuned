@@ -23,11 +23,11 @@
 
 | Area | What you get | Menu |
 |---|---|---|
-| Map-area readouts | 16 readouts (temperatures, brake, gear, 12V, cabin, PHEV battery / range / drive status), each with Show, X, Y, Size; icons or text | Cluster → Map-area layout |
-| Map-area gauges | 22 graphic gauges: bars, a boxed gear row, a mini ramp; any angle, along the map cutout, stacked in lanes, paired | Gauges (map area) |
-| Layout studio | A drawn picture of the map area on the centre display to place everything while parked | Layout studio (map area) |
-| HUD ramp gauge | A hybrid-aware ramp (power / rpm on the flat, regen and charging on the slope), shift lights | HUD → Ramp gauge (hybrid) |
-| Home widget | Ramp + gears, temperatures, or battery and ranges on the iDrive home screen | Home widget |
+| Map-area readouts | 16 readouts (temperatures, brake, gear, 12V, cabin, PHEV battery / range / drive status), each with Show, X, Y, Size; icons or text | Quick editor → Readouts |
+| Map-area gauges | 22 graphic gauges: bars, a boxed gear row, a mini ramp; any angle, along the map cutout, stacked in lanes, paired | Quick editor → Gauges |
+| Layout studio | Replaced by the quick editor's live picture in 0.9.44 | (removed) |
+| HUD ramp gauge | A hybrid-aware ramp (power / rpm on the flat, regen and charging on the slope), shift lights | HUD |
+| Home widget | Ramp + gears, temperatures, or battery and ranges on the iDrive home screen | General |
 | Quick editor | All of the above on one drawn page (GPU), driven by touch and the iDrive knob | Opens first; Quick editor (touch + knob) |
 
 ### Install
