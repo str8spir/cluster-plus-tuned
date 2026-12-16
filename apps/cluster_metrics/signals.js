@@ -3055,10 +3055,12 @@ class SignalHub {
         const forceAll = Boolean(ex.diagVisible || this.probe.untilMs > Date.now());
 
         const enabled = s.enabled !== false;
-        const target = s.displayTarget || 'both';
-        const wantHud = enabled && (target === 'both' || target === 'hud');
-        const wantCluster = enabled && (target === 'both' || target === 'cluster');
-        const wantPanel = wantCluster && (s.clusterSlotMode || 'panel_only') !== 'map_only';
+        // cluster-plus-tuned 0.9.48: map area only (no HUD, no panel); the car is read for the gauges in a slot
+        const wantHud = false;
+        const wantCluster = enabled;
+        const wantPanel = false;
+        const gv = require('./slots').apply(s);
+        const shownG = (id) => gv['mw_' + id + '_show'] === true;
 
         const l1 = s.hudLine1 || 'efficiency_gear';
         const l2 = s.hudLine2 || 'power';
@@ -3090,8 +3092,7 @@ class SignalHub {
         const wantElecAlerts = !legacyMute && s.alertElectrical !== false;
         const wantThermAlerts = !legacyMute && s.alertThermals !== false;
         const veh = s.vehicle || 'auto';
-        const wantIceReason = (enabled && veh !== 'ice' && (wantConsumption || (s.iceChargeBar !== false &&
-            ((wantCluster && (s.brakeIndicator || 'bar_num') !== 'off') || (wantHud && anyHudBrake))))) || forceAll;
+        const wantIceReason = (enabled && veh !== 'ice' && (shownG('g_hvkw') || shownG('g_regen') || shownG('g_brake'))) || forceAll;
         const wantSailing = (enabled && (wantConsumption || wantPerformance)) || forceAll;
 
         this._demand = {
@@ -3105,13 +3106,13 @@ class SignalHub {
             callState: wantCallState,
             effReason: wantIceReason,
             effSailing: wantSailing,
-            brakeUds: (enabled && (wantPerformance || (wantCluster && (s.brakeIndicator || 'bar_num') !== 'off') || (wantHud && anyHudBrake))) || forceAll,
+            brakeUds: (enabled && (shownG('g_brake') || shownG('g_glong'))) || forceAll,
             hvUds: (enabled && veh !== 'ice') || forceAll,
-            v12Uds: (enabled && (wantElecAlerts || (wantPanel && healthEnabled) || (wantCluster && (crMode === 'auto' || crMode === 'v12')))) || forceAll,
-            gbxUds: (enabled && (wantThermAlerts || wantPerformance || (wantPanel && healthEnabled) || (wantCluster && (clMode === 'oil_gbx' || crMode === 'gbx')))) || forceAll,
-            iatUds: (enabled && ((wantPerformance && veh !== 'phev') || (wantCluster && (crMode === 'iat' || crMode === 'auto')))) || forceAll,
+            v12Uds: (enabled && shownG('g_v12')) || forceAll,
+            gbxUds: (enabled && shownG('g_gbx')) || forceAll,
+            iatUds: (enabled && shownG('g_iat')) || forceAll,
             // 0.9.38: the xDrive front / rear gauges' fallback (transfer case, UDS 22 DB32), only while one is shown
-            xdriveUds: Boolean(enabled && (s.mw_g_front_show === true || s.mw_g_rear_show === true)),
+            xdriveUds: Boolean(enabled && (shownG('g_front') || shownG('g_rear'))),
         };
 
         if (!this._started || this.stopped) return this._demand;

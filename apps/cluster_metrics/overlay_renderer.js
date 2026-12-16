@@ -48,6 +48,7 @@ const mapIcons = require('./map_icons');
 const mapWidgets = require('./map_widgets');
 const hudRamp = require('./hud_ramp');
 const mapGauges = require('./map_gauges');
+const slots = require('./slots');
 const legible = require('./legible');
 const gpuBars = require('./gpu_bars');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
@@ -1154,7 +1155,9 @@ class OverlayRenderer {
         const s = settingsObj || {};
         this.slotStatus = inspectClusterSlotConfig(this.confDir);
         const enabled = s.enabled !== false;
-        const targetPref = s.displayTarget || 'both';
+        // cluster-plus-tuned 0.9.48: cluster map area only. The HUD is the separate HUD ramp app, and the full-cluster
+        // 'panel' is gone (on many clusters it shares the HUD's scene, so the HUD could never show beside it).
+        const targetPref = 'cluster';
         const wantHud = enabled && (targetPref === 'both' || targetPref === 'hud');
         const wantCluster = enabled && (targetPref === 'both' || targetPref === 'cluster');
         const wazeOn = this._readWazeStatus(now);
@@ -1169,7 +1172,7 @@ class OverlayRenderer {
         //   - 'panel_only' (default): always render all 5 outer zones + re-implemented Right-Wing Widget on 0x203
         //     whether CarPlay/Waze or BMW Map is active (falls back to 'map' only if 0x202 conflict is present).
         //   - 'map_only': never map 0x203 (leaves KOMBI4's native BC widget active); render on 'map' when wazeOn.
-        const rawSlotMode = s.clusterSlotMode || 'panel_only';
+        const rawSlotMode = 'map_only';
         const clusterSlotMode = rawSlotMode === 'map_only' ? 'map_only' : 'panel_only';
         const canPanel = this.canUsePanel();
         const sleepYield = Boolean(!this.isBench && !t.demo && t.sleepActive);
@@ -2060,7 +2063,7 @@ class OverlayRenderer {
         // 3. MAP SLOT SIDE-BOTTOM OVERLAYS (0x100, contend: false — optional Map-Slot-Only mode)
         // cluster-plus-tuned: 'widgets' (default) draws every reading as its own movable, resizable widget;
         // 'classic' keeps upstream's three fixed blocks.
-        const mapWidgetMode = s.mapLayout !== 'classic';
+        const mapWidgetMode = true;     // 0.9.48: upstream's three fixed blocks are gone
         if (showMapOverlay && mapWidgetMode) {
             MAP_LAYER_NAMES.forEach((n) => this._setVisible(n, false));
             const io = mapIconOpts(s);
@@ -2079,7 +2082,8 @@ class OverlayRenderer {
             const helpers = { COL, drawTextOutline, fitTextLine, formatTemp, cabinHvacPalette, tr };
             mapWidgets.WIDGETS.forEach((spec) => {
                 const name = 'mw_' + spec.id;
-                let want = mapWidgets.isShown(spec, s);
+                // 0.9.48: the text readouts are gone; the slot gauges show the same values
+                let want = false;
                 if (spec.id === 'speed' && !showBelowSpeed) want = false;
                 if (spec.id === 'brake' && !showBrakeRail) want = false;
                 if (spec.id === 'gear' && !gearText) want = false;
@@ -2249,13 +2253,13 @@ class OverlayRenderer {
         if (!fastOnly || !gc) {
             const bs = base.s;
             if (!this._gaugeKeys || this._gaugeKeysN !== Object.keys(bs).length) {
-                this._gaugeKeys = Object.keys(bs).filter((k) => /^mw_g_|^ramp|^gauge(Contrast|Draw)$/.test(k));
+                this._gaugeKeys = Object.keys(bs).filter((k) => /^mw_g_|^ramp|^gauge(Contrast|Draw|Size)$|^slot_|^edge_|^gearStrip$|^miniRamp$/.test(k));
                 this._gaugeKeysN = Object.keys(bs).length;
             }
             let sig = '';
             for (let i = 0; i < this._gaugeKeys.length; i++) sig += bs[this._gaugeKeys[i]] + '|';
             if (!gc || gc.base !== bs || gc.sig !== sig) {
-                gc = this._gaugeGeo = { base: bs, sig, s: mapGauges.effective(bs), by: {} };
+                gc = this._gaugeGeo = { base: bs, sig, s: mapGauges.effective(slots.apply(bs)), by: {} };
             }
         }
         const s = gc.s;                              // paired bars sit beside their partner

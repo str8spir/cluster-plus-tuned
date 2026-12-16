@@ -609,6 +609,9 @@ const EDGES = {
     lower_r: { x: 784, y: 462, a: -48 },
     bottom_l: { x: 380, y: 432, a: 0 },
     bottom_r: { x: 600, y: 432, a: 0 },
+    // 0.9.48 slots: one flat bar centred at the top / bottom (label before, value after: ~480 px wide in all)
+    top: { x: 467, y: 64, a: 0 },
+    bottom: { x: 467, y: 432, a: 0 },
 };
 const EDGE_IDS = ['free'].concat(Object.keys(EDGES));
 

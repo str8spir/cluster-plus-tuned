@@ -15,6 +15,7 @@ const mgu = require('./lib/runtime');
 const fontsMod = require('./lib/fonts');
 const { installStockBmwFonts, warmupCjkAsync, getFontStatus } = require('./bmw_font');
 const { SignalHub } = require('./signals');
+const slotsMod = require('./slots');
 const { EfficiencyTracker } = require('./efficiency');
 const { VehicleProfile } = require('./vehicle_profile');
 const { OverlayRenderer } = require('./overlay_renderer');
@@ -425,27 +426,6 @@ function createBackgroundRuntime(bg) {
     hub.start();
     renderer.connect();
 
-    // cluster-plus-tuned: the home-screen widget (home_widget.js), drawn while one is placed
-    if (bg.widget) {
-        const { HomeWidget } = require('./home_widget');
-        const hw = new HomeWidget();
-        const wtext = {};
-        bg.widget.onChange((why) => { if (why === 'resized' || why === 'placed') Object.keys(wtext).forEach((k) => delete wtext[k]); });
-        bg.widget.loop(() => Number(settings.get('homeWidgetFps')) || 2, (inst) => {
-            const now = Date.now();
-            const t = hub.snapshot(now);
-            const units = hub.resolvedUnits();
-            const cells = hw.cells(inst.big, t, settings.values, units);
-            const prev = wtext[inst.spawnId] || (wtext[inst.spawnId] = {});
-            Object.keys(cells).forEach((k) => {
-                const v = JSON.stringify(cells[k][0]);
-                if (prev[k] === v) return;
-                prev[k] = v;
-                bg.widget.set(inst.spawnId, k, cells[k][0], cells[k][1]);
-            });
-            return inst.big ? hw.draw(t, settings.values, units, now) : null;
-        });
-    }
     hub.syncDemand(settings.values, { diagVisible: false });
 
     settings.onChange(() => {
@@ -886,44 +866,24 @@ mgu.run({
 
             setTwoRow('STATUS_SUMMARY', stateTag, detailLine);
 
-            const targetNames = {
-                both: trRhmi(lang, 'Cluster + HUD'),
-                cluster: trRhmi(lang, 'Cluster only'),
-                hud: trRhmi(lang, 'HUD only'),
-            };
-            const genLine = (enabled ? tr(lang, 'ui.main.enabled', 'Enabled') : tr(lang, 'ui.main.paused', 'Paused')) + '  |  ' +
-                (targetNames[settings.get('displayTarget') || 'both'] || trRhmi(lang, 'Cluster + HUD')) +
+            const genLine = (enabled ? tr(lang, 'ui.main.enabled', 'Enabled') : tr(lang, 'ui.main.paused', 'Paused')) +
                 '  |  ' + tr(lang, 'ui.main.units', 'Units: {0}', units.system.toUpperCase());
             setTwoRow('TAB_GENERAL', trRhmi(lang, 'General'), genLine);
-
-            const clusExtras = [];
-            if (settings.get('cabinTempDisplay') !== false) clusExtras.push(tr(lang, 'ui.main.cabin', 'Cabin'));
-            if (settings.get('hvSocGauge') !== false && model.profile.vehicleType === 'phev') clusExtras.push(tr(lang, 'ui.main.hvPct', 'HV%'));
-            const clusLine = (settings.get('clusterSlotMode') === 'map_only'
-                ? tr(lang, 'ui.main.map0x100', 'Map 0x100')
-                : tr(lang, 'ui.main.fullPanel', 'Full Panel')) +
-                '  |  ' + tr(lang, 'ui.main.widgets', 'Widgets: {0}', currentWidgetOrderSummary(Boolean(sum.isCharging), lang)) +
-                (clusExtras.length ? ('  |  +' + clusExtras.join('/')) : '');
-            setTwoRow('TAB_CLUSTER', trRhmi(lang, 'Cluster'), clusLine);
-
-            const hwMode = settings.get('hudHeadway') || 'full';
-            const hudLine = tr(lang, 'ui.main.nav', 'Nav: {0}', (settings.get('hudNavMode') || 'own_nav_minimap')) +
-                '  |  ' + tr(lang, 'ui.main.headway', 'Headway: {0}', hwMode) +
-                '  |  ' + (settings.get('hudLine1') || 'efficiency_gear') +
-                '/' + (settings.get('hudLine2') || 'power') +
-                '/' + (settings.get('hudLine3') || 'brake');
-            setTwoRow('TAB_HUD', trRhmi(lang, 'HUD'), hudLine);
-
-            const alParts = [];
-            if (settings.get('alertTires') !== false) alParts.push(tr(lang, 'ui.main.tires', 'Tires'));
-            if (settings.get('alertThermals') !== false) alParts.push(tr(lang, 'ui.main.thermals', 'Thermals'));
-            if (settings.get('alertElectrical') !== false) alParts.push(tr(lang, 'ui.main.v12', '12V'));
-            if (settings.get('alertBrakes') !== false) alParts.push(tr(lang, 'ui.main.brakes', 'Brakes'));
-            if (settings.get('alertColdRpm') === true) alParts.push(tr(lang, 'ui.main.coldRpm', 'Cold RPM'));
-            const alLine = (alParts.length ? alParts.join(' + ') : tr(lang, 'ui.main.allOff', 'All Off')) +
-                (model.profile && model.profile.alerts && model.profile.alerts.length
-                    ? ('  |  ' + tr(lang, 'ui.main.activeAlerts', 'Active: {0}', model.profile.alerts.length)) : '');
-            setTwoRow('TAB_ALERTS', trRhmi(lang, 'Alerts'), alLine);
+            // 0.9.48: each gauge page's line lists what its slots hold (sent only when it changes: Ui caches)
+            const slotLine = (edges) => {
+                const names = [];
+                edges.forEach((e) => {
+                    for (let lane = 1; lane <= slotsMod.LANES; lane++) {
+                        const id = settings.get(slotsMod.slotKey(e, lane));
+                        const g = id && id !== 'none' ? slotsMod.SLOT_GAUGES.find((x) => x.id === id) : null;
+                        if (g) names.push(trRhmi(lang, slotsMod.SHORT[g.id] || g.title));
+                    }
+                });
+                return names.length ? names.join(', ') : trRhmi(lang, 'Empty');
+            };
+            setTwoRow('TAB_LEFT', trRhmi(lang, 'Left side gauges'), slotLine(['upper_l', 'lower_l']));
+            setTwoRow('TAB_RIGHT', trRhmi(lang, 'Right side gauges'), slotLine(['upper_r', 'lower_r']));
+            setTwoRow('TAB_TOPBOT', trRhmi(lang, 'Top and bottom gauges'), slotLine(['top_l', 'top_r', 'bottom_l', 'bottom_r']));
         }
 
         function updateDiagRows(model) {
@@ -1397,75 +1357,17 @@ mgu.run({
             });
         }
 
-        // 0.9.44: the per-item sub-menus and the Layout studio are gone: the quick editor (gpu_menu.js) has them
-        const mapGaugesMod = require('./map_gauges');
-        // cluster-plus-tuned: "Along the map edge" presets set the bar's shape, angle and position
-        settings.onChange((k, v) => {
-            // (and again when its lane, thickness, size or text changes, so it stays on its edge)
-            const m = /^mw_(g_[a-z0-9]+)_(edge|lane|thick|size|label|ticks|icon)$/.exec(k);
-            if (!m) return;
-            const edge = settings.values['mw_' + m[1] + '_edge'];
-            if (!edge || edge === 'free') return;
-            const patch = mapGaugesMod.edgePatch(mapGaugesMod.BY_ID[m[1]], edge, settings.values, m[2] === 'edge');
-            if (patch) Object.keys(patch).forEach((pk) => { if (settings.values[pk] !== patch[pk]) settings.set(pk, patch[pk], 'edge'); });
+        // 0.9.48: no drawn editor any more (it blacked out on the car). The gauges sit in slots along the map edges,
+        // picked from short BMW lists; the pages below open them.
+        [['TAB_LEFT', 'LEFT'], ['TAB_RIGHT', 'RIGHT'], ['TAB_TOPBOT', 'TOPBOT'], ['TAB_LOOK', 'LOOK']].forEach((p) => {
+            ui.onClick(p[0], () => ui.open(p[1]));
         });
-        // cluster-plus-tuned 0.9.41: the drawn editor (gpu_menu.js) on mgu-render, in the EDITOR page; the RHMI
-        // menus stay as they were for a car without the renderer (Store tool "mgu-render")
-        const { GpuMenu } = require('./gpu_menu');
-        const EDITOR_PROXIES = { 1: { prefix: 'EDP', n: 72 }, 2: { prefix: 'EIP', n: 24 } };
-        const gpuMenu = new GpuMenu({
-            settings, renderer, spec: ctx.spec, log, signals: ctx.signals, appId: (ctx.spec && ctx.spec.id) || 'cluster_metrics',
-            proxies: EDITOR_PROXIES, setProxy: (name, vis) => ui.visible(name, vis),
+        // while a gauge page is open, the gauges show on the map even without a route (as the old studio did)
+        ui.onVisible((name) => {
+            if (name !== 'LEFT' && name !== 'RIGHT' && name !== 'TOPBOT' && name !== 'LOOK') return;
+            const open = ['LEFT', 'RIGHT', 'TOPBOT', 'LOOK'].some((n) => ui.isVisible(n));
+            if (renderer.studioOpen !== open) { renderer.studioOpen = open; tick(Date.now(), true); }
         });
-        // 0.9.44: the HMI's focus and presses on the pages' hidden buttons drive the drawn page
-        const truthy = (v) => v === true || v === 1 || v === 'true';
-        [1, 2].forEach((h) => {
-            const P = EDITOR_PROXIES[h];
-            for (let i = 0; i < P.n; i++) {
-                const name = P.prefix + '_' + (i < 10 ? '0' : '') + i;
-                const c = ui.comp(name);
-                if (c && typeof c.on === 'function') c.on('focus', (ev) => gpuMenu.proxyFocus(h, i, truthy(ev && ev.value)));
-                ui.onClick(name, () => gpuMenu.proxyPress(h, i));
-            }
-        });
-        gpuMenu.on('open-item', () => ui.open('EDITOR_ITEM'));
-        // 0.9.45: the controller held through the gate: push left from the tabs leaves the editor
-        gpuMenu.on('back', () => { if (ui.isVisible('EDITOR_ITEM')) ui.open('EDITOR'); else ui.open('MAIN'); });
-        let lastOwnHide = 0;
-        let mainOpenedAt = 0;
-        const editorLine = () => setTwoRow('TAB_EDITOR', trRhmi(activeLang(), 'Quick editor (touch + knob)'),
-            gpuMenu.available() ? trRhmi(activeLang(), 'Gauges, readouts, HUD ramp and more on one page') : trRhmi(activeLang(), 'Needs the Store tool mgu-render'));
-        gpuMenu.on('mode', (m) => {
-            try { editorLine(); } catch (e) { /* ui not ready */ }
-            // the renderer went away while the page was open: back to the RHMI menus
-            if (!m && (ui.isVisible('EDITOR') || ui.isVisible('EDITOR_ITEM'))) ui.open('MAIN');
-        });
-        gpuMenu.on('changed', () => tick(Date.now(), true));
-        gpuMenu.on('action', (id) => { if (id === 'classic') ui.open('MAIN'); });
-        ui.onClick('TAB_EDITOR', () => {
-            if (gpuMenu.available()) ui.open('EDITOR');
-            else editorLine();
-        });
-        ui.onVisible((name, shown) => {
-            if (!shown) lastOwnHide = Date.now();
-            if (name === 'MAIN' && shown) {
-                // opened from outside the app (not back from one of its pages): straight to the editor
-                const fromOutside = Date.now() - lastOwnHide > 3000 && Date.now() - mainOpenedAt > 3000;
-                mainOpenedAt = Date.now();
-                if (fromOutside && gpuMenu.available() && settings.get('editorFirst') !== false) ui.open('EDITOR');
-            }
-            if (name !== 'EDITOR' && name !== 'EDITOR_ITEM') return;
-            renderer.studioOpen = ui.isVisible('EDITOR') || ui.isVisible('EDITOR_ITEM');
-            gpuMenu.visible(shown, name === 'EDITOR_ITEM' ? 2 : 1);
-            if (shown) tick(Date.now(), true);     // the layers the picture shows, painted once now; then the normal 4 Hz tick
-        });
-        if (typeof ui.onFocus === 'function') ui.onFocus((name, on) => {
-            if (name === 'EDITOR' || name === 'EDITOR_ITEM') gpuMenu.focus(on, name === 'EDITOR_ITEM' ? 2 : 1);
-        });
-        gpuMenu.start();
-        ctx.stopGpuMenu = () => gpuMenu.stop();
-
-        ui.onClick('TAB_HUD', () => ui.open('HUD'));
 
         ui.onClick('WIDGET_CHARGING', () => {
             // Auto-managed read-only status indicator: cannot be turned off while charging or enabled when not charging
@@ -1554,7 +1456,7 @@ mgu.run({
         applyRhmiLanguage(activeLang(), true);
         tick(Date.now(), true);
 
-        ctx.stop = () => { try { if (ctx.stopGpuMenu) ctx.stopGpuMenu(); } catch (e) { /* ignore */ } runtime.cleanup(); };
+        ctx.stop = () => { runtime.cleanup(); };
         return runtime.cleanup;
     },
 });

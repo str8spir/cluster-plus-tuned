@@ -139,10 +139,26 @@ function paintSegments(cv, geo, m, T, blinkOn, strong) {
 }
 
 /** Text drawn on its own canvas and turned by ang (radians) about its centre (cx, cy). */
+// 0.9.48: the turned pixels are worked out once per text / size / colour / angle / sub-pixel place and kept
+// (the label of a slanted bar never changes, so a repaint only copies them: was the gauges' biggest CPU cost)
+const ROT_CACHE = new Map();
 function rotText(cv, str, cx, cy, ang, size, col, drawText, opts) {
+    const fx = Math.round((cx - Math.floor(cx)) * 4) / 4, fy = Math.round((cy - Math.floor(cy)) * 4) / 4;
+    const key = str + '|' + size + '|' + String(col) + '|' + ang.toFixed(4) + '|' + fx + ',' + fy + '|' + JSON.stringify(opts || {}) + '|' + (drawText.id || drawText.name || '');
+    let pix = ROT_CACHE.get(key);
+    if (!pix) {
+        pix = rotPixels(cv, str, fx, fy, ang, size, col, drawText, opts);
+        if (ROT_CACHE.size > 200) ROT_CACHE.delete(ROT_CACHE.keys().next().value);
+        ROT_CACHE.set(key, pix);
+    }
+    const ox = Math.floor(cx), oy = Math.floor(cy);
+    for (let i = 0; i < pix.length; i++) { const q = pix[i]; cv._blend(ox + q[0], oy + q[1], q[2], q[3]); }
+}
+function rotPixels(cv, str, cx, cy, ang, size, col, drawText, opts) {
+    const out = [];
     // 0.9.46: room for the larger text and the halo of the strong looks (legible.js), the text in the middle
     const tw0 = cv.textWidth(str, size, opts);
-    if (tw0 < 1) return;
+    if (tw0 < 1) return out;
     const tw = Math.ceil(tw0 * 1.15 + 24), th = Math.ceil(size * 1.9 + 12);
     const tc = new Canvas(tw, th);
     drawText(tc, str, tw / 2, Math.round(th / 2 + size * 0.36), size, col, Object.assign({}, opts, { align: 'center' }));
@@ -161,9 +177,10 @@ function rotText(cv, str, cx, cy, ang, size, col, drawText, opts) {
             if (al < 2) continue;
             const c = [0, 1, 2].map((q) => (d[a + q] * d[a + 3] * wa + d[b + q] * d[b + 3] * wb + d[e + q] * d[e + 3] * we + d[g + q] * d[g + 3] * wg) / al);
             c.push(255);
-            cv._blend(px, py, c, al / 255);
+            out.push([px, py, c, al / 255]);
         }
     }
+    return out;
 }
 
 /** The direction of the path at s (radians), and the point there offset d across it. */

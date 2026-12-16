@@ -117,7 +117,7 @@ function plate(cv, x, y, w, h) {
 function textDrawer(mode, outline) {
     if (mode !== 'strong' && mode !== 'backing') return outline;
     const scale = 1.1;
-    return function drawText(cv, str, x, y, size, col, opts) {
+    const fn = function drawText(cv, str, x, y, size, col, opts) {
         str = String(str);
         if (!str) return 0;
         const o = Object.assign({ literal: true }, opts || {});
@@ -132,6 +132,8 @@ function textDrawer(mode, outline) {
         blit(cv, s, left - 1 - PAD, y - asc - PAD);
         return tw;
     };
+    fn.id = 'legible-' + mode;      // gauge_style.rotText keeps turned text per drawer
+    return fn;
 }
 
 /** An icon (fn(cv, x, y, size, col)) with the halo, for the strong modes; the icon itself otherwise. */

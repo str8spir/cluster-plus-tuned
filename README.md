@@ -17,109 +17,47 @@
 
 ## Cluster+ (tuned): what the fork adds
 
-![Every gauge, empty / middle / full](docs/images/design-sheet-0.9.34.png)
+Since **0.9.48** the fork is a small, map-area-only app: graphic gauges along the cutout of the G05 cluster's map,
+with BMW's own widgets left alone. The HUD ramp moved out to its own app, and the full-cluster mode, the quick
+editor, the readouts, the Layout studio and the home widget are gone (they were slow or blacked out on the car).
 
-### At a glance
-
-| Area | What you get | Menu |
-|---|---|---|
-| Map-area readouts | 16 readouts (temperatures, brake, gear, 12V, cabin, PHEV battery / range / drive status), each with Show, X, Y, Size; icons or text | Quick editor → Readouts |
-| Map-area gauges | 22 graphic gauges: bars, a boxed gear row, a mini ramp; any angle, along the map cutout, stacked in lanes, paired | Quick editor → Gauges |
-| Layout studio | Replaced by the quick editor's live picture in 0.9.44 | (removed) |
-| HUD ramp gauge | A hybrid-aware ramp (power / rpm on the flat, regen and charging on the slope), shift lights | HUD |
-| Home widget | Ramp + gears, temperatures, or battery and ranges on the iDrive home screen | General |
-| Quick editor | All of the above on one drawn page (GPU), driven by touch and the iDrive knob | Opens first; Quick editor (touch + knob) |
+![Default layout](docs/images/slots-default-0.9.48.png)
 
 ### Install
 
 1. In the MGU Store, uninstall chyiz's **Cluster+** and remove the `chyiz/mgu-apps` source. Otherwise the Store installs this one beside it as `cluster_metrics2`.
 2. Add the source **`str8spir/cluster-plus-tuned`**, channel **Releases**, and install **Cluster+ (tuned)**.
-3. Set **Cluster → Cluster display mode = Center Map Area Only**. The map-area items need it, and BMW's own right-side widgets stay as they are.
-4. Turn on what you want (everything new is off by default), then place it in the **Layout studio**.
+3. The gauges show on the map of robertnisipeanu's *Maps on cluster* (or the *Maps on cluster (fast)* fork), so while a route is running. While one of the gauge pages below is open they also show without a route, so you can set them up parked.
 
-Works alongside robertnisipeanu's *Maps on cluster* (or the *Maps on cluster (fast)* fork). If you use Redline's HUD, turn its HUD off when the ramp gauge is on: both draw on the HUD.
+### Gauges in slots (0.9.48)
 
-### Map-area readouts (0.9.21 – 0.9.23)
+The map cutout has six places: the **upper and lower slant on each side**, the **top** and the **bottom**. Each has
+two rows: *on the edge*, and a *2nd row* one bar further in (a little shorter, moved away from the corner, so two
+slants' inner rows don't meet). Pick a gauge for each row from a short list. The angle always follows the edge,
+so stacked bars stay parallel. Each place also has **move in / out** (±20 px) and **move along** (±40 px), which
+move both its rows together.
 
-Every reading is its own small layer on the map: **Show, Position X (0–1088), Position Y (0–480), Size (50–200 %)**. Size is scaled by cluster-render, so it costs no extra upload bandwidth. Readouts: efficiency and power, oil, coolant, gearbox oil, brake force (with a brake disc that lights up), gear, 12V, intake air, cabin temperature, and for PHEVs battery charge, battery power (centre-zero bar), battery temperature, electric range, fuel range, drive status (with why the engine started) and engine charging. **Map labels** = Icons or Text; **Icon colour** = Blue, White or the value's own colour. **Map layout = Original three blocks** brings upstream's fixed blocks back.
+| Page | Settings |
+|---|---|
+| Left side gauges | Upper left slant: on the edge / 2nd row / move in-out / move along; the same for the lower left slant |
+| Right side gauges | The same for the upper and lower right slants |
+| Top and bottom gauges | The same for the top and the bottom |
+| Gear strip, ramp and look | Gear strip (off / top / bottom), power ramp, gauge size (70–130 %), readability, ramp shows power or rpm, power unit, icons or text |
+| General | On / off, language, units, temperature thresholds, vehicle, demo data |
 
-![Icons](docs/images/icons-preview-0.9.22.png)
-![Separate widgets](docs/images/widgets-preview-0.9.23.png)
+Gauges: brake force, regen, power, oil, coolant, gearbox oil, battery temperature, battery charge, rpm / shift,
+battery power, accelerator pedal, engine torque, boost, cornering g, accel / brake g, intake air, 12V, electric
+range, xDrive front and rear. The default is power and brake force on the left, battery charge and battery power
+on the right. Every list has at most 21 values, because long BMW value lists break the iDrive knob.
 
-### Map-area gauges (0.9.27 – 0.9.38)
-
-Twenty-two gauges, each in its own menu under **Gauges (map area)**:
-
-- **Bars:** brake force, regen, power (engine + electric), oil, coolant, gearbox oil, battery temperature, battery charge, rpm / shift, battery power (charge / use, two-sided), accelerator pedal, engine torque, boost, cornering g, accel / brake g, intake air, 12V, electric range, **xDrive front axle** and **xDrive rear axle**.
-- **Gear row:** stage letter and gears 1–8 in boxes shaded green to red, the current one lit (blue in EV), the next gear blinking at the shift point in M, caption `SHIFT ◂▸ M4`. Or plain letters `P R N D 1 … 8`.
-- **Mini ramp:** the HUD ramp, on the map.
-
-Every bar has the following settings:
-
-- **Position:** X / Y for any corner, fine ±8 px, size 50–200 %.
-- **Shape:** angle −180 to 180°, straight or curved; look *Segments in a frame* or *Thin line*, thickness 12–32 px.
-- **Text:** scale marks and icon on or off; label and value placement (before / after, above, below, left, right, letters down the side, along the bar, hidden), each moved on its own ±80 px.
-- **Map edge:** *Along the map edge* presets (top, upper slant, lower slant, bottom; left and right) and an **Edge lane** (1–4) to stack bars along the same edge.
-- **Pairs:** *Pair with* another bar to run side by side.
+![Every slot filled](docs/images/slots-all-0.9.48.png)
 
 The rules for colours, segments, text and motion are in **[docs/DESIGN_LANGUAGE.md](docs/DESIGN_LANGUAGE.md)**.
 
-![Bars along the slanted cutout, stacked in lanes](docs/images/edge-lanes-slant-0.9.34.png)
-![Flat bars stacked along the top and bottom edges](docs/images/edge-lanes-flat-0.9.34.png)
-![xDrive front / rear, stacked](docs/images/xdrive-split-0.9.35.png)
-
 **xDrive split:** from the car's torque-distribution signal, decoded as cauliflowermossgrape's M Vitals does (rear share × 0.01). When that signal is quiet, and only while a front / rear bar is on, the transfer case is asked for the torque to the front axle (read-only UDS `22 DB32` at 0x19), and the split is estimated from engine + e-motor torque × the ZF 8HP gear ratio. Estimated values show with a `~`.
 
-### Layout studio (0.9.28 – 0.9.34)
-
-**Main menu → Layout studio (map area)** draws the cluster's map area on the centre display, with every gauge and readout where it sits and the selected one enlarged. Buttons: Next, Left / Right / Up / Down, Step (move 8 px, fine 1 px, size, angle, edge and lane, label, value), Show / hide, Options. While it is open the gauges also show on the cluster without a route, so you can place them while parked.
-
-![Layout studio](docs/images/layout-studio-pairs-0.9.29.png)
-
-### HUD ramp gauge (0.9.24 – 0.9.26)
-
-**HUD → Ramp gauge (hybrid)**. A rail that climbs from the bottom left and then runs flat, after the G80 M3's HUD (idea from [Redline](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/redline)'s Ramp layout, MIT). The knee is zero:
-
-- **Flat part:** power (engine cream, electric blue stacked after it) or rpm.
-- **Slope:** fills green with regen or with the engine charging the battery.
-- **Readouts:** the gear (blue while driving electric), a mode tag (EV, BOOST, REGEN, CHARGE), charging kW, and 8 shift lights that blink at the shift point.
-- **Settings:** position, size, colours, scales, frame rate (10–30 fps), and a test sweep for placing it while parked.
-
-It never draws while the car is off or asleep.
-
-![HUD ramp](docs/images/hud-ramp-preview-0.9.26.png)
-
-### Home-screen widget (0.9.30)
-
-Home screen → widgets → **Cluster+**. **Main menu → Home widget** picks the view (ramp + gears, four temperatures, or battery and ranges), the edge margin, and the refresh rate (1, 2 or 4 per second).
-
-![Home widget](docs/images/home-widget-0.9.30.png)
-
-### Quick editor (0.9.41)
-
-![Quick editor](docs/images/gpu-editor-0.9.45.png)
-
-The settings on one page, drawn by **mgu-render** (the Store's GPU renderer by robertnisipeanu and IterioDev) inside the app's own page, instead of hundreds of RHMI rows. Since 0.9.45 it is drawn the way M Vitals and Redline draw their screens: each frame is a short list of draw commands for the GPU (the idrive7-apps kit's recorder and fonts), and the knob is held directly through the HMI's controller gate when M Vitals' `mgu-inputgate` is installed.
-
-- **Left:** tabs (Gauges, Readouts, Cluster, HUD, Alerts, General). Since 0.9.44 every setting is here; the classic menus have 10 pages.
-- **Middle:** every item with its on / off switch.
-- **Right:** a live picture of the cluster's map area (a photo of the real G05 cutout), every item where it sits, a switch on each.
-- **Below:** the selected item's main settings as chips (Show, X, Y, Size, Angle, Edge, Label); **More** shows the rest.
-
-| Input | What it does (knob held, 0.9.45) |
-|---|---|
-| Knob turn | Tabs, rows, chips; while a value changes, changes it (turned fast, positions move 4 × as far) |
-| Knob push | Tabs → list → the item's chips; on a chip: change it, push again to keep |
-| Push right / left | Next / previous zone; while a chip changes: the next / previous setting, still changing (X → Y → Size → Angle) |
-| Push left from the tabs | Leaves the editor |
-| Push down / up | Item on / off; to the tabs |
-| Touch | Tap tabs, rows, switches, chips, − / +; drag an item in the picture to move it; two fingers to size it |
-
-Without the controller gate the HMI's own focus drives the page through hidden buttons, as in 0.9.44 (push opens an item's page, Back returns).
-
-![Quick editor, settings tab](docs/images/gpu-editor-hud-0.9.45.png)
-
-It needs the **mgu-render** tool from the Store. Without it, the app opens the old menus as before. **General → Open the quick editor first** turns off opening it at start; **General → All settings (classic menus)** opens the old menus from the editor.
+The car is only read for what a slot shows (gearbox, 12V, intake air, brake and xDrive reads stay off otherwise),
+and nothing is drawn on the HUD or the cluster's side panels.
 
 ### Versions
 
@@ -129,6 +67,7 @@ Each release is published in the Releases tab with its own notes and pictures. T
 |---|---|---|
 | [0.9.46](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.46) | Readable gauges (halo, Strong look), bar fill drawn by the cluster GPU at 25 fps | [notes](docs/releases/0.9.46.md) |
 | [0.9.47](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.47) | Safety hotfix: gauge fill back to pictures (GPU shader only as a test option), HUD guard-reset note | [notes](docs/releases/0.9.47.md) |
+| [0.9.48](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.48) | Stripped to the map area: gauges in slots along the cutout (two rows per edge, angle from the edge), short lists; no HUD, full cluster, editor, readouts or home widget | [notes](docs/releases/0.9.48.md) |
 | [0.9.45](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.45) | Editor redone the Redline way: GPU draw commands, knob held directly | [notes](docs/releases/0.9.45.md) |
 | [0.9.44](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.44) | Editor fixed (no black page), menus 52 → 10 pages | [notes](docs/releases/0.9.44.md) |
 | [0.9.43](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.43) | Less CPU (−70 % for the map gauges) | [notes](docs/releases/0.9.43.md) |
@@ -174,8 +113,8 @@ The workflow builds and tests the app, then publishes `cluster_metrics@<version>
 
 - **Cluster+:** [chyiz](https://github.com/chyiz/idrive7-cluster-plus) (GPL-3.0).
 - **Ramp idea:** Redline, and the widget / drawn-screen runtime from the [cauliflowermossgrape idrive7-apps kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT).
-- **Quick editor drawing:** the recorder, glyph atlases and canvas of the [idrive7-apps kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT; Barlow font, OFL), in `apps/cluster_metrics/lib/kit/`.
-- **Quick editor renderer:** [mgu-render](https://github.com/robertnisipeanu/mgu-store) by robertnisipeanu and IterioDev (GPL-3.0); client in `apps/cluster_metrics/lib/gpu/`.
+- **Quick editor drawing (0.9.45 - 0.9.47, removed in 0.9.48):** the recorder, glyph atlases and canvas of the [idrive7-apps kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT; Barlow font, OFL).
+- **Quick editor renderer (0.9.41 - 0.9.47):** [mgu-render](https://github.com/robertnisipeanu/mgu-store) by robertnisipeanu and IterioDev (GPL-3.0).
 - **xDrive split method:** M Vitals (cauliflowermossgrape) and xDrive Studio ([alexp50](https://github.com/alexp50/bmw-apps)).
 
 ---
