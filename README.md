@@ -28,6 +28,7 @@
 | Layout studio | A drawn picture of the map area on the centre display to place everything while parked | Layout studio (map area) |
 | HUD ramp gauge | A hybrid-aware ramp (power / rpm on the flat, regen and charging on the slope), shift lights | HUD → Ramp gauge (hybrid) |
 | Home widget | Ramp + gears, temperatures, or battery and ranges on the iDrive home screen | Home widget |
+| Quick editor | All of the above on one drawn page (GPU), driven by touch and the iDrive knob | Opens first; Quick editor (touch + knob) |
 
 ### Install
 
@@ -94,12 +95,36 @@ Home screen → widgets → **Cluster+**. **Main menu → Home widget** picks th
 
 ![Home widget](docs/images/home-widget-0.9.30.png)
 
+### Quick editor (0.9.41)
+
+![Quick editor](docs/images/gpu-editor-0.9.41.png)
+
+The settings on one page, drawn by **mgu-render** (the Store's GPU renderer by robertnisipeanu and IterioDev) inside the app's own page, instead of hundreds of RHMI rows:
+
+- **Left:** tabs (Gauges, Readouts, HUD ramp, Home widget, General).
+- **Middle:** every item with its on / off switch.
+- **Right:** a live picture of the cluster's map area (a photo of the real G05 cutout), every item where it sits, a switch on each.
+- **Below:** the selected item's settings as chips (X, Y, size, angle, edge, lane, label, look and the rest).
+
+| Input | What it does |
+|---|---|
+| Knob turn | Moves the focus; while a value is being edited, changes it |
+| Knob push | Tabs → list → the item's chips; on a chip or a setting: edit, push again to keep |
+| Tilt right | Next area (tabs, list, chips) |
+| Tilt down | Item on / off |
+| Touch | Tap tabs, rows, switches, chips, − / +; drag an item in the picture to move it; two fingers to size it |
+
+![Quick editor, settings tab](docs/images/gpu-editor-hud-0.9.41.png)
+
+It needs the **mgu-render** tool from the Store. Without it, the app opens the old menus as before. **General → Open the quick editor first** turns off opening it at start; **General → All settings (classic menus)** opens the old menus from the editor.
+
 ### Versions
 
 Each release is published in the Releases tab with its own notes and pictures. The source of those notes is `docs/releases/<version>.md`.
 
 | Version | What changed | Notes |
 |---|---|---|
+| [0.9.41](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.41) | Quick editor: the menus as one drawn page (touch + knob) | [notes](docs/releases/0.9.41.md) |
 | [0.9.40](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.40) | Fast menus again (fix: minutes between actions) | [notes](docs/releases/0.9.40.md) |
 | [0.9.39](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.39) | Documentation | [notes](docs/releases/0.9.39.md) |
 | [0.9.38](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.38) | xDrive split fallback (transfer case) | [notes](docs/releases/0.9.38.md) |
@@ -140,6 +165,7 @@ The workflow builds and tests the app, then publishes `cluster_metrics@<version>
 
 - **Cluster+:** [chyiz](https://github.com/chyiz/idrive7-cluster-plus) (GPL-3.0).
 - **Ramp idea:** Redline, and the widget / drawn-screen runtime from the [cauliflowermossgrape idrive7-apps kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT).
+- **Quick editor renderer:** [mgu-render](https://github.com/robertnisipeanu/mgu-store) by robertnisipeanu and IterioDev (GPL-3.0); client in `apps/cluster_metrics/lib/gpu/`.
 - **xDrive split method:** M Vitals (cauliflowermossgrape) and xDrive Studio ([alexp50](https://github.com/alexp50/bmw-apps)).
 
 ---

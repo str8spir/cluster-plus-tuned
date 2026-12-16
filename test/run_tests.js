@@ -7807,6 +7807,111 @@ function inBox(x, y, box) {
         assert.strictEqual(typeof rt.Widget, 'function'); assert.strictEqual(typeof rt.patchStartWidgetEvents, 'function');
     });
 
+    await test('GPU editor (mgu-render): tabs, knob / push / tilt, chips, settings rows, touch drag, FrontCCU, tile uploads, embed state', () => {
+        const gm = require(path.join(APP_DIR, 'gpu_menu'));
+        const spec = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        const vals = {}; spec.settings.forEach((x) => { vals[x.key] = x.default; });
+        const writes = [];
+        const settings = { values: vals, item: (k) => spec.settings.find((x) => x.key === k), set: (k, v) => { vals[k] = v; writes.push(k); } };
+        const e = new gm.Editor({ settings, spec });
+        let cv = e.paint();
+        assert.strictEqual(e.cv.w, gm.W); assert.strictEqual(e.cv.h, gm.H);
+        assert(e.rows().length === 22 && e.rows().every((r) => r.it.kind === 'gauge'), 'Gauges tab lists every gauge');
+        // knob to a gauge, push: its chips; push: edit; turn: the value changes, written once pushed
+        const oilIdx = e.rows().findIndex((r) => r.it.id === 'g_oil');
+        e.knob(oilIdx); assert.strictEqual(e.curItem().id, 'g_oil');
+        e.press(); assert.strictEqual(e.zone, 'chips');
+        const ks = e.chips(); assert.deepStrictEqual(ks.slice(0, 4), ['mw_g_oil_x', 'mw_g_oil_y', 'mw_g_oil_size', 'mw_g_oil_angle']);
+        e.knob(3); e.press(); assert(e.editing);
+        const a0 = vals.mw_g_oil_angle;
+        e.knob(2); e.press();
+        assert.strictEqual(vals.mw_g_oil_angle, a0 + 10, 'two detents = 2 x 5 deg');
+        assert(!e.editing);
+        // tilt down: on / off
+        const on0 = !!vals.mw_g_oil_show; e.tilt('S'); assert.strictEqual(!!vals.mw_g_oil_show, !on0);
+        // tilt right walks the zones
+        e.tilt('E'); assert.strictEqual(e.zone, 'tabs'); e.tilt('E'); assert.strictEqual(e.zone, 'list');
+        // a settings tab: bool rows toggle on push, choices edit with the knob
+        e.zone = 'tabs'; e.knob(2); assert.strictEqual(e.curTab().id, 'hud'); e.press(); assert.strictEqual(e.zone, 'list');
+        assert(e.rows().some((r) => r.key === 'rampSize') && e.rows()[0].key === 'hudRamp');
+        e.press(); e.knob(1); e.press(); assert.strictEqual(vals.hudRamp, 'on');
+        const bi = e.rows().findIndex((r) => r.key === 'rampPeak');
+        e.knob(bi); e.press(); assert.strictEqual(vals.rampPeak, false);
+        e.zone = 'tabs'; e.knob(2); e.zone = 'list';
+        assert.strictEqual(e.curTab().id, 'general');
+        assert(e.rows().some((r) => r.type === 'action' && r.id === 'classic'));
+        let act = null; e.on('action', (id) => { act = id; });
+        e.knob(99); e.press(); assert.strictEqual(act, 'classic');
+        // touch: tab, row switch, then a drag in the picture moves the gear strip (8 / 4 px steps + fine nudge)
+        e.paint();
+        e.touch('down', gm.RAIL.x + 20, gm.RAIL.y + 20); e.touch('up', gm.RAIL.x + 20, gm.RAIL.y + 20);
+        assert.strictEqual(e.curTab().id, 'gauges');
+        vals.mw_g_gears_show = true; vals.mw_g_gears_x = 400; vals.mw_g_gears_y = 300; e.markAll(); e.paint();
+        const rr = require(path.join(APP_DIR, 'layout_studio')).rectOf(e.items.find((i) => i.id === 'g_gears'), require(path.join(APP_DIR, 'map_gauges')).effective(vals));
+        const x0 = gm.PREV.x + rr.x + rr.w / 2, y0 = gm.PREV.y + rr.y + rr.h / 2;
+        e.touch('down', x0, y0); e.touch('move', x0 + 30, y0); e.touch('move', x0 + 61, y0 - 41); e.touch('up', x0 + 61, y0 - 41);
+        assert.strictEqual(e.curItem().id, 'g_gears');
+        assert.strictEqual(vals.mw_g_gears_x + (vals.mw_g_gears_fx || 0), 461);
+        assert.strictEqual(vals.mw_g_gears_y + (vals.mw_g_gears_fy || 0), 259);
+        // values move at once on the page but the settings file is written at most every 250 ms
+        writes.length = 0;
+        vals.mw_g_gears_size = 90;
+        e.zone = 'chips'; e.focus.chips = 2; e.press();
+        for (let i = 0; i < 5; i++) e.knob(1);
+        assert(writes.length <= 1, 'throttled writes ' + writes.length);
+        assert.strictEqual(e.val('mw_g_gears_size'), 140);
+        e.press(); assert.strictEqual(vals.mw_g_gears_size, 140);
+        // pinch
+        e.pinchFrom = 100; e.pinch(1.5); e.flush(); assert.strictEqual(vals.mw_g_gears_size, 150);
+        // only ASCII (and the degree sign) on the page: the vector fonts have nothing else
+        ['gauges', 'readouts', 'hud', 'home', 'general'].forEach((id, i) => { e._setTab(i); e.paint(); });
+        assert.strictEqual(gm.valueText(settings.item('mw_g_oil_angle'), -40), '-40°');
+        assert.strictEqual(gm.stepValue(settings.item('mw_g_oil_size'), 200, 3), 200);
+        // FrontCCU: counter steps (wrapping), a push per new press, E / S tilts; 0xffff and jumps are ignored
+        const got = [];
+        const f = new gm.FrontCcu({ knob: (n) => got.push('k' + n), press: () => got.push('p'), tilt: (d) => got.push('t' + d) });
+        const rs = (op, push, tilt, seq) => f.feed({ frontRotaryEncoderOperation: op, frontRotaryEncoderPushButton: push, frontRotaryEncoderDeflection: tilt, frontSequenceNumberOperatingElement: seq });
+        rs(65534, 'KEINE_BETAETIGUNG', 'MITTELSTELLUNG'); rs(1, 'KEINE_BETAETIGUNG', 'MITTELSTELLUNG');
+        rs(1, 'DREHGEBER_KURZ_GEDRUECKT', 'MITTELSTELLUNG', 4); rs(1, 'DREHGEBER_KURZ_GEDRUECKT', 'MITTELSTELLUNG', 4);
+        rs(1, 'KEINE_BETAETIGUNG', 'OST_KURZ'); rs(1, 0, 'WEST_KURZ'); rs(1, 0, 'SUED_KURZ');
+        rs(0xffff, 0, 0); rs(900, 0, 0);
+        assert.deepStrictEqual(got, ['k3', 'p', 'tE', 'tS']);
+        // uploads: only the tiles that changed
+        const prev = Buffer.from(e.cv.d);
+        e.cv.fillRect(700, 100, 10, 10, [255, 0, 0, 255]);
+        const tiles = gm.changedRects(e.cv.d, prev, [gm.PREV]);
+        assert.strictEqual(tiles.length, 1); assert(tiles[0].w <= 256 && tiles[0].h <= 32, JSON.stringify(tiles));
+        assert.strictEqual(gm.changedRects(e.cv.d, prev, [gm.PREV]).length, 0);
+        // the renderer connection: embed box, pixmap, a full upload then a frame; claim while shown
+        const calls = [];
+        class FakeClient extends require('events') {
+            constructor() { super(); this.waiting = false; }
+            connect() { calls.push('connect'); }
+            mode(m) { calls.push('mode ' + m); }
+            place(p) { calls.push('place ' + p.w + 'x' + p.h + ' ' + p.scale); }
+            pixmap(id, w, h) { calls.push('pixmap ' + w + 'x' + h); }
+            fingers() {} show(on) { calls.push('show ' + on); } claim(r) { calls.push('claim ' + r.length); }
+            pixels(id, r) { calls.push('pixels ' + r.length + ' ' + r[0].w); }
+            frameWords(u) { calls.push('frame ' + u.length); } alive() {} close() {}
+        }
+        const menu = new gm.GpuMenu({ settings, spec, RenderClient: FakeClient });
+        menu.start();
+        menu.gpu.emit('ready', {}, { modes: ['layer', 'embed'], embedBox: { x: 104, y: 88, w: 1796, h: 632 }, appArea: { x: 0, y: 0, w: 1920, h: 720 }, pixmap: true });
+        assert(menu.available());
+        menu.visible(true);
+        assert(calls.indexOf('mode embed') >= 0 && calls.indexOf('place 1796x632 1') >= 0 && calls.indexOf('pixmap 1796x632') >= 0);
+        assert(calls.indexOf('pixels 1 1796') >= 0 && calls.some((c) => /^frame 7$/.test(c)) && calls.indexOf('show true') >= 0 && calls.indexOf('claim 1') >= 0);
+        menu.knob(1);
+        menu.visible(false); assert(calls.indexOf('claim 0') >= 0 && calls.indexOf('show false') >= 0);
+        menu.stop();
+        // the built page: the template mgu-render draws into, title only
+        const xml = fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'application.xml'), 'utf8');
+        assert(/<container id="\d+" type="state" widget="LT_State_A4A_WelcomeApp">\s*<property id="9" value="\d+"\/>\s*<layoutGroup id="\d+" name="Titlebar">\s*<component id="\d+" type="title"\/>\s*<\/layoutGroup>\s*<\/container>/.test(xml), 'EDITOR embed state');
+        assert(spec.signals['de.bmw.infotainment.controlelements.FrontCCU'].statusRotaryEncoderState === 'rs');
+        // the photo behind the picture ships with the app
+        assert(fs.existsSync(path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'javascript', 'map_backdrop.jpg')), 'map_backdrop.jpg in the package');
+    });
+
     console.log('\nAll ' + passed + ' tests passed.');
     process.exit(0);
 })().catch((err) => {

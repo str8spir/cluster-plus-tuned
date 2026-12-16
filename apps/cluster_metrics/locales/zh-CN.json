@@ -383,7 +383,12 @@
     "Label before, value after the bar": "标签在前，数值在条后",
     "On the edge": "在边缘上",
     "Gauge: xDrive front axle": "仪表：xDrive 前轴",
-    "Gauge: xDrive rear axle": "仪表：xDrive 后轴"
+    "Gauge: xDrive rear axle": "仪表：xDrive 后轴",
+    "Quick editor (touch + knob)": "快速编辑器（触摸 + 旋钮）",
+    "Gauges, readouts, HUD ramp and more on one page": "仪表、读数、HUD 坡道等集中在一页",
+    "Needs the Store tool mgu-render": "需要商店工具 mgu-render",
+    "Open the quick editor first": "先打开快速编辑器",
+    "Cluster+ editor": "Cluster+ 编辑器"
   },
   "runtime": {
     "langName.en": "英语",

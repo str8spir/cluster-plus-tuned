@@ -1507,6 +1507,47 @@ mgu.run({
             }
         });
 
+        // cluster-plus-tuned 0.9.41: the drawn editor (gpu_menu.js) on mgu-render, in the EDITOR page; the RHMI
+        // menus stay as they were for a car without the renderer (Store tool "mgu-render")
+        const { GpuMenu } = require('./gpu_menu');
+        const gpuMenu = new GpuMenu({ settings, renderer, spec: ctx.spec, log, signals: ctx.signals, appId: (ctx.spec && ctx.spec.id) || 'cluster_metrics' });
+        let editorTimer = null;
+        let lastOwnHide = 0;
+        let mainOpenedAt = 0;
+        const editorLine = () => setTwoRow('TAB_EDITOR', trRhmi(activeLang(), 'Quick editor (touch + knob)'),
+            gpuMenu.available() ? trRhmi(activeLang(), 'Gauges, readouts, HUD ramp and more on one page') : trRhmi(activeLang(), 'Needs the Store tool mgu-render'));
+        gpuMenu.on('mode', (m) => {
+            try { editorLine(); } catch (e) { /* ui not ready */ }
+            // the renderer went away while the page was open: back to the RHMI menus
+            if (!m && ui.isVisible('EDITOR')) ui.open('MAIN');
+        });
+        gpuMenu.on('changed', () => tick(Date.now(), true));
+        gpuMenu.on('action', (id) => { if (id === 'classic') ui.open('MAIN'); });
+        ui.onClick('TAB_EDITOR', () => {
+            if (gpuMenu.available()) ui.open('EDITOR');
+            else editorLine();
+        });
+        ui.onVisible((name, shown) => {
+            if (!shown) lastOwnHide = Date.now();
+            if (name === 'MAIN' && shown) {
+                // opened from outside the app (not back from one of its pages): straight to the editor
+                const fromOutside = Date.now() - lastOwnHide > 3000 && Date.now() - mainOpenedAt > 3000;
+                mainOpenedAt = Date.now();
+                if (fromOutside && gpuMenu.available() && settings.get('editorFirst') !== false) ui.open('EDITOR');
+            }
+            if (name !== 'EDITOR') return;
+            renderer.studioOpen = shown || ui.isVisible('STUDIO');
+            gpuMenu.visible(shown);
+            if (editorTimer) { clearInterval(editorTimer); editorTimer = null; }
+            if (shown) {
+                tick(Date.now(), true);
+                // the overlay layers the picture shows are painted by the renderer's tick
+                editorTimer = setInterval(() => tick(Date.now(), true), 500);
+            }
+        });
+        gpuMenu.start();
+        ctx.stopGpuMenu = () => { if (editorTimer) clearInterval(editorTimer); gpuMenu.stop(); };
+
         ui.onClick('TAB_WIDGET', () => ui.open('HOME_WIDGET'));
         ui.onClick('TAB_HUD', () => {
             syncRampButton();
@@ -1612,7 +1653,7 @@ mgu.run({
         applyRhmiLanguage(activeLang(), true);
         tick(Date.now(), true);
 
-        ctx.stop = runtime.cleanup;
+        ctx.stop = () => { try { if (ctx.stopGpuMenu) ctx.stopGpuMenu(); } catch (e) { /* ignore */ } runtime.cleanup(); };
         return runtime.cleanup;
     },
 });

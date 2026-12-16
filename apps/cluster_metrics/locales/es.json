@@ -383,7 +383,12 @@
     "Label before, value after the bar": "Etiqueta antes, valor después de la barra",
     "On the edge": "En el borde",
     "Gauge: xDrive front axle": "Indicador: eje delantero xDrive",
-    "Gauge: xDrive rear axle": "Indicador: eje trasero xDrive"
+    "Gauge: xDrive rear axle": "Indicador: eje trasero xDrive",
+    "Quick editor (touch + knob)": "Editor rápido (táctil + mando)",
+    "Gauges, readouts, HUD ramp and more on one page": "Indicadores, lecturas, rampa HUD y más en una página",
+    "Needs the Store tool mgu-render": "Necesita la herramienta mgu-render de la Store",
+    "Open the quick editor first": "Abrir primero el editor rápido",
+    "Cluster+ editor": "Editor de Cluster+"
   },
   "runtime": {
     "langName.en": "Inglés",

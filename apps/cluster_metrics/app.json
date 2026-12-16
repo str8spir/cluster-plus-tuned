@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
-  "version": "0.9.40",
+  "version": "0.9.41",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -314,6 +314,10 @@
       "_broadcasts": [
         "sendTasuResponse"
       ]
+    },
+    "de.bmw.infotainment.controlelements.FrontCCU": {
+      "_optional": "iDrive knob for the drawn editor (gpu_menu.js)",
+      "statusRotaryEncoderState": "rs"
     }
   },
   "screens": [
@@ -328,6 +332,11 @@
           "tworow",
           "STATUS_SUMMARY",
           "Cluster+ Status"
+        ],
+        [
+          "tworow",
+          "TAB_EDITOR",
+          "Quick editor (touch + knob)"
         ],
         [
           "tworow",
@@ -378,6 +387,7 @@
       "repoLink": true,
       "settings": [
         "enabled",
+        "editorFirst",
         "displayTarget",
         "language",
         "unitSystem",
@@ -513,6 +523,11 @@
         ],
         "gaugeCalGrid"
       ]
+    },
+    {
+      "name": "EDITOR",
+      "kind": "embed",
+      "title": "Cluster+ editor"
     },
     {
       "name": "STUDIO",
@@ -1888,6 +1903,12 @@
     {
       "key": "enabled",
       "label": "Enable Cluster+",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "editorFirst",
+      "label": "Open the quick editor first",
       "type": "bool",
       "default": true
     },

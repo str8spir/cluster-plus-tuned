@@ -302,4 +302,4 @@ class LayoutStudio {
     }
 }
 
-module.exports = { LayoutStudio, W, H, MX, MY, blit, items, rectOf };
+module.exports = { LayoutStudio, W, H, MX, MY, blit, items, rectOf, photoBackdrop };
