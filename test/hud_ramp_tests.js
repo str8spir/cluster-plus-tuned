@@ -110,7 +110,9 @@ function fakeCr() {
             // 1.0.1: a route runs -> the HUD goes back to BMW's directions for the whole route, +5 s
             cr.emit('target', 'hud', 'shown', '', '', false, false);
             await wait(120);
-            assert(rt.hub._demand.nav, 'route state read while giving way is on');
+            assert(rt.hub._demand.nav, 'route state read by default (directions drawn)');
+            settings.set('onRoute', 'yield');
+            await wait(60);
             const imgR = cr.ops.filter((o) => o[0] === 'image').length;
             rt.hub.isNavRouteActive = () => true;
             await wait(150);
@@ -129,6 +131,33 @@ function fakeCr() {
             await wait(150);
             assert.notStrictEqual(cr.ops[cr.ops.length - 1][0], 'drop', 'Keep the ramp: stays');
             rt.hub.isNavRouteActive = () => false;
+            // 1.0.2 default: the ramp stays and our own turn card is drawn beside it (Redline's way)
+            settings.set('onRoute', 'arrow');
+            const turn = { kind: 'turn', dir: 'RIGHT', geom: null, exit: null, exitAngle: null, side: null, dist: '450', unit: 'm', uk: false, road: 'Example Street', lanes: null, then: null };
+            let snap = { routeActive: true, show: turn, wocHudShowing: false };
+            rt.hub.navTracker.snapshot = () => snap;
+            rt.hub.isNavRouteActive = () => true;
+            await wait(200);
+            const navImg = cr.ops.filter((o) => o[0] === 'image' && o[2].iw === 264);
+            assert.strictEqual(navImg.length, 1, 'one directions layer');
+            assert.strictEqual(navImg[0][2].target, 'hud');
+            assert(navImg[0][2].w < 264, 'shown scaled down');
+            const rampRect = rt.st.rect, nr = rt.st.nav.rect;
+            assert(nr.y >= rampRect.y + rampRect.h || nr.y + nr.h <= rampRect.y, 'clear of the ramp');
+            assert(rt.st.layer, 'ramp still on');
+            assert(/Ramp \+ directions/.test(rt.st.status), rt.st.status);
+            const navPx = () => cr.ops.filter((o) => o[0] === 'pixels' && o[1] === navImg[0][1]).length;
+            const p0 = navPx();
+            await wait(200);
+            assert.strictEqual(navPx(), p0, 'same turn: nothing sent');
+            snap = { routeActive: true, show: Object.assign({}, turn, { dist: '400' }), wocHudShowing: false };
+            await wait(200);
+            assert.strictEqual(navPx(), p0 + 1, 'distance changed: one update');
+            snap = { routeActive: false, show: null, wocHudShowing: false };
+            rt.hub.isNavRouteActive = () => false;
+            await wait(200);
+            assert(cr.ops.some((o) => o[0] === 'drop' && o[1] === navImg[0][1]), 'card dropped after the route');
+            assert(rt.st.layer, 'ramp stays');
             // off
             settings.set('enabled', false);
             await wait(120);

@@ -20,6 +20,7 @@ const { Canvas } = require('./lib/canvas');
 const { installStockBmwFonts } = require('./bmw_font');
 const { SignalHub } = require('./signals');
 const hudRamp = require('./hud_ramp');
+const hudNav = require('./hud_nav_renderer');
 
 let ClusterRender = null;
 try { ClusterRender = require('./lib/upstream/cluster_render_client'); } catch (e) { ClusterRender = null; }
@@ -76,13 +77,16 @@ function createBackground(bg, opts) {
     const hub = new SignalHub(bg);
     // 1.0.1: with any layer on the HUD the cluster hides BMW's direction card (and the phone's turns in it), so
     // while a route runs the ramp gives the HUD back. Read the route state only when that is wanted.
-    const demandOpts = () => ({ diagVisible: false, nav: (settings.values.onRoute || 'yield') !== 'keep' });
+    const routeMode = () => { const m = settings.values.onRoute || 'arrow'; return m === 'yield' || m === 'keep' ? m : 'arrow'; };
+    const demandOpts = () => ({ diagVisible: false, nav: routeMode() !== 'keep' });
     hub.start();
     hub.syncDemand(settings.values, demandOpts());
 
     const st = {
         cr: null, layer: 0, kind: '', rect: null, cur: null, prev: null, target: null, status: 'Starting',
         painter: null, smooth: new hudRamp.Smoother(90), key: '', timer: null, bytes: 0, lastCond: undefined,
+        // 1.0.2: our own directions (the HUD turn card Cluster+ drew, built on Redline's arrows), a 2nd picture
+        nav: { layer: 0, rect: null, cv: null, prev: null, key: '' },
     };
 
     const setStatus = (s) => { if (s !== st.status) { st.status = s; log.info('hud: ' + s); } };
@@ -101,9 +105,57 @@ function createBackground(bg, opts) {
         return c !== null && (c <= 5 || c === 12);
     }
 
+    function dropNav() {
+        const n = st.nav;
+        if (st.cr && n.layer) st.cr.drop(n.layer);
+        n.layer = 0; n.rect = null; n.prev = null; n.key = '';
+    }
     function drop() {
+        dropNav();
         if (st.cr && st.layer) st.cr.drop(st.layer);
         st.layer = 0; st.kind = ''; st.prev = null; st.key = '';
+    }
+
+    /** Where the turn card goes: under the ramp's right end, or over it when the ramp sits low. */
+    function navRectFor(r, s) {
+        const sc = Math.max(50, Math.min(100, Number(s.navSize) || 60)) / 100;
+        const w = Math.round(hudNav.NW * sc), h = Math.round(hudNav.NH * sc);
+        const nx = isNum(Number(s.navX)) ? Number(s.navX) : 0, ny = isNum(Number(s.navY)) ? Number(s.navY) : 0;
+        let x = Math.min(680, r.x + r.w) - w;
+        let y = r.y + r.h + 2;
+        if (y + h > 380 && r.y - h - 6 >= 0) y = r.y - h - 6;
+        x = Math.max(0, Math.min(SCENE.w - w, x + nx));
+        y = Math.max(0, Math.min(SCENE.h - h, y + ny));
+        return { x, y, w, h };
+    }
+
+    /** The directions: drawn only when the turn changes, only the changed part sent. */
+    function paintNav(show, r, s) {
+        const n = st.nav;
+        if (!show) { if (n.layer) dropNav(); return false; }
+        const nr = navRectFor(r, s);
+        if (!n.layer || !n.rect || n.rect.w !== nr.w || n.rect.h !== nr.h) {
+            dropNav();
+            n.layer = st.cr.image({ target: 'hud', klass: 'overlay', z: 1, x: nr.x, y: nr.y, w: nr.w, h: nr.h, iw: hudNav.NW, ih: hudNav.NH, fps: 5 });
+            if (!n.layer) return false;
+            n.rect = nr; n.prev = null; n.key = '';
+            if (!n.cv) n.cv = new Canvas(hudNav.NW, hudNav.NH);
+        } else if (n.rect.x !== nr.x || n.rect.y !== nr.y) {
+            st.cr.set(n.layer, { x: nr.x, y: nr.y }); n.rect = nr;
+        }
+        const key = hudNav.hudNavKey(show);
+        if (key === n.key && n.prev) return true;
+        hudNav.drawHudNav(n.cv, show, { lang: 'en' });
+        n.key = key;
+        const now = Buffer.from(n.cv.d.buffer, n.cv.d.byteOffset, n.cv.d.length);
+        if (!n.prev) { st.cr.pixels(n.layer, null, now); n.prev = Buffer.from(now); st.bytes += now.length; return true; }
+        const cr = changedRect(n.prev, now, hudNav.NW, hudNav.NH);
+        if (cr) { const packed = packRect(now, hudNav.NW, cr); st.cr.pixels(n.layer, [cr], packed); st.bytes += packed.length; now.copy(n.prev); }
+        return true;
+    }
+
+    function navSnapshot(now) {
+        try { return hub.navTracker && hub.navTracker.snapshot ? hub.navTracker.snapshot(now) : null; } catch (e) { return null; }
     }
 
     function makeLayer(kind, r) {
@@ -134,16 +186,16 @@ function createBackground(bg, opts) {
     // Like Redline: once let go, the HUD slot shows BMW's card after ~3 s and a new ask would only be parked behind
     // it, so the ramp stays off for the whole route and comes back 5 s after it ends.
     function routeYield(s) {
-        if ((s.onRoute || 'yield') === 'keep') { st.yieldUntil = 0; return false; }
+        const mode = routeMode();
+        if (mode === 'keep') { st.yieldUntil = 0; return false; }
         const now = Date.now();
-        let route = false, map = false;
-        try {
-            route = Boolean(hub.isNavRouteActive && hub.isNavRouteActive());
-            const n = hub.navTracker && hub.navTracker.snapshot ? hub.navTracker.snapshot(now) : null;
-            map = Boolean(n && n.wocHudShowing);
-            if (n && n.routeActive) route = true;
-        } catch (e) { route = false; }
-        if (route || map) {
+        let route = false;
+        const n = navSnapshot(now);
+        const map = Boolean(n && n.wocHudShowing);
+        try { route = Boolean(hub.isNavRouteActive && hub.isNavRouteActive()); } catch (e) { route = false; }
+        if (n && n.routeActive) route = true;
+        // 'arrow' (default) keeps the ramp and draws the turns itself; it gives way only to the HUD map
+        if (map || (mode === 'yield' && route)) {
             st.yieldUntil = now + 5000;
             st.yieldWhy = map ? 'Given way to the HUD map' : 'Given way to the route directions';
         }
@@ -165,7 +217,8 @@ function createBackground(bg, opts) {
             if (t && t.disabled) { if (st.layer) drop(); setStatus('HUD turned off by cluster-render (after display errors)'); return; }
             if (test) {
                 if (st.kind !== 'test' && !makeLayer('test', { x: 0, y: 0, w: SCENE.w, h: SCENE.h })) return;
-                if (!st.prev) { drawTestPattern(st.cur); const o = hudRamp.optsFrom(s), r = hudRamp.rectOf(o); const tc = new Canvas(r.w, r.h); new hudRamp.RampPainter(o.k).paint(tc, hudRamp.testData(Date.now(), o), o); st.cur.blit ? st.cur.blit(tc, r.x, r.y) : blit(st.cur, tc, r.x, r.y); send(); }
+                const tsig = [s.rampX, s.rampY, s.rampSize, s.rampShows, s.onRoute, s.navSize, s.navX, s.navY].join(',');
+                if (!st.prev || tsig !== st.testSig) { st.testSig = tsig; drawTestPattern(st.cur); const o = hudRamp.optsFrom(s), r = hudRamp.rectOf(o); const tc = new Canvas(r.w, r.h); new hudRamp.RampPainter(o.k).paint(tc, hudRamp.testData(Date.now(), o), o); st.cur.blit ? st.cur.blit(tc, r.x, r.y) : blit(st.cur, tc, r.x, r.y); if (routeMode() === 'arrow') { const q = navRectFor(r, s), a = [120, 200, 255, 255]; st.cur.fillRect(q.x, q.y, q.w, 2, a); st.cur.fillRect(q.x, q.y + q.h - 2, q.w, 2, a); st.cur.fillRect(q.x, q.y, 2, q.h, a); st.cur.fillRect(q.x + q.w - 2, q.y, 2, q.h, a); st.cur.text('DIRECTIONS', q.x + q.w / 2, q.y + q.h / 2 + 6, 18, a, { font: 'bold', align: 'center' }); } send(); }
                 setStatus(targetText('Test pattern'));
                 return;
             }
@@ -188,7 +241,12 @@ function createBackground(bg, opts) {
                 st.key = key;
                 send();
             }
-            setStatus(targetText('Ramp'));
+            let navOn = false;
+            if (routeMode() === 'arrow') {
+                const n = navSnapshot(now);
+                navOn = paintNav(n && n.routeActive && !n.wocHudShowing ? n.show : null, st.rect, s);
+            } else if (st.nav.layer) dropNav();
+            setStatus(targetText(navOn ? 'Ramp + directions' : 'Ramp'));
         } catch (e) {
             if (!st.err) { st.err = true; log.warn('hud tick: ' + ((e && e.stack) || e)); }
         }

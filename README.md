@@ -29,17 +29,21 @@ editor, the readouts, the Layout studio and the home widget are gone (they were 
 2. Add the source **`str8spir/cluster-plus-tuned`**, channel **Releases**, and install **Cluster+ (tuned)**.
 3. The gauges show on the map of robertnisipeanu's *Maps on cluster* (or the *Maps on cluster (fast)* fork), so while a route is running. While one of the gauge pages below is open they also show without a route, so you can set them up parked.
 
-### HUD ramp (hybrid): its own app (1.0.0, 1.0.1)
+### HUD ramp (hybrid): its own app (1.0.0 - 1.0.2)
 
 The ramp gauge is now the separate app **HUD ramp (hybrid)** (`apps/hud_ramp`, from the same Store source): power
 or rpm on the flat part, regen and charging on the slope, gear, mode and battery, with a **Test pattern** to check
 the HUD parked. It draws the way Redline does (one picture, never a shader, nothing while the car switches on or
 off, never on the `panel`). Turn Redline's own HUD off while using it. Notes: [docs/releases/hud_ramp/1.0.0.md](docs/releases/hud_ramp/1.0.0.md).
 
-**1.0.1:** with any app's picture on the HUD the cluster hides BMW's direction card (BMW navigation, CarPlay and
-Android Auto turns) and its HUD map. So by default (**While a route runs: Give the HUD to the directions**) the ramp
-leaves the HUD while a route runs, or while *Maps on cluster* shows its HUD map, and comes back 5 s after the
-route ends. **Keep the ramp** keeps it on (no directions then). Notes: [docs/releases/hud_ramp/1.0.1.md](docs/releases/hud_ramp/1.0.1.md).
+**1.0.1 / 1.0.2:** with any app's picture on the HUD the cluster hides BMW's direction card. So, like Redline, the
+ramp now draws the next turn itself (arrow, distance, street, lanes) in a small card under the ramp's right end:
+**While a route runs: Keep the ramp, draw the directions** (default). It gives way to *Maps on cluster*'s HUD map.
+The other choices are *Give the HUD to BMW's directions* (the ramp leaves for the whole route) and *Keep the ramp,
+no directions*. The card has its own size and left / right, up / down, and shows in the Test pattern as a frame.
+Notes: [1.0.1](docs/releases/hud_ramp/1.0.1.md), [1.0.2](docs/releases/hud_ramp/1.0.2.md).
+
+![Ramp with directions](docs/images/hud-ramp-directions-1.0.2.png)
 
 ![HUD test pattern](docs/images/hud-ramp-test-1.0.0.png)
 
