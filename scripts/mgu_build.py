@@ -327,8 +327,14 @@ def build_ui(spec):
             if bar:
                 groups.append(('Bar', bar))
         elif kind == 'embed':
-            # cluster-plus-tuned 0.9.41: mgu-render draws into this page template's box (gpu_menu.js); only a title
-            pass
+            # cluster-plus-tuned 0.9.41: mgu-render draws into this page template's box (gpu_menu.js).
+            # 0.9.44: hidden focusable buttons, one per item of the drawn page (as robertn's drawn Store has): the HMI's
+            # focus stays on the page (else mgu-render takes it for covered and the page goes black) and its knob /
+            # push reach the app as focus / press on them
+            n = int(scr.get('proxies', 0))
+            if n:
+                groups.append(('List', [comp('button', '%s_%02d' % (scr.get('proxyPrefix', 'EDP'), i),
+                                             rows=[{'Text': {'value': '', 'type': 'Text'}}], extra_props={3: 3}) for i in range(n)]))
         elif kind == 'settings':
             items = []
             settings_items(items)

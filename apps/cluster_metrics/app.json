@@ -527,7 +527,16 @@
     {
       "name": "EDITOR",
       "kind": "embed",
-      "title": "Cluster+ editor"
+      "title": "Cluster+ editor",
+      "proxies": 72,
+      "proxyPrefix": "EDP"
+    },
+    {
+      "name": "EDITOR_ITEM",
+      "kind": "embed",
+      "title": "Cluster+ editor",
+      "proxies": 24,
+      "proxyPrefix": "EIP"
     },
     {
       "name": "STUDIO",

@@ -7821,8 +7821,8 @@ function inBox(x, y, box) {
         const oilIdx = e.rows().findIndex((r) => r.it.id === 'g_oil');
         e.knob(oilIdx); assert.strictEqual(e.curItem().id, 'g_oil');
         e.press(); assert.strictEqual(e.zone, 'chips');
-        const ks = e.chips(); assert.deepStrictEqual(ks.slice(0, 4), ['mw_g_oil_x', 'mw_g_oil_y', 'mw_g_oil_size', 'mw_g_oil_angle']);
-        e.knob(3); e.press(); assert(e.editing);
+        const ks = e.chips(); assert.deepStrictEqual(ks.slice(0, 5), ['mw_g_oil_show', 'mw_g_oil_x', 'mw_g_oil_y', 'mw_g_oil_size', 'mw_g_oil_angle']);
+        e.knob(4); e.press(); assert(e.editing);
         const a0 = vals.mw_g_oil_angle;
         e.knob(2); e.press();
         assert.strictEqual(vals.mw_g_oil_angle, a0 + 10, 'two detents = 2 x 5 deg');
@@ -7856,7 +7856,7 @@ function inBox(x, y, box) {
         // values move at once on the page but the settings file is written at most every 250 ms
         writes.length = 0;
         vals.mw_g_gears_size = 90;
-        e.zone = 'chips'; e.focus.chips = 2; e.press();
+        e.zone = 'chips'; e.focus.chips = 3; e.press();
         for (let i = 0; i < 5; i++) e.knob(1);
         assert(writes.length <= 1, 'throttled writes ' + writes.length);
         assert.strictEqual(e.val('mw_g_gears_size'), 140);
@@ -7875,7 +7875,7 @@ function inBox(x, y, box) {
         rs(1, 'DREHGEBER_KURZ_GEDRUECKT', 'MITTELSTELLUNG', 4); rs(1, 'DREHGEBER_KURZ_GEDRUECKT', 'MITTELSTELLUNG', 4);
         rs(1, 'KEINE_BETAETIGUNG', 'OST_KURZ'); rs(1, 0, 'WEST_KURZ'); rs(1, 0, 'SUED_KURZ');
         rs(0xffff, 0, 0); rs(900, 0, 0);
-        assert.deepStrictEqual(got, ['k3', 'p', 'tE', 'tS']);
+        assert.deepStrictEqual(got, ['k3', 'p', 'tE', 'tW', 'tS']);
         // uploads: only the tiles that changed
         const prev = Buffer.from(e.cv.d);
         e.cv.fillRect(700, 100, 10, 10, [255, 0, 0, 255]);
@@ -7904,9 +7904,39 @@ function inBox(x, y, box) {
         menu.knob(1);
         menu.visible(false); assert(calls.indexOf('claim 0') >= 0 && calls.indexOf('show false') >= 0);
         menu.stop();
+        // 0.9.44: the HMI drives the page through hidden buttons; while a value changes only that one shows
+        const vis = {};
+        const pm = new gm.GpuMenu({ settings, spec, RenderClient: FakeClient, proxies: { 1: { prefix: 'EDP', n: 72 }, 2: { prefix: 'EIP', n: 24 } }, setProxy: (n, v) => { vis[n] = v; } });
+        let opened = null; pm.on('open-item', (it) => { opened = it.id; });
+        pm.start();
+        pm.gpu.emit('ready', {}, { modes: ['embed'], embedBox: { x: 104, y: 88, w: 1796, h: 632 }, appArea: { x: 0, y: 0, w: 1920, h: 720 }, pixmap: true });
+        pm.editor._setTab(0);
+        pm.visible(true, 1);
+        assert.strictEqual(vis.EDP_00, true); assert.strictEqual(vis.EDP_26, true); assert.strictEqual(vis.EDP_27, false, '5 tabs + 22 gauges');
+        pm.proxyFocus(1, 5 + 3, true); assert.strictEqual(pm.editor.curItem().id, pm.editor.rows()[3].it.id);
+        pm.proxyPress(1, 5 + 3); assert.strictEqual(opened, pm.editor.rows()[3].it.id);
+        pm.visible(true, 2); assert.strictEqual(pm.editor.zone, 'chips');
+        assert.strictEqual(vis.EIP_00, true);
+        pm.proxyFocus(2, 3, true); assert.strictEqual(pm.editor.chips()[pm.editor.focus.chips], 'mw_' + opened + '_size');
+        const sz0 = settings.values['mw_' + opened + '_size'];
+        pm.proxyPress(2, 3); assert(pm.editor.editing);
+        assert.strictEqual(vis.EIP_03, true); assert.strictEqual(vis.EIP_00, false, 'only the edited button while a value changes');
+        pm.ccu.feed({ frontRotaryEncoderOperation: 10, frontRotaryEncoderPushButton: 0, frontRotaryEncoderDeflection: 0 });
+        pm.ccu.feed({ frontRotaryEncoderOperation: 12, frontRotaryEncoderPushButton: 0, frontRotaryEncoderDeflection: 0 });
+        pm.proxyPress(2, 3); assert(!pm.editor.editing);
+        assert.strictEqual(settings.values['mw_' + opened + '_size'], Math.min(200, sz0 + 20));
+        assert.strictEqual(vis.EIP_00, true);
+        pm.visible(false, 2); assert.strictEqual(pm.editor.zone, 'chips');
+        pm.visible(true, 1); assert.strictEqual(pm.editor.zone, 'list', 'BACK: the list again');
+        pm.focus(false, 1); assert(!pm.on_, 'a popup takes the focus: hidden'); pm.focus(true, 1); assert(pm.on_);
+        pm.stop();
         // the built page: the template mgu-render draws into, title only
         const xml = fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'application.xml'), 'utf8');
-        assert(/<container id="\d+" type="state" widget="LT_State_A4A_WelcomeApp">\s*<property id="9" value="\d+"\/>\s*<layoutGroup id="\d+" name="Titlebar">\s*<component id="\d+" type="title"\/>\s*<\/layoutGroup>\s*<\/container>/.test(xml), 'EDITOR embed state');
+        assert.strictEqual((xml.match(/widget="LT_State_A4A_WelcomeApp"/g) || []).length, 2, 'EDITOR and EDITOR_ITEM embed states');
+        const uid = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'uiDescription.json'), 'utf8'));
+        const ed = Object.values(uid.containers).find((c) => c.name === 'EDITOR');
+        const prox = Object.values(ed.components).filter((c) => /^EDP_/.test(c.name));
+        assert.strictEqual(prox.length, 72); assert.strictEqual(prox[0].properties.Focusable.value, 3);
         assert(spec.signals['de.bmw.infotainment.controlelements.FrontCCU'].statusRotaryEncoderState === 'rs');
         // the photo behind the picture ships with the app
         assert(fs.existsSync(path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'javascript', 'map_backdrop.jpg')), 'map_backdrop.jpg in the package');

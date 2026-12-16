@@ -55,9 +55,9 @@ const TABS = [
 const ZONES = ['tabs', 'list', 'chips'];
 
 // the chips of a map item, in this order, where its settings have them
-const CHIP_FIELDS = ['x', 'y', 'size', 'angle', 'edge', 'lane', 'label', 'look', 'thick', 'ticks', 'icon', 'style', 'bend',
+const CHIP_FIELDS = ['show', 'x', 'y', 'size', 'angle', 'edge', 'lane', 'label', 'look', 'thick', 'ticks', 'icon', 'style', 'bend',
     'pair', 'gap', 'anchor', 'lx', 'ly', 'vx', 'vy'];
-const CHIP_NAMES = { x: 'X', y: 'Y', size: 'Size', angle: 'Angle', edge: 'Edge', lane: 'Lane', label: 'Label', look: 'Look',
+const CHIP_NAMES = { show: 'Show', x: 'X', y: 'Y', size: 'Size', angle: 'Angle', edge: 'Edge', lane: 'Lane', label: 'Label', look: 'Look',
     thick: 'Thickness', ticks: 'Marks', icon: 'Icon', style: 'Shape', bend: 'Curve', pair: 'Pair with', gap: 'Pair gap',
     anchor: 'Corner', lx: 'Label X', ly: 'Label Y', vx: 'Value X', vy: 'Value Y' };
 
@@ -210,6 +210,39 @@ class Editor extends EventEmitter {
         const edge = k('edge');
         if (edge && edge !== 'free') return 'On, ' + (mapGauges.EDGE_LABELS[edge] || edge) + (num(k('lane'), 0) ? ', lane ' + (num(k('lane'), 0) + 1) : '');
         return 'On, ' + num(k('x'), 0) + ', ' + num(k('y'), 0) + (num(k('size'), 100) !== 100 ? ', ' + num(k('size'), 100) + ' %' : '');
+    }
+
+    /**
+     * The places the HMI's focus can be on host page `host` (0.9.44, one hidden HMI button each, as robertn's drawn
+     * Store does): host 1 (EDITOR) the tabs and the rows, host 2 (EDITOR_ITEM) the chips of the item opened.
+     */
+    ring(host) {
+        const out = [];
+        if (host === 2) {
+            this.chips().forEach((k, i) => out.push({ zone: 'chips', i }));
+            return out;
+        }
+        TABS.forEach((t, i) => out.push({ zone: 'tabs', i }));
+        this.rows().forEach((r, i) => out.push({ zone: 'list', i }));
+        return out;
+    }
+
+    /** The HMI's focus went to hidden button j of host page `host`. */
+    focusRing(host, j) {
+        const p = this.ring(host)[j];
+        if (!p) return;
+        if (p.zone === 'tabs') {
+            this.zone = 'tabs';
+            if (p.i !== this.tab) this._setTab(p.i);
+            this.focus.tabs = p.i;
+        } else if (p.zone === 'list') {
+            this.zone = 'list';
+            if (p.i !== this.focus.list) { this.focus.list = p.i; this.focus.chips = 0; this.scroll.chips = 0; }
+        } else {
+            this.zone = 'chips';
+            this.focus.chips = p.i;
+        }
+        this.markAll();
     }
 
     toggleItem(it) {
@@ -693,7 +726,7 @@ class FrontCcu {
         const steps = ((cur.knob - last.knob + 0x18000) % 0x10000) - 0x8000;
         if (cur.knob !== 0xffff && last.knob !== 0xffff && steps !== 0 && Math.abs(steps) <= DIAL_MAX_STEP) this.sink.knob(steps);
         if (pushed && (!last.press || (seq !== undefined && seq !== last.seq))) this.sink.press();
-        if (tilt && tilt !== last.tilt && (tilt === 'E' || tilt === 'S')) this.sink.tilt(tilt);
+        if (tilt && tilt !== last.tilt) this.sink.tilt(tilt);
     }
 }
 
@@ -766,7 +799,19 @@ class GpuMenu extends EventEmitter {
         this.keepalive = null;
         this.live = null;
         this.fingers = new Map();
-        this.ccu = new FrontCcu(this);
+        // 0.9.44: the HMI drives the page through its hidden buttons (proxyFocus / proxyPress); the car's knob
+        // messages only turn a value while one is being changed (its other buttons are hidden then, so the HMI's
+        // focus stays put)
+        this.ccu = new FrontCcu({
+            knob: (n) => { if (this.editor.editing) this.knob(n); },
+            press: () => {},
+            tilt: () => {},
+        });
+        this.setProxy = opts.setProxy || null;      // (name, visible): main.js shows / hides an HMI button
+        this.proxies = opts.proxies || { 1: { prefix: 'EDP', n: 0 }, 2: { prefix: 'EIP', n: 0 } };
+        this.hosts = {};                            // host -> visible
+        this.hostFocus = {};                        // host -> has the HMI's focus
+        this.lastProxy = { 1: 0, 2: 0 };
         this.editor.on('changed', (ks) => this.emit('changed', ks));
         this.editor.on('action', (id) => this.emit('action', id));
     }
@@ -787,6 +832,10 @@ class GpuMenu extends EventEmitter {
         gpu.on('touch', (phase, x, y) => this.editor.touch(phase, x, y) || this._kick());
         gpu.on('finger', (phase, id, x, y) => this._finger(phase, id, x, y));
         gpu.on('closed', () => { this.on_ = false; });
+        gpu.on('state', (st) => {
+            // back on screen after a popup / the HMI's own page: the whole picture again
+            if (st && st.onScreen && this.on_) { this.uploadedAll = false; this.editor.markAll(); this._frame(true); }
+        });
         try { gpu.connect(); } catch (e) { this.log.warn('gpu menu: connect ' + e); }
         if (this.signals && typeof this.signals.watch === 'function') {
             Promise.resolve(this.signals.watch('de.bmw.infotainment.controlelements.FrontCCU', '1', {
@@ -832,15 +881,74 @@ class GpuMenu extends EventEmitter {
         this._update();
     }
 
-    /** The HMI page that holds the drawing (main.js: its state's visibility). */
-    visible(on) {
-        this.pageVisible = !!on;
-        if (on) this.editor.markAll();
+    /** The HMI page that holds the drawing (main.js: its state's visibility). host 1 = EDITOR, 2 = EDITOR_ITEM. */
+    visible(on, host) {
+        const h = host || 1;
+        this.hosts[h] = !!on;
+        if (on) this.hostFocus[h] = true;
+        if (on && h === 2) { this.editor.zone = 'chips'; this.editor.editing = false; }
+        if (on && h === 1 && !this.hosts[2] && this.editor.zone === 'chips') { this.editor.zone = 'list'; this.editor.editing = false; }
+        this.pageVisible = !!(this.hosts[1] || this.hosts[2]);
+        if (on) { this.editor.markAll(); this.uploadedAll = false; }
+        this.syncProxies();
         this._update();
     }
 
+    /** The HMI's focus on a host page (a popup, the header menu or another app takes it). */
+    focus(on, host) {
+        this.hostFocus[host || 1] = !!on;
+        if (on) { this.editor.markAll(); this.uploadedAll = false; }
+        this._update();
+    }
+
+    _hostNow() { return this.hosts[2] ? 2 : 1; }
+
+    /** Shows the hidden HMI buttons the page has now: one per place, only the edited one while a value changes. */
+    syncProxies() {
+        if (!this.setProxy) return;
+        [1, 2].forEach((h) => {
+            const P = this.proxies[h];
+            if (!P || !P.n) return;
+            const n = Math.min(P.n, this.editor.ring(h).length);
+            const only = this.editor.editing && h === this._hostNow() ? this.lastProxy[h] : -1;
+            for (let i = 0; i < P.n; i++) {
+                const vis = only >= 0 ? i === only : i < Math.max(1, n);
+                this.setProxy(P.prefix + '_' + (i < 10 ? '0' : '') + i, vis);
+            }
+        });
+    }
+
+    proxyFocus(host, i, on) {
+        if (!on) return;
+        this.lastProxy[host] = i;
+        if (!this.editor.editing) this.editor.focusRing(host, i);
+        this.syncProxies();
+        this._kick();
+    }
+
+    proxyPress(host, i) {
+        const e = this.editor;
+        this.lastProxy[host] = i;
+        if (e.editing) {
+            e._endEdit();
+        } else {
+            e.focusRing(host, i);
+            const r = host === 1 && e.zone === 'list' ? e.curRow() : null;
+            if (r && r.type === 'item') {
+                // an item: its settings on the second page (BACK returns to the list, the HMI's focus where it was)
+                e.zone = 'chips'; e.focus.chips = 0; e.scroll.chips = 0; e.markAll();
+                this.emit('open-item', r.it);
+            } else if (e.zone !== 'tabs') {
+                e.press();
+            }
+        }
+        this.syncProxies();
+        this._kick();
+    }
+
     _update() {
-        const on = !!this.mode && this.pageVisible && !!this.gpu;
+        const h = this._hostNow();
+        const on = !!this.mode && this.pageVisible && !!this.gpu && this.hostFocus[h] !== false;
         if (on === this.on_) return;
         this.on_ = on;
         clearInterval(this.keepalive);
@@ -852,7 +960,8 @@ class GpuMenu extends EventEmitter {
             this.uploadedAll = false;
             this._frame(true);
             this.gpu.show(true);
-            this.keepalive = setInterval(() => { if (Date.now() - this.sentAt > 700) { this.gpu.alive(); this.sentAt = Date.now(); } }, 400);
+            // a frame at least once a second (as the kit's apps do): the HMI may have shown its own page meanwhile
+            this.keepalive = setInterval(() => { if (Date.now() - this.sentAt > 900) this._frame(true); }, 450);
             // the picture of the map area is live (the gauges move with the car)
             // only when the renderer sent the cluster something new (0.9.43: no repaint of an unchanged picture)
             this.live = setInterval(() => {
@@ -870,6 +979,7 @@ class GpuMenu extends EventEmitter {
     }
 
     _kick() {
+        if (this.editing_ !== this.editor.editing) { this.editing_ = this.editor.editing; this.syncProxies(); }
         if (this.on_ && this.gpu && !this.gpu.waiting) this._frame();
     }
 

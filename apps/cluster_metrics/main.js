@@ -1516,8 +1516,23 @@ mgu.run({
         // cluster-plus-tuned 0.9.41: the drawn editor (gpu_menu.js) on mgu-render, in the EDITOR page; the RHMI
         // menus stay as they were for a car without the renderer (Store tool "mgu-render")
         const { GpuMenu } = require('./gpu_menu');
-        const gpuMenu = new GpuMenu({ settings, renderer, spec: ctx.spec, log, signals: ctx.signals, appId: (ctx.spec && ctx.spec.id) || 'cluster_metrics' });
-        let editorTimer = null;
+        const EDITOR_PROXIES = { 1: { prefix: 'EDP', n: 72 }, 2: { prefix: 'EIP', n: 24 } };
+        const gpuMenu = new GpuMenu({
+            settings, renderer, spec: ctx.spec, log, signals: ctx.signals, appId: (ctx.spec && ctx.spec.id) || 'cluster_metrics',
+            proxies: EDITOR_PROXIES, setProxy: (name, vis) => ui.visible(name, vis),
+        });
+        // 0.9.44: the HMI's focus and presses on the pages' hidden buttons drive the drawn page
+        const truthy = (v) => v === true || v === 1 || v === 'true';
+        [1, 2].forEach((h) => {
+            const P = EDITOR_PROXIES[h];
+            for (let i = 0; i < P.n; i++) {
+                const name = P.prefix + '_' + (i < 10 ? '0' : '') + i;
+                const c = ui.comp(name);
+                if (c && typeof c.on === 'function') c.on('focus', (ev) => gpuMenu.proxyFocus(h, i, truthy(ev && ev.value)));
+                ui.onClick(name, () => gpuMenu.proxyPress(h, i));
+            }
+        });
+        gpuMenu.on('open-item', () => ui.open('EDITOR_ITEM'));
         let lastOwnHide = 0;
         let mainOpenedAt = 0;
         const editorLine = () => setTwoRow('TAB_EDITOR', trRhmi(activeLang(), 'Quick editor (touch + knob)'),
@@ -1525,7 +1540,7 @@ mgu.run({
         gpuMenu.on('mode', (m) => {
             try { editorLine(); } catch (e) { /* ui not ready */ }
             // the renderer went away while the page was open: back to the RHMI menus
-            if (!m && ui.isVisible('EDITOR')) ui.open('MAIN');
+            if (!m && (ui.isVisible('EDITOR') || ui.isVisible('EDITOR_ITEM'))) ui.open('MAIN');
         });
         gpuMenu.on('changed', () => tick(Date.now(), true));
         gpuMenu.on('action', (id) => { if (id === 'classic') ui.open('MAIN'); });
@@ -1541,14 +1556,16 @@ mgu.run({
                 mainOpenedAt = Date.now();
                 if (fromOutside && gpuMenu.available() && settings.get('editorFirst') !== false) ui.open('EDITOR');
             }
-            if (name !== 'EDITOR') return;
-            renderer.studioOpen = shown || ui.isVisible('STUDIO');
-            gpuMenu.visible(shown);
-            if (editorTimer) { clearInterval(editorTimer); editorTimer = null; }
+            if (name !== 'EDITOR' && name !== 'EDITOR_ITEM') return;
+            renderer.studioOpen = ui.isVisible('EDITOR') || ui.isVisible('EDITOR_ITEM') || ui.isVisible('STUDIO');
+            gpuMenu.visible(shown, name === 'EDITOR_ITEM' ? 2 : 1);
             if (shown) tick(Date.now(), true);     // the layers the picture shows, painted once now; then the normal 4 Hz tick
         });
+        if (typeof ui.onFocus === 'function') ui.onFocus((name, on) => {
+            if (name === 'EDITOR' || name === 'EDITOR_ITEM') gpuMenu.focus(on, name === 'EDITOR_ITEM' ? 2 : 1);
+        });
         gpuMenu.start();
-        ctx.stopGpuMenu = () => { if (editorTimer) clearInterval(editorTimer); gpuMenu.stop(); };
+        ctx.stopGpuMenu = () => gpuMenu.stop();
 
         ui.onClick('TAB_WIDGET', () => ui.open('HOME_WIDGET'));
         ui.onClick('TAB_HUD', () => {
