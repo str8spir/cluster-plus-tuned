@@ -118,7 +118,7 @@ function createBackground(bg, opts) {
 
     /** Where the turn card goes: under the ramp's right end, or over it when the ramp sits low. */
     function navRectFor(r, s) {
-        const sc = Math.max(40, Math.min(100, Number(s.navSize) || 55)) / 100;
+        const sc = Math.max(40, Math.min(100, Number(s.navSize) || 60)) / 100;
         const w = Math.round(hudNav.NW * sc), h = Math.round(hudNav.NH * sc);
         const nx = isNum(Number(s.navX)) ? Number(s.navX) : 0, ny = isNum(Number(s.navY)) ? Number(s.navY) : 0;
         let x = Math.min(680, r.x + r.w) - w;
