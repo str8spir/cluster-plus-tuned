@@ -59,6 +59,15 @@ Notes: [1.0.1](docs/releases/hud_ramp/1.0.1.md), [1.0.2](docs/releases/hud_ramp/
 
 ![Ramp with directions](docs/images/hud-ramp-directions-1.0.2.png)
 
+### Layer test (above BMW dials): a test app (0.1.0)
+
+**Layer test (above BMW dials)** (`apps/layer_test`, same Store source) draws one small test gauge on the layer above
+BMW's dials (cluster-render's `panel`), on the map layer, or both side by side, at the edges of the map's cut-out.
+It checks at the car whether a gauge above the dials escapes their shadow, whether BMW's widgets stay up and
+whether the HUD keeps working; its page shows what cluster-render reports (each target, the panel's scene, BMW's
+widget slot). Off by default, off after every restart, and off by itself after 10 minutes. Notes:
+[docs/releases/layer_test/0.1.0.md](docs/releases/layer_test/0.1.0.md).
+
 ![HUD test pattern](docs/images/hud-ramp-test-1.0.0.png)
 
 ### Gauges in slots (0.9.48, own row controls since 0.9.49)

@@ -1,0 +1,210 @@
+{
+  "id": "layer_test",
+  "title": "Layer test (above BMW dials)",
+  "description": "A test, not an everyday app: draws one small test gauge on the layer above BMW's dials (cluster-render's panel), on the map layer, or both side by side, to check at the car whether the dials' shadow goes away, BMW's widgets stay and the HUD keeps working. Off by default, off after every restart, turns itself off after a few minutes.",
+  "version": "0.1.0",
+  "autostart": true,
+  "license": "GPL-3.0-only",
+  "vendor": "str8spir",
+  "bundleNotices": [
+    "Layer test - GNU General Public License v3.0 (GPL-3.0, see LICENSE).",
+    "Based on Cluster+ (tuned) by str8spir, a fork of Cluster+ (c) 2026 chyiz.",
+    "- lib/upstream/condition.js: MIT License (cauliflowermossgrape/idrive7-apps)",
+    "- lib/upstream/cluster_render_client.js: MPL-2.0, Copyright (C) 2026 Robert Nisipeanu",
+    "- latin_auto.pack: Noto Sans, SIL Open Font License 1.1"
+  ],
+  "repoTitle": "GitHub Repository",
+  "repoLink": "github.com/str8spir/cluster-plus-tuned",
+  "loggingId": "LYRT",
+  "mguHmi": [
+    "ID7"
+  ],
+  "requires": {
+    "cluster-render": "0.4.0"
+  },
+  "signals": {
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "draw nothing while the car switches on or off",
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "menu",
+      "title": "Layer test",
+      "repoLink": true,
+      "settings": [
+        [
+          "tworow",
+          "LT_STATUS",
+          "Layer test"
+        ],
+        [
+          "tworow",
+          "LT_TARGETS",
+          "cluster-render"
+        ],
+        "enabled",
+        "where",
+        "place",
+        "nudgeX",
+        "nudgeY",
+        "angleMode",
+        "sweep",
+        "autoOff"
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "enabled",
+      "label": "Draw the test gauge",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "where",
+      "label": "Layer",
+      "type": "choice",
+      "default": "panel",
+      "options": [
+        [
+          "panel",
+          "Above BMW's dials (panel)"
+        ],
+        [
+          "map",
+          "Map layer (as Cluster+ now)"
+        ],
+        [
+          "both",
+          "Both (map one 48 px lower)"
+        ]
+      ]
+    },
+    {
+      "key": "place",
+      "label": "Place",
+      "type": "choice",
+      "default": "upper_l",
+      "options": [
+        [
+          "upper_l",
+          "Upper left edge of the map"
+        ],
+        [
+          "lower_l",
+          "Lower left edge"
+        ],
+        [
+          "upper_r",
+          "Upper right edge"
+        ],
+        [
+          "lower_r",
+          "Lower right edge"
+        ],
+        [
+          "left_out",
+          "Left of the map, over the dial (panel only)"
+        ]
+      ]
+    },
+    {
+      "key": "nudgeX",
+      "label": "Move left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -200,
+        -180,
+        -160,
+        -140,
+        -120,
+        -100,
+        -80,
+        -60,
+        -40,
+        -20,
+        0,
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160,
+        180,
+        200
+      ]
+    },
+    {
+      "key": "nudgeY",
+      "label": "Move up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -200,
+        -180,
+        -160,
+        -140,
+        -120,
+        -100,
+        -80,
+        -60,
+        -40,
+        -20,
+        0,
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160
+      ]
+    },
+    {
+      "key": "angleMode",
+      "label": "Angle",
+      "type": "choice",
+      "default": "edge",
+      "options": [
+        [
+          "edge",
+          "Along the map's edge"
+        ],
+        [
+          "flat",
+          "Flat"
+        ]
+      ]
+    },
+    {
+      "key": "sweep",
+      "label": "Moving fill (else 70 %)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "autoOff",
+      "label": "Turn off by itself after",
+      "type": "number",
+      "unit": "min",
+      "default": 10,
+      "steps": [
+        2,
+        5,
+        10,
+        20,
+        30
+      ]
+    }
+  ]
+}

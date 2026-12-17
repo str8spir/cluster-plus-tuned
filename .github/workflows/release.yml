@@ -13,7 +13,7 @@ on:
       app:
         description: 'Which app to release'
         type: choice
-        options: [cluster_metrics, hud_ramp]
+        options: [cluster_metrics, hud_ramp, layer_test]
         default: cluster_metrics
 permissions:
   contents: write
@@ -55,6 +55,8 @@ jobs:
           node test/run_tests.js
           python3 scripts/mgu_build.py --stub-sdk hud_ramp
           node test/hud_ramp_tests.js
+          python3 scripts/mgu_build.py --stub-sdk layer_test
+          node test/layer_test_tests.js
           rm -rf dist
           python3 scripts/mgu_build.py --omit-sdk "${APP}"
       - name: Publish release
