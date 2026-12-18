@@ -197,6 +197,7 @@ const DEFAULTS = {
     rampChargeMax: 0, rampReadout: 'auto', rampBattery: 'soc_kw', rampModeTag: true, rampGear: true,
     rampSocIcon: true, rampPalette: 'classic', rampTrack: 'dim', rampNeedle: true, rampDuringNav: 'hide', rampX: 0, rampY: 0, rampSize: 100,
     rampFps: 20, rampTest: false, rampShiftLights: 'manual', rampShiftRpm: 6000, rampChargeKw: true, rampPeak: true,
+    rampScale: 'progressive',
 };
 /** The ramp's settings from the app's settings values, defaults filled in. */
 function optsFrom(s) {
@@ -223,21 +224,28 @@ const ENGINE_ON_RPM = 350;
  * drive kW and charge kW from BMW's own power needle (fast) when it is fresh, else the battery's kW.
  * Returns plain numbers; nothing here throws on missing values.
  */
+/** No reading above this (kW): an X5 45e's whole system is 290 kW. */
+const MAX_KW = 400;
+
 function dataFrom(t, o) {
     t = t || {};
     const rpm = isNum(t.rpm) ? Math.max(0, t.rpm) : 0;
     const engineOn = rpm >= ENGINE_ON_RPM;
     const tq = isNum(t.torqueNm) ? t.torqueNm : null;
-    const engKw = engineOn && tq !== null ? Math.max(0, tq * rpm / 9549) : 0;
-    const kpp = Array.isArray(t.kwPerPct) ? t.kwPerPct : [0.85, 0.55];
-    const drivePct = isNum(t.drivePct) ? t.drivePct : null;
-    const recupPct = isNum(t.recupPct) ? t.recupPct : 0;
-    const hvKw = isNum(t.hvKw) ? t.hvKw : null;
+    const engKw = engineOn && tq !== null ? clamp(tq * rpm / 9549, 0, MAX_KW) : 0;
+    // the learned kW per needle % (FastKw) can run away while coasting with the regen needle up (a 38,000 hp reading
+    // in Sport, 2026-12-18): only believable factors are used, and every kW is kept to what the car can do
+    const kq = Array.isArray(t.kwPerPct) ? t.kwPerPct : [];
+    const kpp = [isNum(kq[0]) && kq[0] >= 0.3 && kq[0] <= 2 ? kq[0] : 0.85, isNum(kq[1]) && kq[1] >= 0.15 && kq[1] <= 1.5 ? kq[1] : 0.55];
+    const drivePct = isNum(t.drivePct) ? clamp(t.drivePct, 0, 100) : null;
+    const recupPct = isNum(t.recupPct) ? clamp(t.recupPct, 0, 100) : 0;
+    const hvKw = isNum(t.hvKw) && Math.abs(t.hvKw) <= 400 ? t.hvKw : null;
     let elecKw = 0;
     if (drivePct !== null) elecKw = drivePct * kpp[0];
     else if (hvKw !== null && hvKw > 0) elecKw = hvKw;
+    elecKw = clamp(elecKw, 0, MAX_KW);
     // charge: regen (the needle) or the engine charging the battery (the battery's kW below zero)
-    const chargeKw = Math.max(recupPct * kpp[1], hvKw !== null && hvKw < 0 ? -hvKw : 0);
+    const chargeKw = clamp(Math.max(recupPct * kpp[1], hvKw !== null && hvKw < 0 ? -hvKw : 0), 0, MAX_KW);
     const chargeMax = Number(o.rampChargeMax) > 0 ? Number(o.rampChargeMax) : Math.max(20, 100 * kpp[1]);
     const regen = recupPct > 1 || t.pureRegen === true;
     let mode = '';
@@ -317,6 +325,10 @@ class RampPainter {
         const rpmMax = clamp(Number(o.rampRpmMax) || 7000, 4000, 9000);
         const flat = END - Z;
         const atFrac = (x) => Z + flat * c01(x);
+        // 1.0.6: a progressive power scale (default), so everyday pedal use fills a good part of the flat: 25 % of the
+        // power = 43 % of the flat, 50 % = 66 %. Linear: as before.
+        const lin = o.rampScale === 'linear';
+        const pf = (kw) => { const x = c01(kw / powerMax); return lin ? x : Math.pow(x, 0.6); };
 
         // the marks along the flat: every 1000 rpm, or every 50 kW / 50 hp
         let marks = [], labels = [];
@@ -325,8 +337,10 @@ class RampPainter {
             for (let r = 0; r <= rpmMax; r += 2000) labels.push([atFrac(r / rpmMax), String(r / 1000)]);
         } else {
             const maxU = powerMax * pu.f, step = maxU > 350 ? 100 : 50;
-            for (let v = step; v < maxU; v += step) marks.push(atFrac(v / maxU));
-            for (let v = 0; v <= maxU + 0.1; v += 100) labels.push([atFrac(v / maxU), String(v)]);
+            for (let v = step; v < maxU; v += step) marks.push(atFrac(pf(v / pu.f)));
+            for (let v = 0; v <= maxU + 0.1; v += 100) labels.push([atFrac(pf(v / pu.f)), String(v)]);
+            // squeezed at the top end of the progressive scale: drop a label too close to the last one
+            for (let i = labels.length - 2; i > 0; i--) if (labels[labels.length - 1][0] - labels[i][0] < flat * 0.2) labels.splice(i, 1);
         }
         // the climb: a mark half way down (half the charge scale)
         const chargeMarks = [Z - (Z - START) * 0.5];
@@ -345,7 +359,7 @@ class RampPainter {
         };
         const lim0 = START + 3 * k, lim1 = END - 3 * k;
         // the parts that don't move (rail, tabs, dim track, scale) drawn once per look, then copied in each frame
-        const sk = [shows, pu.label, powerMax, rpmMax, o.rampPalette, o.rampTrack].join('|');
+        const sk = [shows, pu.label, powerMax, rpmMax, o.rampPalette, o.rampTrack, o.rampScale].join('|');
         if (this.bgKey !== sk || !this.bg) {
             cv.clear([0, 0, 0, 0]);
             // the rail: solid, with a tab hanging at each mark and a taller one at the zero
@@ -391,8 +405,7 @@ class RampPainter {
             // electric power as a strip under the band (its own scale: the e-motor's power, ~100 kW)
             if (d.elecKw > 0.5) strip(cv, f, Z + 1.3 * k, Z + 1.3 * k + (lim1 - Z) * c01(d.elecKw / 100), st0, st1, P.elec);
         } else {
-            const maxKw = powerMax;
-            const e = Math.min(d.engKw / maxKw, 1), el = Math.min(d.elecKw / maxKw, 1 - e);
+            const e = pf(d.engKw), el = Math.max(0, pf(d.engKw + d.elecKw) - e);
             if (e > 0.003) band(Z, atFrac(e), P.engine, b0, b1);
             if (el > 0.003) band(atFrac(e), atFrac(e + el), P.elec, b0, b1);
             if (e + el > 0.003) tip = Math.min(atFrac(e + el), lim1);
@@ -541,7 +554,7 @@ function frameKey(d, o) {
         d.mode, d.gear && d.gear.big, d.gear && d.gear.small, isNum(d.soc) ? Math.round(d.soc) : '', isNum(d.hvKw) ? Math.round(d.hvKw) : '',
         o.rampShows, o.rampPowerUnit, o.rampPowerMax, o.rampRpmMax, o.rampRedline, o.rampReadout, o.rampBattery, o.rampModeTag,
         o.rampGear, o.rampSocIcon, o.rampPalette, o.rampTrack, o.rampNeedle, o.size, d.program, d.engineOn, Math.round(d.chargeKw || 0),
-        o.rampShiftLights, o.rampShiftRpm, o.rampChargeKw, o.rampPeak].join('|');
+        o.rampShiftLights, o.rampShiftRpm, o.rampChargeKw, o.rampPeak, o.rampScale].join('|');
 }
 
 module.exports = { W, H, PALETTES, DEFAULTS, optsFrom, rectOf, dataFrom, testData, RampPainter, Smoother, frameKey, sqText, buildPath, ENGINE_ON_RPM };

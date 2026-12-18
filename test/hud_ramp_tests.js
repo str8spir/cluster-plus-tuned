@@ -173,6 +173,23 @@ function fakeCr() {
         }
     });
 
+    await test('1.0.6: no runaway power readings, progressive scale', () => {
+        const H = require(path.join(APP, 'hud_ramp'));
+        const o = H.optsFrom({});
+        // coasting in Sport with the regen needle up and a runaway learned factor
+        const d = H.dataFrom({ rpm: 1500, torqueNm: -40, recupPct: 80, drivePct: 3, kwPerPct: [9000, 480], hvKw: -30, stage: 'D' }, o);
+        assert(d.chargeKw <= 80 && d.elecKw <= 10 && d.engKw === 0, JSON.stringify(d));
+        const d2 = H.dataFrom({ rpm: 2000, torqueNm: 300, drivePct: 1e6, hvKw: 1e7 }, o);
+        assert(d2.elecKw <= 400 && d2.hvKw === null);
+        assert.strictEqual(o.rampScale, 'progressive');
+        const { FastKw } = require(path.join(APP, 'signals'));
+        if (FastKw) {
+            const f = new FastKw();
+            for (let i = 0; i < 200; i++) { f.needle(0, 60, i * 100); f.reading(i % 2 ? 5000 : -5000, i * 100 + 300); }
+            assert(f.theta[0] <= 2 && f.theta[1] <= 1.5, 'fit stays believable ' + f.theta);
+        }
+    });
+
     await test('Built app starts in hu_mock.js with zero errors and shows the HUD state', async () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudr-hu-'));
         const errors = [];

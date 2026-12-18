@@ -169,8 +169,16 @@ class FastKw {
                 this.P[r][c] = (this.P[r][c] - k[r] * Px[c]) / forget;
             }
         }
-        this.theta[0] = Math.max(0.05, this.theta[0]);
-        this.theta[1] = Math.max(0.05, this.theta[1]);
+        // keep the fit believable: a runaway factor (seen coasting in Sport with the regen needle up, 2026-12-18)
+        // gave tens of thousands of kW; and stop the covariance winding up while the needles sit still
+        const ok = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+        if (!ok(this.theta[0], 0.05, 2) || !ok(this.theta[1], 0.05, 1.5) || !ok(this.theta[2], -15, 15)) {
+            this.theta = [0.85, 0.55, 0.6];
+            this.P = [[4, 0, 0], [0, 4, 0], [0, 0, 4]];
+            this.n = 0;
+            return;
+        }
+        if (this.P[0][0] + this.P[1][1] + this.P[2][2] > 50) this.P = [[4, 0, 0], [0, 4, 0], [0, 0, 4]];
         this.n++;
     }
 
