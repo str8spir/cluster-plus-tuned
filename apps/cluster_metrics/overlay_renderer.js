@@ -49,6 +49,7 @@ const mapWidgets = require('./map_widgets');
 const hudRamp = require('./hud_ramp');
 const mapGauges = require('./map_gauges');
 const slots = require('./slots');
+const widgetsMod = require('./widgets');
 const legible = require('./legible');
 const gpuBars = require('./gpu_bars');
 const { COVER_SIDE, paginateTitle, buildRightWidgetCycle, resolveRightWidgetPage } = require('./media_tracker');
@@ -2258,8 +2259,11 @@ class OverlayRenderer {
             }
             let sig = '';
             for (let i = 0; i < this._gaugeKeys.length; i++) sig += bs[this._gaugeKeys[i]] + '|';
+            // 0.9.50: a designer layout (widgets.js), when there is one, places the gauges instead of the slots
+            const lay = Array.isArray(this.widgetLayout) ? this.widgetLayout : null;
+            sig += '#' + (lay ? (this.widgetLayoutVer || 0) : 'slots');
             if (!gc || gc.base !== bs || gc.sig !== sig) {
-                gc = this._gaugeGeo = { base: bs, sig, s: mapGauges.effective(slots.apply(bs)), by: {} };
+                gc = this._gaugeGeo = { base: bs, sig, s: mapGauges.effective(lay ? widgetsMod.apply(bs, lay) : slots.apply(bs)), by: {} };
             }
         }
         const s = gc.s;                              // paired bars sit beside their partner

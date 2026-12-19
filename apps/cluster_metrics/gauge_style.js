@@ -210,13 +210,14 @@ function paintAlong(cv, geo, m, T, ctx, pointAt, icon) {
     const mid = frameAt(geo.path, L * 0.36, sd * (T + 14), pointAt);
     let ang = mid.ang;
     if (Math.cos(ang) < -0.01 || (Math.abs(Math.cos(ang)) <= 0.01 && Math.sin(ang) > 0)) ang += Math.PI;
-    rotText(cv, m.label, mid.x + o[0], mid.y + o[1], ang, 15, ctx.COL.tagBlue, ctx.drawText, { font: 'bold', spacing: 1 });
+    const ts = geo.ts || 1;
+    if (geo.detail !== 'min') rotText(cv, m.label, mid.x + o[0], mid.y + o[1], ang, Math.round(15 * ts), ctx.COL.tagBlue, ctx.drawText, { font: 'bold', spacing: 1 });
     if (icon) {
         const e = frameAt(geo.path, L * 0.95, sd * (T + 15), pointAt);
         icon(cv, e.x - 9 + o[0], e.y - 9 + o[1], 18, ctx.COL.tagBlue);
     }
     const v = frameAt(geo.path, L * 0.78, sd * (T + 32), pointAt);
-    ctx.drawText(cv, m.value, v.x + o[2], v.y + 8 + o[3], 22, m.col, { font: 'bold', align: 'center' });
+    ctx.drawText(cv, m.value, v.x + o[2], v.y + 8 * ts + o[3], Math.round(22 * ts), m.col, { font: 'bold', align: 'center' });
 }
 
 /** Boxed gear cells: the stage letter, then 1..8 shaded green to red, the current one lit. */

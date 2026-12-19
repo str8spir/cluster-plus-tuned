@@ -2787,6 +2787,30 @@ function inBox(x, y, box) {
         });
     });
 
+    await test('Widgets 0.9.50: free layout, start point kept, detail drops with size, saved and loaded', () => {
+        const W = require(path.join(APP_DIR, 'widgets'));
+        const MG = require(path.join(APP_DIR, 'map_gauges'));
+        const lay = [{ g: 'g_oil', x: 300, y: 200, len: 200, thick: 20 }, { g: 'g_cool', x: 300, y: 260, len: 110, thick: 14 },
+            { g: 'g_gbx', x: 300, y: 320, len: 90, thick: 12 }, { g: 'g_soc', look: 'arc', x: 800, y: 150 }, { g: 'g_oil', x: 10, y: 10 }, { g: 'nope' }];
+        const v = MG.effective(W.apply({}, lay));
+        assert(v.mw_g_oil_show && v.mw_g_cool_show && v.mw_g_soc_show && !v.mw_g_power_show);
+        const startOf = (id) => { const g = MG.BY_ID[id], geo = MG.geometry(g, v), rc = MG.gaugeRect(g, v, geo); return [rc.x + geo.origin[0], rc.y + geo.origin[1], geo]; };
+        const o = startOf('g_oil');
+        assert(Math.abs(o[0] - 300) <= 1 && Math.abs(o[1] - 200) <= 1, 'bar starts where the widget says ' + o);
+        assert.strictEqual(o[2].detail, 'full');
+        assert.strictEqual(startOf('g_cool')[2].detail, 'compact');
+        assert.strictEqual(startOf('g_gbx')[2].detail, 'min');
+        assert(!startOf('g_gbx')[2].ticks && !startOf('g_gbx')[2].icon);
+        assert.strictEqual(v.mw_g_soc_style, 'curved');
+        assert.strictEqual(v.mw_g_soc_bend, 180);
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wid-'));
+        assert.strictEqual(W.load(dir), null, 'no layout yet: the slots apply');
+        W.save(dir, lay);
+        const back = W.load(dir);
+        assert.strictEqual(back.length, 5, 'unknown gauges dropped');
+        assert.strictEqual(back[1].len, 110);
+    });
+
     console.log('\nAll ' + passed + ' tests passed.');
     process.exit(0);
 })().catch((err) => {

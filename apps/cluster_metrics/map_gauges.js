@@ -175,8 +175,9 @@ function paintBarLabel(cv, geo, m, ctx, T, icon) {
     const val = (str, x, y, size, col, op) => text(cv, str, x + o[2], y + o[3], size, col, op);
     if (mode === 'inline') {
         const P = geo.path.pts, pa = P[0], pb = P[P.length - 1], lft = pa[0] <= pb[0] ? pa : pb, rgt = lft === pa ? pb : pa;
-        lab(m.label, lft[0] - T - 10, lft[1] + 5, 13, COL.tagBlue, { font: 'bold', align: 'right', spacing: 1 });
-        val(m.value, rgt[0] + T + 10, rgt[1] + 7, 20, m.col, { font: 'bold', align: 'left' });
+        const ts = geo.ts || 1;
+        if (geo.detail !== 'min') lab(m.label, lft[0] - T - 10, lft[1] + 5 * ts, Math.round(13 * ts), COL.tagBlue, { font: 'bold', align: 'right', spacing: 1 });
+        val(m.value, rgt[0] + T + 10, rgt[1] + 7 * ts, Math.round(20 * ts), m.col, { font: 'bold', align: 'left' });
         return;
     }
     if (mode === 'above') {
@@ -224,9 +225,12 @@ function geometry(spec, s) {
         return { kind: 'ramp', w: Math.round(hudRamp.W * k), h: Math.round(hudRamp.H * k), k, key: 'ramp' };
     }
     const curved = s[key(spec.id, 'style')] === 'curved';
-    const bend = curved ? clamp(num(s, key(spec.id, 'bend'), 30), -90, 90) : 0;
+    // 0.9.50: up to 240 degrees, so a bar can be an arc (a dial)
+    const bend = curved ? clamp(num(s, key(spec.id, 'bend'), 30), -240, 240) : 0;
     const angle = clamp(num(s, key(spec.id, 'angle'), 0), -180, 180);
-    const L = spec.kind === 'gears' ? 300 : BAR_L;
+    // 0.9.50: a bar's own length (80..420 px); its thickness (below) sizes the text, and a short or thin bar
+    // drops detail instead of shrinking it: full (scale marks, icon, label, value), compact (no marks), min (value only)
+    const L = spec.kind === 'gears' ? 300 : clamp(Math.round(num(s, key(spec.id, 'len'), BAR_L)), 80, 420);
     const lab = spec.kind === 'bar' ? String(s[key(spec.id, 'label')] || 'inline') : '';
     // label / value offsets (0.9.32): each moves on its own, -80..80 px, the bar stays where it is
     const off = spec.kind === 'bar' ? ['lx', 'ly', 'vx', 'vy'].map((f) => clamp(Math.round(num(s, key(spec.id, f), 0)), -80, 80)) : [0, 0, 0, 0];
@@ -234,8 +238,10 @@ function geometry(spec, s) {
     const look = String(s[key(spec.id, 'look')] || (spec.kind === 'gears' ? 'boxes' : 'segments'));
     const segs = spec.kind === 'bar' && look === 'segments';
     const BT = segs ? clamp(Math.round(num(s, key(spec.id, 'thick'), 20) / 2) * 2, 12, 32) : BAR_T;
-    const ticks = segs && s[key(spec.id, 'ticks')] !== false && lab !== 'off';
-    const icon = spec.kind === 'bar' && s[key(spec.id, 'icon')] !== false && lab !== 'off' && lab !== 'stacked';
+    const detail = spec.kind !== 'bar' ? 'full' : (L >= 150 && BT >= 16 ? 'full' : L >= 100 ? 'compact' : 'min');
+    const ts = spec.kind === 'bar' && segs ? clamp(BT / 20, 0.75, 1.4) : 1;
+    const ticks = segs && detail === 'full' && s[key(spec.id, 'ticks')] !== false && lab !== 'off';
+    const icon = spec.kind === 'bar' && detail !== 'min' && s[key(spec.id, 'icon')] !== false && lab !== 'off' && lab !== 'stacked';
     // 'along' text goes on the side of the bar that faces the map's middle, so the cutout never hides it (0.9.34)
     let side = 1;
     if (lab === 'along') {
@@ -243,7 +249,7 @@ function geometry(spec, s) {
         const mx = num(s, key(spec.id, 'x'), spec.x) + Math.cos(am) * L / 2, my = num(s, key(spec.id, 'y'), spec.y) + Math.sin(am) * L / 2;
         side = nx * (MAP_W / 2 - mx) + ny * (MAP_H / 2 - my) < 0 ? -1 : 1;
     }
-    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab + side + '|' + off.join(',') + '|' + look + BT + ticks + icon;
+    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab + side + '|' + off.join(',') + '|' + look + BT + ticks + icon + detail;
     const hit = geoCache.get(gk);
     if (hit) return hit;
     const p = makePath(L, angle, bend);
@@ -271,7 +277,8 @@ function geometry(spec, s) {
         else if (lab === 'inline') {
             // label before the bar's left end, value after its right end (the design language's default)
             const pa = p.pts[0], pb = p.pts[p.pts.length - 1], lft = pa[0] <= pb[0] ? pa : pb, rgt = lft === pa ? pb : pa;
-            x0 = Math.min(x0, lft[0] - BT / 2 - 12 - INLINE_LW - (icon ? 22 : 0)); x1 = Math.max(x1, rgt[0] + BT / 2 + 12 + INLINE_VW);
+            const lw = detail === 'min' ? 0 : INLINE_LW * ts + (icon ? 22 : 0);
+            x0 = Math.min(x0, lft[0] - BT / 2 - 12 - lw); x1 = Math.max(x1, rgt[0] + BT / 2 + 12 + INLINE_VW * ts);
             y0 = Math.min(y0, Math.min(lft[1], rgt[1]) - 16); y1 = Math.max(y1, Math.max(lft[1], rgt[1]) + 16);
         }
         else if (lab === 'below') { y1 += TEXT_H; x1 = Math.max(x1, x0 + 150 + (icon ? 24 : 0)); }
@@ -295,6 +302,7 @@ function geometry(spec, s) {
     const g = {
         kind: spec.kind, w, h, path, field: buildField(path, w, h, reach + 1), key: gk, origin: [-x0, -y0], labelY: topNear - y0,
         label: lab, box: [bx[0] - x0, bx[1] - y0, bx[2] - x0, bx[3] - y0], off, pad, look, T: BT / 2, ticks, icon, side,
+        len: L, detail, ts,
     };
     if (geoCache.size > 40) geoCache.clear();
     geoCache.set(gk, g);

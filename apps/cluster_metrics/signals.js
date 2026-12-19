@@ -3069,7 +3069,7 @@ class SignalHub {
         const wantPanel = false;
         // (the HUD ramp app ships this file without slots.js: the ramp's own reads only)
         let gv = {};
-        try { gv = require('./slots').apply(s); } catch (e) { gv = {}; }
+        try { gv = Array.isArray(ex.widgetLayout) ? require('./widgets').apply(s, ex.widgetLayout) : require('./slots').apply(s); } catch (e) { gv = {}; }
         const shownG = (id) => gv['mw_' + id + '_show'] === true;
 
         const l1 = s.hudLine1 || 'efficiency_gear';
