@@ -473,7 +473,19 @@
     "Row 2: fine up / down": "Fila 2: fino arriba / abajo",
     "Row 2: move left / right": "Fila 2: mover izq. / der.",
     "Row 2: move up / down": "Fila 2: mover arriba / abajo",
-    "Row 2: size": "Fila 2: tamaño"
+    "Row 2: size": "Fila 2: tamaño",
+    "Settings": "Ajustes",
+    "M Red": "M Rojo",
+    "M Tricolour": "M Tricolor",
+    "Ice White": "Blanco hielo",
+    "Night Amber": "Ámbar nocturno",
+    "Colour theme": "Tema de color",
+    "Full screen": "Pantalla completa",
+    "Standard": "Estándar",
+    "Screen layout": "Diseño de pantalla",
+    "GPU 60 fps (default)": "GPU 60 fps (predeterminado)",
+    "Software": "Software",
+    "Renderer": "Renderizador"
   },
   "runtime": {
     "langName.en": "Inglés",

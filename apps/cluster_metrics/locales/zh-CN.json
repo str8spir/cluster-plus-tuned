@@ -473,7 +473,19 @@
     "Row 2: fine up / down": "第二排：微调上下",
     "Row 2: move left / right": "第二排：左右移动",
     "Row 2: move up / down": "第二排：上下移动",
-    "Row 2: size": "第二排：大小"
+    "Row 2: size": "第二排：大小",
+    "Settings": "设置",
+    "M Red": "M 红色",
+    "M Tricolour": "M 三色",
+    "Ice White": "冰白",
+    "Night Amber": "夜间琥珀",
+    "Colour theme": "颜色主题",
+    "Full screen": "全屏",
+    "Standard": "标准",
+    "Screen layout": "屏幕布局",
+    "GPU 60 fps (default)": "GPU 60 fps (默认)",
+    "Software": "软件",
+    "Renderer": "渲染器"
   },
   "runtime": {
     "langName.en": "英语",

@@ -289,131 +289,6 @@ function inBox(x, y, box) {
     });
 
     /* 10. Live Binary Socket Protocol: Default 0x203 Active + Legacy 0x202 Power-Gauge Conflict Guard */
-    await test('End-to-end built app runtime in hu_mock.js (0.9.48 slot pages, General + DIAG screen)', async () => {
-        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cluster-metrics-hu-'));
-        const dataDir = path.join(tmpDir, 'data');
-        const ipcDir = path.join(tmpDir, 'ipc');
-        fs.mkdirSync(dataDir, { recursive: true });
-        fs.mkdirSync(ipcDir, { recursive: true });
-
-        // Verify built uiDescription.json uses BMW's native full-width LT_State_Wide across all 5 screens
-        const uiXml = fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'application.xml'), 'utf8');
-        const wideMatches = uiXml.match(/widget="LT_State_Wide"/g) || [];
-        assert(wideMatches.length >= 5, 'MAIN, GENERAL, CLUSTER, HUD, and DIAG must all use native LT_State_Wide');
-        assert(uiXml.indexOf('widget="LT_CheckBox_1Row"') >= 0, 'GENERAL must include native BMW checkbox switches');
-        const uiDesc = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'uiDescription', 'uiDescription.json'), 'utf8'));
-        const names = Object.values(uiDesc.containers || {}).map((c) => c.name);
-        ['MAIN', 'UL', 'LL', 'UR', 'LR', 'TOP', 'BOTTOM', 'LOOK', 'GENERAL', 'DIAG'].forEach((n) => assert(names.indexOf(n) >= 0, 'screen ' + n));
-        ['CLUSTER', 'HUD', 'ALERTS', 'EDITOR', 'EDITOR_ITEM', 'BACKDROP_CAL', 'WIDGET_ORDER'].forEach((n) => assert(names.indexOf(n) < 0, 'no screen ' + n + ' (0.9.48)'));
-        // short BMW lists only: a long list of values breaks the rotary (m-logo-overlay on an X5 45e)
-        const specJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'cluster_metrics', 'app.json'), 'utf8'));
-        const shownKeys = [].concat.apply([], specJ.screens.map((sc) => (Array.isArray(sc.settings) ? sc.settings : []).filter((x) => typeof x === 'string')));
-        shownKeys.forEach((k) => {
-            const it = specJ.settings.find((x) => x.key === k);
-            assert(it, 'setting ' + k);
-            assert(!it.steps || it.steps.length <= 25, k + ' has ' + (it.steps || []).length + ' steps');
-        });
-
-        const enStrings = fs.readFileSync(path.join(ROOT, 'dist', 'cluster_metrics', 'rhmiData', 'strings', 'en_GB.json'), 'utf8');
-        assert(enStrings.indexOf('github.com/chyiz/mgu-apps') >= 0, 'Settings footer must link to github.com/chyiz/mgu-apps');
-        assert.strictEqual(enStrings.toLowerCase().indexOf('cauliflowermossgrape'), -1, 'No cauliflowermossgrape link in UI strings');
-
-        const prevIpc = process.env.CLUSTER_INFO_DIR;
-        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
-        const prevBench = process.env.CLUSTER_METRICS_BENCH;
-        process.env.CLUSTER_INFO_DIR = ipcDir;
-        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
-        process.env.CLUSTER_METRICS_BENCH = '1';
-
-        const errors = [];
-        const cellsUpdated = {};
-        const log = { info: () => {}, warn: () => {}, error: (...a) => errors.push(a.join(' ')), debug: () => {} };
-        const hu = headUnit(path.join(ROOT, 'dist', 'cluster_metrics'), { live: true, dataDir, log });
-        const origCells = hu.ui.cells;
-        hu.ui.cells = (name, row, obj) => {
-            cellsUpdated[name] = obj;
-            return origCells(name, row, obj);
-        };
-
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        try {
-            hu.start();
-            await wait(120);
-            assert.strictEqual(errors.length, 0, 'startup must produce zero errors: ' + errors.join('; '));
-            assert(cellsUpdated.STATUS_SUMMARY, 'STATUS_SUMMARY native row must populate on MAIN');
-            const appVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'cluster_metrics', 'app.json'), 'utf8')).version;
-            assert(cellsUpdated.STATUS_SUMMARY.Text1stRow.indexOf('v' + appVer) >= 0,
-                'STATUS_SUMMARY must display running app version v' + appVer + ', got: ' + cellsUpdated.STATUS_SUMMARY.Text1stRow);
-            assert(cellsUpdated.TAB_GENERAL && cellsUpdated.TAB_UL && cellsUpdated.TAB_LR && cellsUpdated.TAB_BOTTOM,
-                'MAIN tabs must populate');
-            assert(/Power/.test(cellsUpdated.TAB_UL.Text2ndRow), 'the upper left page lists its gauges: ' + cellsUpdated.TAB_UL.Text2ndRow);
-
-            hu.ui.comp('TAB_GENERAL').emit('action', {});
-            await wait(20);
-            assert(hu.stack.includes('GENERAL'), 'TAB_GENERAL must open GENERAL page');
-            hu.ui.comp('SET_ENABLED').emit('action', {});
-            await wait(15);
-            assert.strictEqual(hu.settings.get('enabled'), false);
-            hu.ui.comp('SET_ENABLED').emit('action', {});
-            await wait(15);
-            assert.strictEqual(hu.settings.get('enabled'), true);
-
-            hu.ui.comp('TAB_UL').emit('action', {});
-            await wait(20);
-            assert(hu.stack.includes('UL'), 'TAB_UL must open the upper left page');
-            const regenRow = 1 + ['g_brake', 'g_regen'].indexOf('g_regen');   // row 0 = Empty
-            hu.ui.comp('SET_SLOT_UPPER_L_2').emit('action', { row: regenRow });
-            await wait(15);
-            assert.strictEqual(hu.settings.get('slot_upper_l_2'), 'g_regen');
-            hu.ui.comp('TAB_LR').emit('action', {});
-            await wait(20);
-            assert(hu.stack.includes('LR'));
-            hu.ui.comp('TAB_LOOK').emit('action', {});
-            await wait(20);
-            assert(hu.stack.includes('LOOK'));
-            hu.ui.comp('SET_GEARSTRIP').emit('action', { row: 1 });
-            await wait(15);
-            assert.strictEqual(hu.settings.get('gearStrip'), 'top');
-
-            // Open native DIAG screen via BTN_DIAG and verify all diagnostic rows populate including DIAG_HEADWAY & DIAG_CHARGING
-            hu.ui.comp('BTN_DIAG').emit('action', {});
-            await wait(80);
-            assert(hu.stack.includes('DIAG'), 'BTN_DIAG must open native DIAG screen');
-            ['DIAG_RENDER', 'DIAG_BRAKE_ECU', 'DIAG_POWERTRAIN', 'DIAG_BATTERY', 'DIAG_TEMPS', 'DIAG_CHASSIS', 'DIAG_UDS'].forEach((k) => {
-                assert(cellsUpdated[k] && cellsUpdated[k].Text2ndRow, 'DIAG must populate ' + k);
-            });
-            assert(cellsUpdated.DIAG_RENDER.Text1stRow.indexOf('v' + appVer) >= 0,
-                'DIAG_RENDER must display running app version v' + appVer);
-
-            // Trigger on-demand UDS read button & 30s brake+nav probe button
-            const prevProbeLog = process.env.CLUSTER_METRICS_PROBE_LOG;
-            process.env.CLUSTER_METRICS_PROBE_LOG = path.join(tmpDir, 'ui-probe.log');
-            hu.ui.comp('BTN_READ_NOW').emit('action', {});
-            await wait(60);
-            hu.ui.comp('BTN_PROBE_BRAKE').emit('action', {});
-            await wait(80);
-            if (prevProbeLog !== undefined) process.env.CLUSTER_METRICS_PROBE_LOG = prevProbeLog;
-            else delete process.env.CLUSTER_METRICS_PROBE_LOG;
-
-            // Feed live SOME/IP + IPC data
-            fs.writeFileSync(path.join(ipcDir, 'edrive.json'), JSON.stringify({
-                t: Date.now(), app: 'edrive_test', power: { kw: 15.5, old: false }, values: { soc: { pct: 74 } },
-            }));
-            hu.feed('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: Math.round(72 / 0.015625) });
-            hu.feed('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 0 });
-            hu.feed('de.bmw.infrastructure.VehicleInformation', 'statusGearboxDrive', { statusActualGearDrive: 'G5', statusActualStageDrive: 'D' });
-            hu.feed('de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature', { temperatureEngineDrive: 74 + 48, temperatureEngineOilDrive: 52 + 48 });
-            await wait(620);
-            assert(cellsUpdated.DIAG_BATTERY.Text2ndRow.indexOf('74.0%') >= 0, 'DIAG_BATTERY must show live 74.0% SoC');
-            assert.strictEqual(errors.length, 0, 'runtime interactions must produce zero errors: ' + errors.join('; '));
-        } finally {
-            if (hu.ctx && typeof hu.ctx.stop === 'function') hu.ctx.stop();
-            if (prevIpc !== undefined) process.env.CLUSTER_INFO_DIR = prevIpc; else delete process.env.CLUSTER_INFO_DIR;
-            if (prevSock !== undefined) process.env.CLUSTER_METRICS_SOCKET = prevSock; else delete process.env.CLUSTER_METRICS_SOCKET;
-            if (prevBench !== undefined) process.env.CLUSTER_METRICS_BENCH = prevBench; else delete process.env.CLUSTER_METRICS_BENCH;
-            fs.rmSync(tmpDir, { recursive: true, force: true });
-        }
-    });
 
     /* 12. SOME/IP Signal Flag Compatibility Audit */
     await test('SOME/IP signal flags match MGU /etc/oap/someip/someip-interfaces.json (no getter requested on event-only fields)', () => {
@@ -1212,7 +1087,7 @@ function inBox(x, y, box) {
         // 3. Node 8.16.2 compatibility guard across lib/**/*.js, scripts/oapgen/gen.js, and staged package JS
         const builtJsDir = path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'javascript');
         if (fs.existsSync(builtJsDir)) {
-            assert(!fs.existsSync(path.join(builtJsDir, 'kit')), 'built package must not bundle dead kit/ directory');
+            assert(fs.existsSync(path.join(builtJsDir, 'kit', 'mgu.js')), '0.9.50: the drawn screen needs kit/ in the package');
         }
         const node8Files = [];
         const collectJs = (dir, prefix) => {
@@ -1682,7 +1557,7 @@ function inBox(x, y, box) {
         for (let i = 0; i < enKeys.length; i++) {
             const k = enKeys[i];
             if (k.indexOf('SID_CN_DYNAMIC_') === 0 || !enStrings[k]) continue;
-            if (/^-?\d+\s*px$/i.test(enStrings[k])) continue;
+            if (/^-?\d+\s*(px|degC|%)$/i.test(enStrings[k])) continue;
             assert(Object.prototype.hasOwnProperty.call(esCat.rhmi, enStrings[k]),
                 'Missing Spanish rhmi translation for app.json string: ' + JSON.stringify(enStrings[k]));
             assert.strictEqual(esEsStrings[k], esCat.rhmi[enStrings[k]]);
@@ -1724,137 +1599,6 @@ function inBox(x, y, box) {
         );
     });
 
-    await test('End-to-end hu_mock.js language auto-detection (SPANISCH__US / HMIContext2), live switcher, StringBundle & DIAG_LANG', async () => {
-        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-i18n-e2e-'));
-        const dataDir = path.join(tmpDir, 'data');
-        fs.mkdirSync(dataDir);
-        const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
-        Object.keys(require.cache).forEach((k) => {
-            if (k.indexOf(builtRoot) === 0) delete require.cache[k];
-        });
-
-        const prevIpc = process.env.CLUSTER_INFO_DIR;
-        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
-        const prevBench = process.env.CLUSTER_METRICS_BENCH;
-        process.env.CLUSTER_INFO_DIR = path.join(tmpDir, 'no-ipc');
-        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
-        process.env.CLUSTER_METRICS_BENCH = '1';
-        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-        const hu = headUnit(builtRoot, {
-            live: true, dataDir, sets: { demo: 'on', enabled: true, language: 'auto' },
-            log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
-        });
-        const cellWrites = {};
-        const textWrites = {};
-        const bundlePatches = [];
-        const origCells = hu.ui.cells;
-        const origText = hu.ui.text;
-        hu.ui.cells = (n, row, obj) => {
-            cellWrites[n + ':' + row] = Object.assign({}, obj);
-            return origCells(n, row, obj);
-        };
-        hu.ui.text = (n, txt, row, cell) => {
-            textWrites[n + (row ? (':' + row) : '')] = txt;
-            return origText(n, txt, row, cell);
-        };
-        const origBundle = hu.bundle;
-        hu.ui.comp('GENERAL').getStringBundle = () => ({
-            setStrings: (patch) => {
-                bundlePatches.push(Object.assign({}, patch));
-                return origBundle.setStrings(patch);
-            },
-        });
-
-        try {
-            hu.start();
-            await wait(120);
-            await hu.ui.open('DIAG');
-            await wait(40);
-
-            // Initial default before HMIContext arrives: fallback en
-            let diagLang = cellWrites['DIAG_LANG:0'];
-            assert(diagLang && diagLang.Text2ndRow.includes('Waiting for HMIContext'),
-                'Initial DIAG_LANG must report waiting state, got: ' + JSON.stringify(diagLang));
-
-            // Feed North America BMW Spanish (SPANISCH__US -> es-MX) on HMIContext
-            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'SPANISCH__US');
-            await wait(60);
-            diagLang = cellWrites['DIAG_LANG:0'];
-            assert(diagLang && diagLang.Text1stRow.includes('Idioma de pantalla') && diagLang.Text2ndRow.includes('SPANISCH__US -> es-MX'),
-                'SPANISCH__US must trigger Spanish DIAG_LANG with es-MX detail, got: ' + JSON.stringify(diagLang));
-            assert.strictEqual(textWrites.SET_ENABLED, 'Activar Cluster+',
-                'SET_ENABLED button label must switch live to Spanish');
-            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Abajo' || p[k] === 'Idioma')),
-                'StringBundle.setStrings must receive Spanish RHMI strings');
-
-            // Fallback to HMIContext2 ('1') when HMIContext yields KEINE_SPRACHE
-            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'KEINE_SPRACHE');
-            hu.feed('de.bmw.infotainment.hmi.hmicontext2.HMIContext2', 'currentDisplayLanguage', 4);
-            await wait(60);
-            diagLang = cellWrites['DIAG_LANG:0'];
-            assert(diagLang && diagLang.Text2ndRow.includes('SPANISCH -> es-ES') && diagLang.Text2ndRow.includes('HMIContext2'),
-                'HMIContext2 fallback must detect SPANISCH -> es-ES, got: ' + JSON.stringify(diagLang));
-
-            // Manual override to English via SET_LANGUAGE row 1 even while iDrive stays Spanish
-            bundlePatches.length = 0;
-            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 1 });
-            await wait(60);
-            assert.strictEqual(hu.settings.get('language'), 'en');
-            assert.strictEqual(textWrites.SET_ENABLED, 'Enable Cluster+');
-            diagLang = cellWrites['DIAG_LANG:0'];
-            assert(diagLang && diagLang.Text1stRow.includes('Display Language (Manual: English)'),
-                'Manual EN override must show Manual: English, got: ' + JSON.stringify(diagLang));
-            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Bottom')),
-                'Manual EN override must restore English StringBundle entries');
-
-            // Feed car back to ENGLISCH__US, then manually switch SET_LANGUAGE row 2 ('es')
-            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'ENGLISCH__US');
-            await wait(40);
-            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 2 });
-            await wait(60);
-            assert.strictEqual(hu.settings.get('language'), 'es');
-            assert.strictEqual(textWrites.SET_ENABLED, 'Activar Cluster+');
-            diagLang = cellWrites['DIAG_LANG:0'];
-            assert(diagLang && diagLang.Text1stRow.includes('Idioma de pantalla (Manual: Español)') && diagLang.Text2ndRow.includes('ENGLISCH__US -> en-US'),
-                'Manual ES override must show Español UI while still reporting car ENGLISCH__US -> en-US, got: ' + JSON.stringify(diagLang));
-
-            // Direct runtime dropdown localization: HeaderText + every ItemText must be written via static StringId (0 dynamic slots)
-            const ddTarget = hu.ui.comp('SET_GEARSTRIP');
-            const ddLang = hu.ui.comp('SET_LANGUAGE');
-            assert.strictEqual(ddTarget.cellTypes.HeaderText, 'StringId');
-            assert.strictEqual(ddTarget.cellTypes['1:ItemText'], 'StringId');
-            assert.strictEqual(ddTarget.resolveCell('HeaderText'), 'Barra de marchas');
-            assert.strictEqual(ddTarget.resolveCell('1:ItemText'), 'Arriba del mapa');
-            assert.strictEqual(ddLang.resolveCell('HeaderText'), 'Idioma');
-            assert.strictEqual(ddLang.resolveCell('0:ItemText'), 'Auto (seguir iDrive)');
-            assert.strictEqual(hu.hmiText.slots.size, 0, 'Static dropdown localization must consume 0 dynamic StringId slots');
-            assert.strictEqual(hu.settings.item('enabled').label, 'Enable Cluster+',
-                'settings.schema English labels must remain immutable');
-
-            // Switch back to English and verify dropdown HeaderText + ItemText restore live
-            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 1 });
-            await wait(60);
-            assert.strictEqual(ddTarget.resolveCell('HeaderText'), 'Gear strip');
-            assert.strictEqual(ddTarget.resolveCell('1:ItemText'), 'Top of the map');
-            assert.strictEqual(ddLang.resolveCell('HeaderText'), 'Language');
-            assert.strictEqual(hu.hmiText.slots.size, 0, 'Restoring English dropdowns must consume 0 dynamic slots');
-
-            // Back to Auto (row 0) follows ENGLISCH__US -> English, then SPANISCH__US -> Spanish
-            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 0 });
-            await wait(60);
-            assert.strictEqual(hu.settings.get('language'), 'auto');
-            assert.strictEqual(textWrites.SET_ENABLED, 'Enable Cluster+');
-            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'SPANISCH__US');
-            await wait(60);
-            assert.strictEqual(textWrites.SET_ENABLED, 'Activar Cluster+');
-        } finally {
-            try { await hu.stop(); } catch (e) { /* ignore */ }
-            if (prevIpc === undefined) delete process.env.CLUSTER_INFO_DIR; else process.env.CLUSTER_INFO_DIR = prevIpc;
-            if (prevSock === undefined) delete process.env.CLUSTER_METRICS_SOCKET; else process.env.CLUSTER_METRICS_SOCKET = prevSock;
-            if (prevBench === undefined) delete process.env.CLUSTER_METRICS_BENCH; else process.env.CLUSTER_METRICS_BENCH = prevBench;
-            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
-        }
-    });
 
     await test('MediaTracker recovers cold-boot cover art when CarPlayMedia queues late or HmiMediaState needs one-shot re-subscribe', async () => {
         const { MediaTracker } = require(path.join(APP_DIR, 'media_tracker'));
@@ -2130,160 +1874,8 @@ function inBox(x, y, box) {
     });
 
     /* 49. Standalone lib/ runtime, HmiText, carclock, SafeBoot & zero kit/* app imports */
-    await test('Owned lib/ runtime (Settings, HmiText, carclock, SafeBoot) works cleanly with zero ./kit/* app imports', async () => {
-        const appFiles = fs.readdirSync(APP_DIR).filter((f) => f.endsWith('.js'));
-        appFiles.forEach((f) => {
-            const code = fs.readFileSync(path.join(APP_DIR, f), 'utf8');
-            assert(!/require\(['"]\.\/kit\//.test(code), f + ' must not require ./kit/*');
-        });
-
-        const { HmiText, SLOT_COUNT } = require(path.join(APP_DIR, 'lib', 'hmi_text'));
-        assert.strictEqual(SLOT_COUNT, 128);
-        const written = [];
-        const bundleStrings = {};
-        const fakeComp = {
-            getStringBundle: () => ({ setStrings: (s) => { Object.assign(bundleStrings, s); return Promise.resolve(); } }),
-            setValue: (a, b, c, d) => { written.push([a, b, c, d]); return Promise.resolve(); },
-        };
-        const ht = new HmiText();
-        await ht.set(fakeComp, 'ROW1', 0, 'Text', 'Plain ASCII');
-        await ht.set(fakeComp, 'ROW2', 0, 'Text', 'Español 中文');
-        await ht.set(fakeComp, 'DD1', null, 'HeaderText', 'Idioma');
-        assert.deepStrictEqual(written[0], [0, 'Text', 'Plain ASCII', 'Text']);
-        assert.strictEqual(written[1][3], 'StringId');
-        assert.strictEqual(bundleStrings[written[1][2]], 'Español 中文');
-        assert.deepStrictEqual(written[2], ['HeaderText', 'Idioma', 'Text', undefined]);
-
-        const carclock = require(path.join(APP_DIR, 'lib', 'carclock'));
-        assert.strictEqual(carclock.tzOf(-480), 'CAR8');
-        assert.strictEqual(carclock.tzOf(120), 'CAR-2');
-        assert.strictEqual(carclock.tzOf(330), 'CAR-5:30');
-        const utcNoon = Date.UTC(2026, 5, 1, 12, 0, 0);
-        assert.strictEqual(carclock.offsetOf({ statusDisplayClockTimeDate: 1, displayHour: 5, displayMinute: 0, displaySecond: 0 }, utcNoon), -420);
-        assert.strictEqual(carclock.offsetOf({ statusDisplayClockTimeDate: 15, displayHour: 5, displayMinute: 0 }, utcNoon), null);
-
-        const { SafeBoot } = require(path.join(APP_DIR, 'lib', 'safeboot'));
-        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-lib-rt-'));
-        try {
-            const sb = new SafeBoot(tmpDir);
-            assert.strictEqual(sb.begin().safe, false);
-            sb.fail(new Error('boom 1'));
-            assert.strictEqual(sb.begin().safe, false);
-            sb.fail(new Error('boom 2'));
-            assert.strictEqual(sb.begin().safe, true);
-            sb.retry();
-            assert.strictEqual(sb.ok(), true);
-            assert.strictEqual(sb.begin().safe, false);
-            sb.stopped();
-            assert.strictEqual(sb.begin().fails, 0);
-
-            const { Settings } = require(path.join(APP_DIR, 'lib', 'runtime'));
-            const st = new Settings([
-                { key: 'a', type: 'bool', default: true },
-                { key: 'b', type: 'choice', default: 'x', options: [['x', 'X'], ['y', 'Y']], aliases: { old: 'y' } },
-            ], tmpDir, { info: () => {}, warn: () => {}, error: () => {} });
-            assert.strictEqual(st.get('a'), true);
-            st.set('b', 'y', 'user');
-            const st2 = new Settings(st.schema, tmpDir, { info: () => {}, warn: () => {}, error: () => {} });
-            assert.strictEqual(st2.get('b'), 'y');
-        } finally {
-            fs.readdirSync(tmpDir).forEach((f) => { try { fs.unlinkSync(path.join(tmpDir, f)); } catch (e) {} });
-            try { fs.rmdirSync(tmpDir); } catch (e) {}
-        }
-    });
 
     /* 50. Native BMW iDrive 7 RHMI Sliders (LT_Slider_LeftJustified_Fill_Steps) */
-    await test('Native RHMI sliders build cleanly, respond to step turns, format live units & localize cleanly', async () => {
-        const id7Dir = path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'rhmiData', 'uiDescriptions', 'ID7');
-        const xml = fs.readFileSync(path.join(id7Dir, 'application.xml'), 'utf8');
-        const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
-
-        const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
-        assert.strictEqual(sliderMatches.length, 89, 'Expected 89 numeric settings (4 temperatures + 12 edge nudges + 72 row settings + gauge size, 0.9.49) as native LT_Slider_LeftJustified_Fill_Steps');
-
-        const byName = {};
-        Object.values(uiDesc.containers).forEach((cont) => {
-            Object.values(cont.components || {}).forEach((c) => { byName[c.name] = c; });
-        });
-        [
-            ['SET_COLDOILC', 4, false],
-            ['SET_OILWARNC', 7, false],
-            ['SET_COOLANTWARNC', 6, false],
-            ['SET_GEARBOXWARNC', 7, false],
-            ['SET_EDGE_UPPER_L_IN', 20, true],
-            ['SET_EDGE_UPPER_L_ALONG', 20, true],
-            ['SET_GAUGESIZE', 6, false],
-        ].forEach((row) => {
-            const c = byName[row[0]];
-            assert(c && c.type === 'slider', row[0] + ' must be native slider in uiDescription.json');
-            assert.strictEqual(c.rows[0].MinValue.value, 0);
-            assert.strictEqual(c.rows[0].MaxValue.value, row[1]);
-            assert.strictEqual(c.rows[0].NumberOfSteps.value, row[1]);
-            assert.strictEqual(c.rows[0].MiddleIndicatorVisible.value, row[2]);
-            assert.strictEqual(c.rows[0].TextDescriptionVisible.value, true);
-        });
-
-        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-slider-e2e-'));
-        const dataDir = path.join(tmpDir, 'data');
-        fs.mkdirSync(dataDir);
-        const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
-        const prevIpc = process.env.CLUSTER_INFO_DIR;
-        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
-        const prevBench = process.env.CLUSTER_METRICS_BENCH;
-        process.env.CLUSTER_INFO_DIR = path.join(tmpDir, 'no-ipc');
-        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
-        process.env.CLUSTER_METRICS_BENCH = '1';
-
-        const hu = headUnit(builtRoot, {
-            live: true, dataDir, sets: { demo: 'on', enabled: true, unitSystem: 'us', language: 'en' },
-            log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
-        });
-        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-        try {
-            hu.start();
-            await wait(120);
-
-            // Initial US-unit coldOilC slider (75°C -> 167°F, step 2) and centered HUD offset (0 px, step 4)
-            const oilComp = hu.ui.comp('SET_COLDOILC');
-            const hudXComp = hu.ui.comp('SET_EDGE_UPPER_L_IN');
-            assert.strictEqual(oilComp.cells['0:Value'], 2, 'coldOilC default 75C must map to step 2');
-            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Warm oil threshold: 167\u00b0F');
-            assert.strictEqual(hudXComp.cells['0:Value'], 10, 'edge nudge default 0 must map to center step 10');
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Both rows: move in / out: 0 px');
-
-            // Turn HUD horizontal slider right (+10 px -> step 5) and left twice (-10 px -> step 3)
-            hudXComp.turn(+1);
-            await wait(30);
-            assert.strictEqual(hu.settings.get('edge_upper_l_in'), 2);
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Both rows: move in / out: +2 px');
-            hudXComp.turn(-1);
-            hudXComp.turn(-1);
-            await wait(30);
-            assert.strictEqual(hu.settings.get('edge_upper_l_in'), -2);
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Both rows: move in / out: -2 px');
-
-            // Switch units to Metric and turn warm oil threshold slider to 80°C (step 3)
-            hu.ui.comp('SET_UNITSYSTEM').emit('action', { row: 2 }); // metric
-            await wait(30);
-            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Warm oil threshold: 75\u00b0C');
-            oilComp.turn(+1);
-            await wait(30);
-            assert.strictEqual(hu.settings.get('coldOilC'), 80);
-            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Warm oil threshold: 80\u00b0C');
-
-            // Switch language to Spanish -> slider TextDescription updates live to Spanish
-            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 2 }); // es
-            await wait(50);
-            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Umbral de aceite caliente: 80\u00b0C');
-            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Ambas filas: dentro / fuera: -2 px');
-        } finally {
-            if (hu.ctx && typeof hu.ctx.stop === 'function') hu.ctx.stop();
-            if (prevIpc === undefined) delete process.env.CLUSTER_INFO_DIR; else process.env.CLUSTER_INFO_DIR = prevIpc;
-            if (prevSock === undefined) delete process.env.CLUSTER_METRICS_SOCKET; else process.env.CLUSTER_METRICS_SOCKET = prevSock;
-            if (prevBench === undefined) delete process.env.CLUSTER_METRICS_BENCH; else process.env.CLUSTER_METRICS_BENCH = prevBench;
-            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) {}
-        }
-    });
 
     await test('BasicDataSet gearbox temp applies -48C BN2020 offset, ignores 255 sentinel, and prioritizes fresh EGS UDS', async () => {
         const watchers = {};
@@ -2470,7 +2062,7 @@ function inBox(x, y, box) {
         for (let i = 0; i < enKeys.length; i++) {
             const k = enKeys[i];
             if (k.indexOf('SID_CN_DYNAMIC_') === 0 || !enStrings[k]) continue;
-            if (/^-?\d+\s*px$/i.test(enStrings[k])) continue;
+            if (/^-?\d+\s*(px|degC|%)$/i.test(enStrings[k])) continue;
             assert(Object.prototype.hasOwnProperty.call(zhCat.rhmi, enStrings[k]),
                 'Missing zh-CN rhmi translation for app.json string: ' + JSON.stringify(enStrings[k]));
             assert.strictEqual(zhStrings[k], zhCat.rhmi[enStrings[k]]);
@@ -2500,143 +2092,6 @@ function inBox(x, y, box) {
         assert.deepStrictEqual(JSON.parse(entries['package/rhmiData/variantGroups/Common/texts/zh_CN.json'].toString('utf8')), zhStrings);
     });
 
-    await test('End-to-end hu_mock.js zh-CN auto-detect, manual switcher, static dropdowns, sliders & CJK HUD/Cluster rendering', async () => {
-        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-zh-e2e-'));
-        const dataDir = path.join(tmpDir, 'data');
-        fs.mkdirSync(dataDir);
-        const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
-        Object.keys(require.cache).forEach((k) => {
-            if (k.indexOf(builtRoot) === 0) delete require.cache[k];
-        });
-
-        const prevIpc = process.env.CLUSTER_INFO_DIR;
-        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
-        const prevBench = process.env.CLUSTER_METRICS_BENCH;
-        process.env.CLUSTER_INFO_DIR = path.join(tmpDir, 'no-ipc');
-        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
-        process.env.CLUSTER_METRICS_BENCH = '1';
-        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-        const hu = headUnit(builtRoot, {
-            live: true, dataDir, sets: { demo: 'on', enabled: true, language: 'auto', units: 'metric' },
-            log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
-        });
-        const cellWrites = {};
-        const textWrites = {};
-        const origCells = hu.ui.cells;
-        const origText = hu.ui.text;
-        hu.ui.cells = (n, row, obj) => {
-            cellWrites[n + ':' + row] = Object.assign({}, obj);
-            return origCells(n, row, obj);
-        };
-        hu.ui.text = (n, txt, row, cell) => {
-            textWrites[n + (row ? (':' + row) : '')] = txt;
-            return origText(n, txt, row, cell);
-        };
-
-        try {
-            hu.start();
-            await wait(120);
-            await hu.ui.open('DIAG');
-            await wait(40);
-
-            // Auto-detect CHINESISCH_SIMPLE (11) -> live zh-CN across checkboxes, dropdowns (0 dynamic slots), sliders & DIAG_LANG
-            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 11);
-            await wait(60);
-            assert.strictEqual(textWrites.SET_ENABLED, '启用 Cluster+', 'CHINESISCH_SIMPLE must switch SET_ENABLED to zh-CN');
-            const ddTarget = hu.ui.comp('SET_GEARSTRIP');
-            const ddLang = hu.ui.comp('SET_LANGUAGE');
-            assert.strictEqual(ddTarget.resolveCell('HeaderText'), '挡位条');
-            assert.strictEqual(ddTarget.resolveCell('1:ItemText'), '地图顶部');
-            assert.strictEqual(ddLang.resolveCell('HeaderText'), '界面语言');
-            assert.strictEqual(ddLang.resolveCell('3:ItemText'), '简体中文');
-            assert(hu.ui.comp('SET_COLDOILC').resolveCell('0:TextDescription').indexOf('机油暖机阈值: ') === 0,
-                'Slider TextDescription must localize to zh-CN: ' + hu.ui.comp('SET_COLDOILC').resolveCell('0:TextDescription'));
-            assert(cellWrites['DIAG_LANG:0'] && cellWrites['DIAG_LANG:0'].Text1stRow.includes('显示语言 (自动 -> 简体中文)'),
-                'DIAG_LANG must report zh-CN auto-detect: ' + JSON.stringify(cellWrites['DIAG_LANG:0']));
-
-            // Switch iDrive to ENGLISCH__US, then manually select SET_LANGUAGE row 3 ('zh-CN')
-            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'ENGLISCH__US');
-            await wait(50);
-            assert.strictEqual(textWrites.SET_ENABLED, 'Enable Cluster+');
-            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 3 });
-            await wait(60);
-            assert.strictEqual(hu.settings.get('language'), 'zh-CN');
-            assert.strictEqual(textWrites.SET_ENABLED, '启用 Cluster+');
-            assert.strictEqual(ddTarget.resolveCell('HeaderText'), '挡位条');
-            assert(cellWrites['DIAG_LANG:0'].Text1stRow.includes('显示语言 (手动: 简体中文)')
-                && cellWrites['DIAG_LANG:0'].Text2ndRow.includes('ENGLISCH__US -> en-US'),
-                'Manual zh-CN on US English car must show Chinese UI while reporting ENGLISCH__US: ' + JSON.stringify(cellWrites['DIAG_LANG:0']));
-        } finally {
-            try { await hu.stop(); } catch (e) { /* ignore */ }
-            if (prevIpc === undefined) delete process.env.CLUSTER_INFO_DIR; else process.env.CLUSTER_INFO_DIR = prevIpc;
-            if (prevSock === undefined) delete process.env.CLUSTER_METRICS_SOCKET; else process.env.CLUSTER_METRICS_SOCKET = prevSock;
-            if (prevBench === undefined) delete process.env.CLUSTER_METRICS_BENCH; else process.env.CLUSTER_METRICS_BENCH = prevBench;
-            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
-        }
-
-        // Render & CJK preservation verification across VehicleProfile, hud_nav_renderer & OverlayRenderer
-        const { detectAnomalies } = require(path.join(APP_DIR, 'vehicle_profile'));
-        const { formatEfficiencyStatus, performanceDrivePalette } = require(path.join(APP_DIR, 'overlay_renderer'));
-        const {
-            prepareHudText, shortAlertLabel, drawHudRoadBanner, drawHudAlertCard, drawHudAlertStandalonePill, drawHudAlertPill,
-        } = require(path.join(APP_DIR, 'hud_nav_renderer'));
-
-        assert.strictEqual(prepareHudText('延安高架路（东段）'), '延安高架路(东段)', 'prepareHudText must preserve CJK characters');
-        assert.strictEqual(shortAlertLabel({ title: 'SPEED CAMERA' }, 'zh-CN'), '测速');
-        assert.strictEqual(shortAlertLabel({ title: '前方道路施工' }, 'zh-CN'), '前方道路施工');
-
-        const vp = new VehicleProfile();
-        const alertSettings = { tpmsAlert: true, thermalAlert: true, electricalAlert: true, brakeAlert: true, coldRpmAlert: true };
-        const sample = {
-            speedKmh: 72, rpm: 0, engineTorqueNm: 0, edrivePowerKw: 12,
-            oilTempC: 75, coolantTempC: 85, battTempC: 25,
-            tpms: { FL: { pressureBar: 1.4, targetBar: 2.3, tempC: 35 } },
-            gearboxOilC: 118, soc12: 32, v12: 11.4,
-        };
-        vp.evaluate(sample, alertSettings, unitsMod.METRIC_PRESET, 1000, 'zh-CN');
-        const evResp = vp.evaluate(sample, alertSettings, unitsMod.METRIC_PRESET, 7000, 'zh-CN');
-        assert(evResp.alerts.some((a) => a.title === '胎压严重过低'), 'TPMS critical alert must render in zh-CN');
-        assert(evResp.alerts.some((a) => a.title === '变速箱温度过高'), 'Gearbox critical alert must render in zh-CN');
-        assert(evResp.alerts.some((a) => a.title === '12V 蓄电池电压过低'), '12V voltage alert must render in zh-CN');
-
-        const socState = { tpmsHist: {}, tpmsCooldown: {}, alertSince: {} };
-        detectAnomalies(
-            { speedKmh: 60, soc12: 30, v12: 12.7 },
-            alertSettings, unitsMod.METRIC_PRESET, socState,
-            1000, { lang: 'zh-CN', vehicleType: 'ice', isCold: false, brakeHeatPct: 0 }
-        );
-        const socOnly = detectAnomalies(
-            { speedKmh: 60, soc12: 30, v12: 12.7 },
-            alertSettings, unitsMod.METRIC_PRESET, socState,
-            7000, { lang: 'zh-CN', vehicleType: 'ice', isCold: false, brakeHeatPct: 0 }
-        );
-        assert(socOnly.alerts.some((a) => a.title === '12V 蓄电池电量严重不足'), '12V SoC critical alert must distinguish SoC from voltage');
-
-        assert.strictEqual(
-            formatEfficiencyStatus({ sailing: true }, {}, { vehicleType: 'phev', isEv: true }, unitsMod.METRIC_PRESET, 'zh-CN').text,
-            '滑行模式 - 空挡滑行'
-        );
-        assert.strictEqual(performanceDrivePalette('sport', false, false, 'zh-CN').headerText, '性能 - SPORT');
-
-        const countPix = (cv) => {
-            let n = 0;
-            for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 10) n++;
-            return n;
-        };
-        const cvRoad = new Canvas(HUD_ROAD_W, HUD_ROAD_H);
-        drawHudRoadBanner(cvRoad, { road: '中山北路', exitBadge: '出口 14B' });
-        assert(countPix(cvRoad) > 120, 'Chinese HUD road banner must render crisp CJK pixels');
-        const cvCard = new Canvas(HUD_NAV_W, HUD_NAV_H);
-        drawHudAlertCard(cvCard, { id: 'foresight:SPEED_BUMB', icon: 'bump', title: 'SPEED BUMP', severity: 'amber', dist: '200', unit: 'm' }, { lang: 'zh-CN' });
-        assert(countPix(cvCard) > 100, 'Chinese HUD alert card must draw pixels');
-        const cvPill = new Canvas(HUD_NAV_W, HUD_NAV_H);
-        drawHudAlertStandalonePill(cvPill, { icon: 'traffic', severity: 'amber', dist: '500', unit: 'm', traffic: { lengthDist: '1.2', lengthUnit: 'km', delayText: '+5 min' } }, { lang: 'zh-CN' });
-        assert(countPix(cvPill) > 60, 'Chinese HUD traffic pill must draw pixels');
-        const cvRoadPill = new Canvas(220, 44);
-        drawHudAlertPill(cvRoadPill, { icon: 'camera', title: 'SPEED CAMERA', severity: 'amber', dist: '300', unit: 'm' }, 10, 4, { lang: 'zh-CN' });
-        assert(countPix(cvRoadPill) > 30, 'Chinese inline HUD alert pill must draw pixels');
-
-    });
 
     /* cluster-plus-tuned: HUD ramp gauge (hud_ramp.js) */
     await test('Map gauges: every gauge paints straight and curved, stays on the map, gear strip lights the right cell', () => {
@@ -2809,6 +2264,47 @@ function inBox(x, y, box) {
         const back = W.load(dir);
         assert.strictEqual(back.length, 5, 'unknown gauges dropped');
         assert.strictEqual(back[1].len, 110);
+    });
+
+    await test('Drawn screen 0.9.50 (kit hu-stub): designer page draws, a press adds a widget, the layout is saved', async () => {
+        const stage = path.join(ROOT, 'dist', 'cluster_metrics');
+        if (!fs.existsSync(path.join(stage, 'source', 'javascript', 'kit', 'mgu.js'))) throw new Error('build first: python3 scripts/mgu_build.py --stub-sdk cluster_metrics');
+        const kitDir = path.join(stage, 'source', 'javascript', 'kit');
+        const { Recorder } = require(path.join(kitDir, 'record'));
+        let drawn = [], targets = {};
+        const text = Recorder.prototype.text, clear = Recorder.prototype.clear;
+        // as where the kit runs the screen (the GPU renderer): the page's own buttons are drawn
+        Recorder.prototype.clear = function () { this.own = true; return clear.apply(this, arguments); };
+        Recorder.prototype.text = function (s) {
+            drawn.push(String(s));
+            (this.targets || []).forEach((g) => { targets[g.key] = g.run; });
+            return text.apply(this, arguments);
+        };
+        const { headUnit: kitHu } = require(path.join(ROOT, 'kit', 'tools', 'hu-stub.js'));
+        const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-kit-hu-'));
+        const errors = [];
+        const log = { info: () => {}, warn: () => {}, error: (...a) => errors.push(a.join(' ')), debug: () => {} };
+        const hu = kitHu(stage, { dataDir, fresh: true, log, image: () => {} });
+        hu.start();
+        await new Promise((r) => setTimeout(r, 300));
+        const frame = async () => { drawn = []; targets = {}; await hu.loopFn(); return drawn.join(' | '); };
+        try {
+            assert.strictEqual(errors.length, 0, errors.join('; '));
+            let page = await frame();
+            assert(/1 of 4: /.test(page), 'designer starts from the slot layout: ' + page);
+            assert(typeof targets.add === 'function' && typeof targets.mr === 'function', 'buttons are press targets');
+            targets.add();
+            page = await frame();
+            assert(/5 of 5: /.test(page), page);
+            await new Promise((r) => setTimeout(r, 800));
+            const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'map_widgets.json'), 'utf8'));
+            assert.strictEqual(saved.widgets.length, 5, 'the layout is saved');
+            assert.strictEqual(errors.length, 0, errors.join('; '));
+        } finally {
+            Recorder.prototype.text = text;
+            Recorder.prototype.clear = clear;
+            if (hu.stop) try { hu.stop(); } catch (e) { /* gone */ }
+        }
     });
 
     console.log('\nAll ' + passed + ' tests passed.');

@@ -41,7 +41,7 @@ editor, the readouts, the Layout studio and the home widget are gone (they were 
 
 1. In the MGU Store, uninstall chyiz's **Cluster+** and remove the `chyiz/mgu-apps` source. Otherwise the Store installs this one beside it as `cluster_metrics2`.
 2. Add the source **`str8spir/cluster-plus-tuned`**, channel **Releases**, and install **Cluster+ (tuned)**.
-3. The gauges show on the map of robertnisipeanu's *Maps on cluster* (or the *Maps on cluster (fast)* fork), so while a route is running. While one of the gauge pages below is open they also show without a route, so you can set them up parked.
+3. The gauges show on the map of robertnisipeanu's *Maps on cluster* (or the *Maps on cluster (fast)* fork), so while a route is running. While Cluster+'s screen is open they also show without a route, so you can set them up parked.
 
 ### HUD ramp (hybrid): its own app (1.0.0 - 1.0.2)
 
@@ -61,7 +61,19 @@ Notes: [1.0.1](docs/releases/hud_ramp/1.0.1.md), [1.0.2](docs/releases/hud_ramp/
 
 ![HUD test pattern](docs/images/hud-ramp-test-1.0.0.png)
 
-### Gauges in slots (0.9.48, own row controls since 0.9.49)
+### Gauge widgets and the designer (0.9.50)
+
+Cluster+ now has its own drawn screen on the head unit. On the **Gauge designer** tab every gauge is a widget you
+place freely: its own spot, length (80-420 px), thickness, angle, bar or arc, and where its text goes. Every
+change is a press, either by touch or with the knob. The cluster shows the result at once. A widget scales by its size: the
+thickness sets the text size, and a small widget drops its scale marks, then its label, instead of becoming
+unreadable. Notes: [docs/releases/0.9.50.md](docs/releases/0.9.50.md).
+
+![The gauge designer](docs/images/designer-0.9.50.png)
+
+![Widgets of different sizes, bars and an arc](docs/images/widgets-0.9.50.png)
+
+### Gauges in slots (0.9.48, own row controls since 0.9.49; replaced by the designer in 0.9.50)
 
 The map cutout has six places: the **upper and lower slant on each side**, the **top** and the **bottom**. Each has
 two rows: *on the edge*, and a *2nd row* one bar further in (a little shorter, moved away from the corner, so two
@@ -105,6 +117,7 @@ Each release is published in the Releases tab with its own notes and pictures. T
 | [0.9.46](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.46) | Readable gauges (halo, Strong look), bar fill drawn by the cluster GPU at 25 fps | [notes](docs/releases/0.9.46.md) |
 | [0.9.47](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.47) | Safety hotfix: gauge fill back to pictures (GPU shader only as a test option), HUD guard-reset note | [notes](docs/releases/0.9.47.md) |
 | [0.9.48](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.48) | Stripped to the map area: gauges in slots along the cutout (two rows per edge, angle from the edge), short lists; no HUD, full cluster, editor, readouts or home widget | [notes](docs/releases/0.9.48.md) |
+| [0.9.50](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.50) | Drawn head-unit screen (shared kit): gauge designer with free widgets (length, thickness, angle, bar or arc) that scale their detail with size; drawn settings | [notes](docs/releases/0.9.50.md) |
 | [0.9.49](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.49) | Each gauge row gets its own angle, move, fine move and size (short lists); bar fill by the cluster GPU again by default, pictures as fallback | [notes](docs/releases/0.9.49.md) |
 | [0.9.45](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.45) | Editor redone the Redline way: GPU draw commands, knob held directly | [notes](docs/releases/0.9.45.md) |
 | [0.9.44](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.44) | Editor fixed (no black page), menus 52 → 10 pages | [notes](docs/releases/0.9.44.md) |

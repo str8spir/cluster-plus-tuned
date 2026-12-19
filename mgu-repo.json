@@ -15,7 +15,8 @@
       "shared": [
         "scripts/permissions.json",
         "scripts/oapgen",
-        "LICENSE"
+        "LICENSE",
+        "kit"
       ]
     }
   }

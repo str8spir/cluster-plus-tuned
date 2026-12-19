@@ -76,6 +76,34 @@ function apply(s, layout) {
     return out;
 }
 
+/**
+ * The layout the slot menus (0.9.48-0.9.49) make from these settings, as widgets: where each shown bar starts, how
+ * long and thick it is drawn (row size included), its angle and label. The designer starts from it, so nothing
+ * placed before is lost.
+ */
+function fromSettings(s) {
+    const eff = MG.effective(require('./slots').apply(s || {}));
+    const out = [];
+    MG.GAUGES.forEach((spec) => {
+        if (spec.kind !== 'bar' || !MG.isShown(spec, eff)) return;
+        const geo = MG.geometry(spec, eff);
+        const r = MG.gaugeRect(spec, eff, geo);
+        const sc = r.w / Math.max(1, geo.w);
+        const kk = (f) => eff[k(spec.id, f)];
+        const bend = kk('style') === 'curved' ? Number(kk('bend')) || 0 : 0;
+        const arc = Math.abs(bend) >= 90;
+        const lab = String(kk('label') || 'inline');
+        const w = normalize({
+            g: spec.id, look: arc ? 'arc' : 'bar',
+            x: r.x + geo.origin[0] * sc, y: r.y + geo.origin[1] * sc,
+            len: geo.len * sc, thick: geo.T * 2 * sc, angle: Number(kk('angle')) || 0, bend,
+            label: LABELS.indexOf(lab) >= 0 ? lab : 'inline',
+        });
+        if (w) out.push(w);
+    });
+    return out;
+}
+
 /** The saved layout, or null when there is none (the slots menus apply then). */
 function load(dir) {
     try {
@@ -93,4 +121,4 @@ function save(dir, layout) {
     return list;
 }
 
-module.exports = { normalize, apply, load, save, LABELS };
+module.exports = { normalize, apply, fromSettings, load, save, LABELS };

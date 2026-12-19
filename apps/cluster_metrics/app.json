@@ -1,8 +1,8 @@
 {
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
-  "description": "Gauges along the map cutout of the BMW iDrive 7 cluster (map area only, keeps BMW's own widgets): power, regen, brake force, battery, temperatures, g, xDrive split. Pick a gauge per slot; the angle follows the map edge.",
-  "version": "0.9.49",
+  "description": "Gauges on the map area of the BMW iDrive 7 cluster (keeps BMW's own widgets): power, regen, brake force, battery, temperatures, g, xDrive split. Place each gauge freely with the drawn designer on the head unit: its own spot, length, thickness, angle, bar or arc; detail adapts to its size.",
+  "version": "0.9.50",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -14,7 +14,9 @@
     "- lib/upstream/{readonly-diag,dids,diag,condition,redline_hud_nav,redline_nav}.js: MIT License (cauliflowermossgrape/idrive7-apps)",
     "- lib/upstream/cluster_render_client.js: MPL-2.0, Copyright (C) 2026 Robert Nisipeanu",
     "- lib/upstream/jpeg_decoder.js (jpeg-js 0.4.4): BSD-3-Clause (Copyright (c) 2014 Eugene Ware)",
-    "- latin_auto.pack & cjk_gothic.pack: Noto Sans & Noto Sans CJK (SC/JP/TC/KR), SIL Open Font License 1.1"
+    "- latin_auto.pack & cjk_gothic.pack: Noto Sans & Noto Sans CJK (SC/JP/TC/KR), SIL Open Font License 1.1",
+    "- kit/ (the drawn screens, settings and controller: cauliflowermossgrape/idrive7-apps kit runtime): MIT License (see kit/LICENSE)",
+    "- kit/ours/: GPL-3.0 (str8spir/start-stop-off)"
   ],
   "repoTitle": "GitHub Repository",
   "repoLink": "github.com/chyiz/mgu-apps",
@@ -323,322 +325,12 @@
   "screens": [
     {
       "name": "MAIN",
-      "kind": "menu",
+      "kind": "canvas",
       "title": "Cluster+",
-      "settings": false,
-      "repoLink": false,
-      "items": [
+      "buttons": [
         [
-          "tworow",
-          "STATUS_SUMMARY",
-          "Cluster+ Status"
-        ],
-        [
-          "tworow",
-          "TAB_UL",
-          "Upper left slant"
-        ],
-        [
-          "tworow",
-          "TAB_LL",
-          "Lower left slant"
-        ],
-        [
-          "tworow",
-          "TAB_UR",
-          "Upper right slant"
-        ],
-        [
-          "tworow",
-          "TAB_LR",
-          "Lower right slant"
-        ],
-        [
-          "tworow",
-          "TAB_TOP",
-          "Top"
-        ],
-        [
-          "tworow",
-          "TAB_BOTTOM",
-          "Bottom"
-        ],
-        [
-          "tworow",
-          "TAB_LOOK",
-          "Gear strip, ramp and look"
-        ],
-        [
-          "tworow",
-          "TAB_GENERAL",
-          "General"
-        ],
-        [
-          "button",
-          "BTN_DIAG",
-          "Live Telemetry & Diagnostics"
-        ]
-      ]
-    },
-    {
-      "name": "UL",
-      "kind": "menu",
-      "title": "Upper left slant",
-      "repoLink": false,
-      "settings": [
-        "slot_upper_l_1",
-        "slot_upper_l_2",
-        "edge_upper_l_in",
-        "edge_upper_l_along",
-        "row_upper_l_1_ang",
-        "row_upper_l_1_mx",
-        "row_upper_l_1_my",
-        "row_upper_l_1_fx",
-        "row_upper_l_1_fy",
-        "row_upper_l_1_size",
-        "row_upper_l_2_ang",
-        "row_upper_l_2_mx",
-        "row_upper_l_2_my",
-        "row_upper_l_2_fx",
-        "row_upper_l_2_fy",
-        "row_upper_l_2_size"
-      ]
-    },
-    {
-      "name": "LL",
-      "kind": "menu",
-      "title": "Lower left slant",
-      "repoLink": false,
-      "settings": [
-        "slot_lower_l_1",
-        "slot_lower_l_2",
-        "edge_lower_l_in",
-        "edge_lower_l_along",
-        "row_lower_l_1_ang",
-        "row_lower_l_1_mx",
-        "row_lower_l_1_my",
-        "row_lower_l_1_fx",
-        "row_lower_l_1_fy",
-        "row_lower_l_1_size",
-        "row_lower_l_2_ang",
-        "row_lower_l_2_mx",
-        "row_lower_l_2_my",
-        "row_lower_l_2_fx",
-        "row_lower_l_2_fy",
-        "row_lower_l_2_size"
-      ]
-    },
-    {
-      "name": "UR",
-      "kind": "menu",
-      "title": "Upper right slant",
-      "repoLink": false,
-      "settings": [
-        "slot_upper_r_1",
-        "slot_upper_r_2",
-        "edge_upper_r_in",
-        "edge_upper_r_along",
-        "row_upper_r_1_ang",
-        "row_upper_r_1_mx",
-        "row_upper_r_1_my",
-        "row_upper_r_1_fx",
-        "row_upper_r_1_fy",
-        "row_upper_r_1_size",
-        "row_upper_r_2_ang",
-        "row_upper_r_2_mx",
-        "row_upper_r_2_my",
-        "row_upper_r_2_fx",
-        "row_upper_r_2_fy",
-        "row_upper_r_2_size"
-      ]
-    },
-    {
-      "name": "LR",
-      "kind": "menu",
-      "title": "Lower right slant",
-      "repoLink": false,
-      "settings": [
-        "slot_lower_r_1",
-        "slot_lower_r_2",
-        "edge_lower_r_in",
-        "edge_lower_r_along",
-        "row_lower_r_1_ang",
-        "row_lower_r_1_mx",
-        "row_lower_r_1_my",
-        "row_lower_r_1_fx",
-        "row_lower_r_1_fy",
-        "row_lower_r_1_size",
-        "row_lower_r_2_ang",
-        "row_lower_r_2_mx",
-        "row_lower_r_2_my",
-        "row_lower_r_2_fx",
-        "row_lower_r_2_fy",
-        "row_lower_r_2_size"
-      ]
-    },
-    {
-      "name": "TOP",
-      "kind": "menu",
-      "title": "Top",
-      "repoLink": false,
-      "settings": [
-        "slot_top_1",
-        "slot_top_2",
-        "edge_top_in",
-        "edge_top_along",
-        "row_top_1_ang",
-        "row_top_1_mx",
-        "row_top_1_my",
-        "row_top_1_fx",
-        "row_top_1_fy",
-        "row_top_1_size",
-        "row_top_2_ang",
-        "row_top_2_mx",
-        "row_top_2_my",
-        "row_top_2_fx",
-        "row_top_2_fy",
-        "row_top_2_size"
-      ]
-    },
-    {
-      "name": "BOTTOM",
-      "kind": "menu",
-      "title": "Bottom",
-      "repoLink": false,
-      "settings": [
-        "slot_bottom_1",
-        "slot_bottom_2",
-        "edge_bottom_in",
-        "edge_bottom_along",
-        "row_bottom_1_ang",
-        "row_bottom_1_mx",
-        "row_bottom_1_my",
-        "row_bottom_1_fx",
-        "row_bottom_1_fy",
-        "row_bottom_1_size",
-        "row_bottom_2_ang",
-        "row_bottom_2_mx",
-        "row_bottom_2_my",
-        "row_bottom_2_fx",
-        "row_bottom_2_fy",
-        "row_bottom_2_size"
-      ]
-    },
-    {
-      "name": "LOOK",
-      "kind": "menu",
-      "title": "Gear strip, ramp and look",
-      "repoLink": false,
-      "settings": [
-        "gaugeFill",
-        "gearStrip",
-        "miniRamp",
-        "gaugeSize",
-        "gaugeContrast",
-        "rampShows",
-        "rampPowerUnit",
-        "mapIconStyle"
-      ]
-    },
-    {
-      "name": "GENERAL",
-      "kind": "menu",
-      "title": "General",
-      "repoLink": true,
-      "settings": [
-        "enabled",
-        "language",
-        "unitSystem",
-        "tempUnit",
-        "pressUnit",
-        "coldOilC",
-        "oilWarnC",
-        "coolantWarnC",
-        "gearboxWarnC",
-        "vehicle",
-        "demo"
-      ]
-    },
-    {
-      "name": "DIAG",
-      "kind": "menu",
-      "title": "Live Telemetry & Diagnostics",
-      "repoLink": false,
-      "items": [
-        [
-          "button",
-          "BTN_READ_NOW",
-          "Read UDS Sensors Now"
-        ],
-        [
-          "button",
-          "BTN_PROBE_BRAKE",
-          "Record 30s Brake & HUD Nav Probe"
-        ],
-        [
-          "tworow",
-          "DIAG_LANG",
-          "Display Language"
-        ],
-        [
-          "tworow",
-          "DIAG_RENDER",
-          "Cluster & HUD Renderer"
-        ],
-        [
-          "tworow",
-          "DIAG_NAV",
-          "HUD Navigation & Mini-Map Detector"
-        ],
-        [
-          "tworow",
-          "DIAG_HUD_ALERTS",
-          "HUD Road Alerts & Auto-Yield Log"
-        ],
-        [
-          "tworow",
-          "DIAG_HEADWAY",
-          "HUD Lead-Car Headway (GapVehicleAhead)"
-        ],
-        [
-          "tworow",
-          "DIAG_MEDIA",
-          "Right Widget (Media & BC Button)"
-        ],
-        [
-          "tworow",
-          "DIAG_CHARGING",
-          "Plug-In Charging & Finish Prognosis"
-        ],
-        [
-          "tworow",
-          "DIAG_BRAKE_ECU",
-          "Brake ECU (DSC 0x29 Hydraulic & Regen)"
-        ],
-        [
-          "tworow",
-          "DIAG_POWERTRAIN",
-          "Powertrain & Instant Efficiency"
-        ],
-        [
-          "tworow",
-          "DIAG_BATTERY",
-          "HV Battery (Charge / Power / Temp)"
-        ],
-        [
-          "tworow",
-          "DIAG_TEMPS",
-          "Engine & Gearbox Temperatures"
-        ],
-        [
-          "tworow",
-          "DIAG_CHASSIS",
-          "Gearbox & Friction Brake"
-        ],
-        [
-          "tworow",
-          "DIAG_UDS",
-          "Read-Only UDS & Aux Telemetry"
+          "BTN_SETTINGS",
+          "Settings"
         ]
       ]
     }
@@ -648,7 +340,8 @@
       "key": "enabled",
       "label": "Enable Cluster+",
       "type": "bool",
-      "default": true
+      "default": true,
+      "group": "General"
     },
     {
       "key": "language",
@@ -672,7 +365,8 @@
           "zh-CN",
           "Chinese (Simplified)"
         ]
-      ]
+      ],
+      "group": "General"
     },
     {
       "key": "unitSystem",
@@ -696,7 +390,8 @@
           "uk",
           "UK (mph, MPG UK, mi/kWh, degC, psi)"
         ]
-      ]
+      ],
+      "group": "General"
     },
     {
       "key": "tempUnit",
@@ -716,7 +411,8 @@
           "C",
           "Celsius"
         ]
-      ]
+      ],
+      "group": "General"
     },
     {
       "key": "pressUnit",
@@ -736,7 +432,8 @@
           "bar",
           "bar"
         ]
-      ]
+      ],
+      "group": "General"
     },
     {
       "key": "vehicle",
@@ -756,7 +453,8 @@
           "ice",
           "Petrol / Diesel (ICE)"
         ]
-      ]
+      ],
+      "group": "General"
     },
     {
       "key": "coldOilC",
@@ -770,7 +468,8 @@
         75,
         80,
         85
-      ]
+      ],
+      "group": "Warnings"
     },
     {
       "key": "oilWarnC",
@@ -787,7 +486,8 @@
         125,
         130,
         135
-      ]
+      ],
+      "group": "Warnings"
     },
     {
       "key": "coolantWarnC",
@@ -803,7 +503,8 @@
         110,
         115,
         120
-      ]
+      ],
+      "group": "Warnings"
     },
     {
       "key": "gearboxWarnC",
@@ -820,7 +521,8 @@
         115,
         120,
         125
-      ]
+      ],
+      "group": "Warnings"
     },
     {
       "key": "rampShows",
@@ -840,7 +542,8 @@
           "auto",
           "Auto (power with the engine off, rpm once it runs)"
         ]
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "rampPowerUnit",
@@ -860,7 +563,8 @@
           "ps",
           "PS"
         ]
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "mapIconStyle",
@@ -876,7 +580,8 @@
           "text",
           "Text (original)"
         ]
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "gaugeContrast",
@@ -896,7 +601,8 @@
           "backing",
           "Strongest (dark plate behind text)"
         ]
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "gaugeFill",
@@ -912,7 +618,8 @@
           "pictures",
           "Pictures (classic)"
         ]
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "slot_upper_l_1",
@@ -1004,7 +711,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_upper_l_2",
@@ -1096,7 +804,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_1_ang",
@@ -1124,7 +833,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_1_mx",
@@ -1154,7 +864,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_1_my",
@@ -1184,7 +895,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_1_fx",
@@ -1208,7 +920,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_1_fy",
@@ -1232,7 +945,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_1_size",
@@ -1250,7 +964,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_2_ang",
@@ -1278,7 +993,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_2_mx",
@@ -1308,7 +1024,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_2_my",
@@ -1338,7 +1055,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_2_fx",
@@ -1362,7 +1080,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_2_fy",
@@ -1386,7 +1105,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_l_2_size",
@@ -1404,7 +1124,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_upper_l_in",
@@ -1434,7 +1155,8 @@
         16,
         18,
         20
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_upper_l_along",
@@ -1464,7 +1186,8 @@
         32,
         36,
         40
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_lower_l_1",
@@ -1556,7 +1279,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_lower_l_2",
@@ -1648,7 +1372,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_1_ang",
@@ -1676,7 +1401,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_1_mx",
@@ -1706,7 +1432,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_1_my",
@@ -1736,7 +1463,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_1_fx",
@@ -1760,7 +1488,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_1_fy",
@@ -1784,7 +1513,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_1_size",
@@ -1802,7 +1532,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_2_ang",
@@ -1830,7 +1561,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_2_mx",
@@ -1860,7 +1592,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_2_my",
@@ -1890,7 +1623,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_2_fx",
@@ -1914,7 +1648,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_2_fy",
@@ -1938,7 +1673,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_l_2_size",
@@ -1956,7 +1692,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_lower_l_in",
@@ -1986,7 +1723,8 @@
         16,
         18,
         20
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_lower_l_along",
@@ -2016,7 +1754,8 @@
         32,
         36,
         40
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_upper_r_1",
@@ -2108,7 +1847,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_upper_r_2",
@@ -2200,7 +1940,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_1_ang",
@@ -2228,7 +1969,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_1_mx",
@@ -2258,7 +2000,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_1_my",
@@ -2288,7 +2031,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_1_fx",
@@ -2312,7 +2056,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_1_fy",
@@ -2336,7 +2081,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_1_size",
@@ -2354,7 +2100,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_2_ang",
@@ -2382,7 +2129,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_2_mx",
@@ -2412,7 +2160,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_2_my",
@@ -2442,7 +2191,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_2_fx",
@@ -2466,7 +2216,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_2_fy",
@@ -2490,7 +2241,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_upper_r_2_size",
@@ -2508,7 +2260,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_upper_r_in",
@@ -2538,7 +2291,8 @@
         16,
         18,
         20
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_upper_r_along",
@@ -2568,7 +2322,8 @@
         32,
         36,
         40
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_lower_r_1",
@@ -2660,7 +2415,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_lower_r_2",
@@ -2752,7 +2508,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_1_ang",
@@ -2780,7 +2537,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_1_mx",
@@ -2810,7 +2568,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_1_my",
@@ -2840,7 +2599,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_1_fx",
@@ -2864,7 +2624,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_1_fy",
@@ -2888,7 +2649,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_1_size",
@@ -2906,7 +2668,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_2_ang",
@@ -2934,7 +2697,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_2_mx",
@@ -2964,7 +2728,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_2_my",
@@ -2994,7 +2759,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_2_fx",
@@ -3018,7 +2784,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_2_fy",
@@ -3042,7 +2809,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_lower_r_2_size",
@@ -3060,7 +2828,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_lower_r_in",
@@ -3090,7 +2859,8 @@
         16,
         18,
         20
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_lower_r_along",
@@ -3120,7 +2890,8 @@
         32,
         36,
         40
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_top_1",
@@ -3212,7 +2983,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_top_2",
@@ -3304,7 +3076,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_1_ang",
@@ -3332,7 +3105,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_1_mx",
@@ -3362,7 +3136,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_1_my",
@@ -3392,7 +3167,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_1_fx",
@@ -3416,7 +3192,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_1_fy",
@@ -3440,7 +3217,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_1_size",
@@ -3458,7 +3236,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_2_ang",
@@ -3486,7 +3265,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_2_mx",
@@ -3516,7 +3296,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_2_my",
@@ -3546,7 +3327,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_2_fx",
@@ -3570,7 +3352,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_2_fy",
@@ -3594,7 +3377,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_top_2_size",
@@ -3612,7 +3396,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_top_in",
@@ -3642,7 +3427,8 @@
         16,
         18,
         20
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_top_along",
@@ -3672,7 +3458,8 @@
         32,
         36,
         40
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_bottom_1",
@@ -3764,7 +3551,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "slot_bottom_2",
@@ -3856,7 +3644,8 @@
           "g_rear",
           "xDrive rear"
         ]
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_1_ang",
@@ -3884,7 +3673,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_1_mx",
@@ -3914,7 +3704,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_1_my",
@@ -3944,7 +3735,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_1_fx",
@@ -3968,7 +3760,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_1_fy",
@@ -3992,7 +3785,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_1_size",
@@ -4010,7 +3804,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_2_ang",
@@ -4038,7 +3833,8 @@
         35,
         40,
         45
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_2_mx",
@@ -4068,7 +3864,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_2_my",
@@ -4098,7 +3895,8 @@
         64,
         72,
         80
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_2_fx",
@@ -4122,7 +3920,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_2_fy",
@@ -4146,7 +3945,8 @@
         5,
         6,
         7
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "row_bottom_2_size",
@@ -4164,7 +3964,8 @@
         120,
         130,
         140
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_bottom_in",
@@ -4194,7 +3995,8 @@
         16,
         18,
         20
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "edge_bottom_along",
@@ -4224,7 +4026,8 @@
         32,
         36,
         40
-      ]
+      ],
+      "hidden": true
     },
     {
       "key": "gaugeSize",
@@ -4240,7 +4043,8 @@
         110,
         120,
         130
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "gearStrip",
@@ -4260,7 +4064,8 @@
           "bottom",
           "Bottom of the map"
         ]
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "miniRamp",
@@ -4276,7 +4081,8 @@
           "bottom",
           "Bottom of the map"
         ]
-      ]
+      ],
+      "group": "Gauge look"
     },
     {
       "key": "demo",
@@ -4303,6 +4109,66 @@
         [
           "off",
           "Off"
+        ]
+      ],
+      "group": "General"
+    },
+    {
+      "key": "theme",
+      "label": "Colour theme",
+      "type": "choice",
+      "default": "m_tricolour",
+      "group": "Screen",
+      "options": [
+        [
+          "m_red",
+          "M Red"
+        ],
+        [
+          "m_tricolour",
+          "M Tricolour"
+        ],
+        [
+          "ice",
+          "Ice White"
+        ],
+        [
+          "amber",
+          "Night Amber"
+        ]
+      ]
+    },
+    {
+      "key": "layout",
+      "label": "Screen layout",
+      "type": "choice",
+      "default": "full",
+      "group": "Screen",
+      "options": [
+        [
+          "full",
+          "Full screen"
+        ],
+        [
+          "standard",
+          "Standard"
+        ]
+      ]
+    },
+    {
+      "key": "renderer",
+      "label": "Renderer",
+      "type": "choice",
+      "default": "auto",
+      "group": "Screen",
+      "options": [
+        [
+          "auto",
+          "GPU 60 fps (default)"
+        ],
+        [
+          "software",
+          "Software"
         ]
       ]
     }
@@ -4550,5 +4416,6 @@
         ]
       }
     }
-  }
+  },
+  "runtime": "kit"
 }
