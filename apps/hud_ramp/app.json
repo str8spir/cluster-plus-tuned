@@ -2,7 +2,7 @@
   "id": "hud_ramp",
   "title": "HUD ramp (hybrid)",
   "description": "A hybrid-aware ramp gauge on the BMW iDrive 7 head-up display: engine and electric power (or rpm) on the flat, regen and charging on the slope, gear, mode and battery. Drawn the way Redline draws its HUD (a picture, never a shader), with a test pattern to check it parked.",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "str8spir",
@@ -13,7 +13,9 @@
     "- lib/upstream/{readonly-diag,dids,diag,condition,redline_hud_nav,redline_nav}.js: MIT License (cauliflowermossgrape/idrive7-apps)",
     "- lib/upstream/cluster_render_client.js: MPL-2.0, Copyright (C) 2026 Robert Nisipeanu",
     "- lib/upstream/jpeg_decoder.js (jpeg-js 0.4.4): BSD-3-Clause",
-    "- latin_auto.pack: Noto Sans, SIL Open Font License 1.1"
+    "- latin_auto.pack: Noto Sans, SIL Open Font License 1.1",
+    "- kit/ (the drawn screens, settings and controller: cauliflowermossgrape/idrive7-apps kit runtime): MIT License (see kit/LICENSE)",
+    "- kit/ours/: GPL-3.0 (str8spir/start-stop-off)"
   ],
   "repoTitle": "GitHub Repository",
   "repoLink": "github.com/str8spir/cluster-plus-tuned",
@@ -322,33 +324,13 @@
   "screens": [
     {
       "name": "MAIN",
-      "kind": "menu",
+      "kind": "canvas",
       "title": "HUD ramp",
-      "repoLink": true,
-      "settings": [
+      "buttons": [
         [
-          "tworow",
-          "HUD_STATUS",
-          "HUD"
-        ],
-        "enabled",
-        "hudTest",
-        "onRoute",
-        "navSize",
-        "navX",
-        "navY",
-        "rampShows",
-        "rampPowerUnit",
-        "rampScale",
-        "rampX",
-        "rampY",
-        "rampSize",
-        "rampPalette",
-        "rampShiftLights",
-        "rampShiftRpm",
-        "rampBattery",
-        "rampReadout",
-        "rampTest"
+          "BTN_SETTINGS",
+          "Settings"
+        ]
       ]
     }
   ],
@@ -383,7 +365,8 @@
           "keep",
           "Keep the ramp, no directions"
         ]
-      ]
+      ],
+      "group": "Directions"
     },
     {
       "key": "navSize",
@@ -405,7 +388,8 @@
         90,
         95,
         100
-      ]
+      ],
+      "group": "Directions"
     },
     {
       "key": "navX",
@@ -435,7 +419,8 @@
         160,
         180,
         200
-      ]
+      ],
+      "group": "Directions"
     },
     {
       "key": "navY",
@@ -465,7 +450,8 @@
         160,
         180,
         200
-      ]
+      ],
+      "group": "Directions"
     },
     {
       "key": "rampShows",
@@ -485,7 +471,8 @@
           "auto",
           "Rpm with the engine on, else power"
         ]
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampPowerUnit",
@@ -505,7 +492,8 @@
           "ps",
           "PS"
         ]
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampScale",
@@ -521,7 +509,8 @@
           "linear",
           "Linear"
         ]
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampX",
@@ -551,7 +540,8 @@
         160,
         180,
         200
-      ]
+      ],
+      "group": "Ramp position"
     },
     {
       "key": "rampY",
@@ -577,7 +567,8 @@
         200,
         220,
         240
-      ]
+      ],
+      "group": "Ramp position"
     },
     {
       "key": "rampSize",
@@ -597,7 +588,8 @@
         140,
         150,
         160
-      ]
+      ],
+      "group": "Ramp position"
     },
     {
       "key": "rampPalette",
@@ -617,7 +609,8 @@
           "amber",
           "Amber"
         ]
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampShiftLights",
@@ -641,7 +634,8 @@
           "off",
           "Off"
         ]
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampShiftRpm",
@@ -663,7 +657,8 @@
         6500,
         6750,
         7000
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampBattery",
@@ -687,7 +682,8 @@
           "off",
           "Off"
         ]
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampReadout",
@@ -711,13 +707,73 @@
           "off",
           "Off"
         ]
-      ]
+      ],
+      "group": "Ramp look"
     },
     {
       "key": "rampTest",
       "label": "Demo sweep (parked)",
       "type": "bool",
       "default": false
+    },
+    {
+      "key": "theme",
+      "label": "Colour theme",
+      "type": "choice",
+      "default": "m_tricolour",
+      "group": "Screen",
+      "options": [
+        [
+          "m_red",
+          "M Red"
+        ],
+        [
+          "m_tricolour",
+          "M Tricolour"
+        ],
+        [
+          "ice",
+          "Ice White"
+        ],
+        [
+          "amber",
+          "Night Amber"
+        ]
+      ]
+    },
+    {
+      "key": "layout",
+      "label": "Screen layout",
+      "type": "choice",
+      "default": "full",
+      "group": "Screen",
+      "options": [
+        [
+          "full",
+          "Full screen"
+        ],
+        [
+          "standard",
+          "Standard"
+        ]
+      ]
+    },
+    {
+      "key": "renderer",
+      "label": "Renderer",
+      "type": "choice",
+      "default": "auto",
+      "group": "Screen",
+      "options": [
+        [
+          "auto",
+          "GPU 60 fps (default)"
+        ],
+        [
+          "software",
+          "Software"
+        ]
+      ]
     }
   ],
   "config": {
@@ -963,5 +1019,6 @@
         ]
       }
     }
-  }
+  },
+  "runtime": "kit"
 }

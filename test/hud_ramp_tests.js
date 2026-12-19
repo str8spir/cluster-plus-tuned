@@ -190,24 +190,40 @@ function fakeCr() {
         }
     });
 
-    await test('Built app starts in hu_mock.js with zero errors and shows the HUD state', async () => {
+    await test('1.1.0 drawn screen (kit hu-stub): status page draws, presses switch the test pattern and move the ramp', async () => {
+        const stage = path.join(ROOT, 'dist', 'hud_ramp');
+        const { Recorder } = require(path.join(stage, 'source', 'javascript', 'kit', 'record'));
+        let drawn = [], targets = {};
+        const text = Recorder.prototype.text, clear = Recorder.prototype.clear;
+        Recorder.prototype.clear = function () { this.own = true; return clear.apply(this, arguments); };
+        Recorder.prototype.text = function (s) {
+            drawn.push(String(s));
+            (this.targets || []).forEach((g) => { targets[g.key] = g.run; });
+            return text.apply(this, arguments);
+        };
+        const { headUnit: kitHu } = require(path.join(ROOT, 'kit', 'tools', 'hu-stub.js'));
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudr-hu-'));
         const errors = [];
-        const cells = {};
         const log = { info() {}, warn() {}, error: (...a) => errors.push(a.join(' ')), debug() {} };
-        const hu = headUnit(path.join(ROOT, 'dist', 'hud_ramp'), { live: true, dataDir: dir, log });
-        const orig = hu.ui.cells;
-        hu.ui.cells = (n, row, obj) => { cells[n] = obj; return orig(n, row, obj); };
+        const hu = kitHu(stage, { dataDir: dir, fresh: true, log, image: () => {} });
+        hu.start();
+        await wait(300);
+        const frame = async () => { drawn = []; targets = {}; await hu.loopFn(); return drawn.join(' | '); };
         try {
-            hu.start();
-            await wait(200);
             assert.strictEqual(errors.length, 0, errors.join('; '));
-            assert(cells.HUD_STATUS && /HUD ramp v1/.test(cells.HUD_STATUS.Text1stRow), JSON.stringify(cells.HUD_STATUS));
-            hu.ui.comp('SET_HUDTEST').emit('action', {});
-            await wait(30);
+            let page = await frame();
+            assert(/HUD ramp \(hybrid\) v1/.test(page), page);
+            assert(/Test pattern: off/.test(page), page);
+            targets.test();
             assert.strictEqual(hu.settings.get('hudTest'), true);
+            const x0 = hu.settings.get('rampX');
+            targets.xr();
+            assert(hu.settings.get('rampX') > x0, 'ramp moved right');
+            page = await frame();
+            assert(/Test pattern: on/.test(page), page);
         } finally {
-            if (hu.ctx && typeof hu.ctx.stop === 'function') hu.ctx.stop();
+            Recorder.prototype.text = text;
+            Recorder.prototype.clear = clear;
         }
     });
 
