@@ -482,8 +482,15 @@ function prepareHudText(s) {
     };
     t = t.replace(/[\u2013\u2014]/g, '-')
         .replace(/\u2026/g, '...')
-        .replace(/[^\x20-\x7e\u00a1-\u00ff\u2e80-\ufaff\uac00-\ud7af]/g, (ch) => lig[ch] || '');
+        .replace(/[^\x20-\x7e\u00a1-\u00ff\u2e80-\ufaff\uac00-\ud7af]/g, (ch) => lig[ch] || baseLetter(ch));
     return t.replace(/\s+/g, ' ').trim();
+}
+
+/** A letter the HUD font lacks (Romanian s / t with comma, Polish, Czech, ...) as its plain letter, not dropped. */
+function baseLetter(ch) {
+    let b = '';
+    try { b = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { b = ''; }
+    return /^[\x20-\x7e]$/.test(b) ? b : '';
 }
 
 function fitAscii(cv, s, size, w, opts) {

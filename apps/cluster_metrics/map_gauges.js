@@ -28,6 +28,7 @@
 const hudRamp = require('./hud_ramp');
 const style = require('./gauge_style');
 const design = require('./design');
+const legible = require('./legible');
 
 const MAP_W = 1088, MAP_H = 480;
 const BAR_L = 200, BAR_T = 10;
@@ -174,8 +175,9 @@ function paintBarLabel(cv, geo, m, ctx, T, icon) {
     const val = (str, x, y, size, col, op) => text(cv, str, x + o[2], y + o[3], size, col, op);
     if (mode === 'inline') {
         const P = geo.path.pts, pa = P[0], pb = P[P.length - 1], lft = pa[0] <= pb[0] ? pa : pb, rgt = lft === pa ? pb : pa;
-        lab(m.label, lft[0] - T - 10, lft[1] + 5, 13, COL.tagBlue, { font: 'bold', align: 'right', spacing: 1 });
-        val(m.value, rgt[0] + T + 10, rgt[1] + 7, 20, m.col, { font: 'bold', align: 'left' });
+        const ts = geo.ts || 1;
+        if (geo.detail !== 'min') lab(m.label, lft[0] - T - 10, lft[1] + 5 * ts, Math.round(13 * ts), COL.tagBlue, { font: 'bold', align: 'right', spacing: 1 });
+        val(m.value, rgt[0] + T + 10, rgt[1] + 7 * ts, Math.round(20 * ts), m.col, { font: 'bold', align: 'left' });
         return;
     }
     if (mode === 'above') {
@@ -223,9 +225,12 @@ function geometry(spec, s) {
         return { kind: 'ramp', w: Math.round(hudRamp.W * k), h: Math.round(hudRamp.H * k), k, key: 'ramp' };
     }
     const curved = s[key(spec.id, 'style')] === 'curved';
-    const bend = curved ? clamp(num(s, key(spec.id, 'bend'), 30), -90, 90) : 0;
+    // 0.9.50: up to 240 degrees, so a bar can be an arc (a dial)
+    const bend = curved ? clamp(num(s, key(spec.id, 'bend'), 30), -240, 240) : 0;
     const angle = clamp(num(s, key(spec.id, 'angle'), 0), -180, 180);
-    const L = spec.kind === 'gears' ? 300 : BAR_L;
+    // 0.9.50: a bar's own length (80..420 px); its thickness (below) sizes the text, and a short or thin bar
+    // drops detail instead of shrinking it: full (scale marks, icon, label, value), compact (no marks), min (value only)
+    const L = spec.kind === 'gears' ? 300 : clamp(Math.round(num(s, key(spec.id, 'len'), BAR_L)), 80, 420);
     const lab = spec.kind === 'bar' ? String(s[key(spec.id, 'label')] || 'inline') : '';
     // label / value offsets (0.9.32): each moves on its own, -80..80 px, the bar stays where it is
     const off = spec.kind === 'bar' ? ['lx', 'ly', 'vx', 'vy'].map((f) => clamp(Math.round(num(s, key(spec.id, f), 0)), -80, 80)) : [0, 0, 0, 0];
@@ -233,8 +238,10 @@ function geometry(spec, s) {
     const look = String(s[key(spec.id, 'look')] || (spec.kind === 'gears' ? 'boxes' : 'segments'));
     const segs = spec.kind === 'bar' && look === 'segments';
     const BT = segs ? clamp(Math.round(num(s, key(spec.id, 'thick'), 20) / 2) * 2, 12, 32) : BAR_T;
-    const ticks = segs && s[key(spec.id, 'ticks')] !== false && lab !== 'off';
-    const icon = spec.kind === 'bar' && s[key(spec.id, 'icon')] !== false && lab !== 'off' && lab !== 'stacked';
+    const detail = spec.kind !== 'bar' ? 'full' : (L >= 150 && BT >= 16 ? 'full' : L >= 100 ? 'compact' : 'min');
+    const ts = spec.kind === 'bar' && segs ? clamp(BT / 20, 0.75, 1.4) : 1;
+    const ticks = segs && detail === 'full' && s[key(spec.id, 'ticks')] !== false && lab !== 'off';
+    const icon = spec.kind === 'bar' && detail !== 'min' && s[key(spec.id, 'icon')] !== false && lab !== 'off' && lab !== 'stacked';
     // 'along' text goes on the side of the bar that faces the map's middle, so the cutout never hides it (0.9.34)
     let side = 1;
     if (lab === 'along') {
@@ -242,7 +249,7 @@ function geometry(spec, s) {
         const mx = num(s, key(spec.id, 'x'), spec.x) + Math.cos(am) * L / 2, my = num(s, key(spec.id, 'y'), spec.y) + Math.sin(am) * L / 2;
         side = nx * (MAP_W / 2 - mx) + ny * (MAP_H / 2 - my) < 0 ? -1 : 1;
     }
-    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab + side + '|' + off.join(',') + '|' + look + BT + ticks + icon;
+    const gk = spec.kind + '|' + L + '|' + bend + '|' + angle + '|' + lab + side + '|' + off.join(',') + '|' + look + BT + ticks + icon + detail;
     const hit = geoCache.get(gk);
     if (hit) return hit;
     const p = makePath(L, angle, bend);
@@ -270,7 +277,8 @@ function geometry(spec, s) {
         else if (lab === 'inline') {
             // label before the bar's left end, value after its right end (the design language's default)
             const pa = p.pts[0], pb = p.pts[p.pts.length - 1], lft = pa[0] <= pb[0] ? pa : pb, rgt = lft === pa ? pb : pa;
-            x0 = Math.min(x0, lft[0] - BT / 2 - 12 - INLINE_LW - (icon ? 22 : 0)); x1 = Math.max(x1, rgt[0] + BT / 2 + 12 + INLINE_VW);
+            const lw = detail === 'min' ? 0 : INLINE_LW * ts + (icon ? 22 : 0);
+            x0 = Math.min(x0, lft[0] - BT / 2 - 12 - lw); x1 = Math.max(x1, rgt[0] + BT / 2 + 12 + INLINE_VW * ts);
             y0 = Math.min(y0, Math.min(lft[1], rgt[1]) - 16); y1 = Math.max(y1, Math.max(lft[1], rgt[1]) + 16);
         }
         else if (lab === 'below') { y1 += TEXT_H; x1 = Math.max(x1, x0 + 150 + (icon ? 24 : 0)); }
@@ -294,6 +302,7 @@ function geometry(spec, s) {
     const g = {
         kind: spec.kind, w, h, path, field: buildField(path, w, h, reach + 1), key: gk, origin: [-x0, -y0], labelY: topNear - y0,
         label: lab, box: [bx[0] - x0, bx[1] - y0, bx[2] - x0, bx[3] - y0], off, pad, look, T: BT / 2, ticks, icon, side,
+        len: L, detail, ts,
     };
     if (geoCache.size > 40) geoCache.clear();
     geoCache.set(gk, g);
@@ -442,12 +451,16 @@ function paintGauge(spec, cv, geo, ctx, state) {
     cv.clear([0, 0, 0, 0]);
     const f = geo.field, path = geo.path, L = path.all;
     if (spec.kind === 'bar' && geo.look === 'segments') {
-        const m = barModel(spec.id, ctx), T = geo.T;
+        const m0 = barModel(spec.id, ctx), T = geo.T;
+        // 0.9.46: with the cluster's GPU drawing the lit segments (gpu_bars.js) this picture has the rest only
+        const m = ctx.litOnGpu ? Object.assign({}, m0, { segs: [], blink: false }) : m0;
         const blinkOn = Math.floor((ctx.now || 0) / 90) % 2 === 0;
-        style.paintSegments(cv, geo, m, T, blinkOn);
+        const strong = ctx.contrast === 'strong' || ctx.contrast === 'backing';
+        const icon = geo.icon ? legible.iconDrawer(style.ICONS[spec.id], ctx.contrast) : null;
+        style.paintSegments(cv, geo, m, T, blinkOn, strong);
         if (geo.ticks) style.paintTicks(cv, geo, m, T, (c, str, x, y, size, col, o) => ctx.drawText(c, str, x, y, size, col, o), pointAt);
-        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, geo.icon ? style.ICONS[spec.id] : null);
-        else paintBarLabel(cv, geo, m, ctx, T, geo.icon ? style.ICONS[spec.id] : null);
+        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, icon);
+        else paintBarLabel(cv, geo, m, ctx, T, icon);
         return Boolean(m.blink);
     }
     if (spec.kind === 'bar') {
@@ -459,8 +472,9 @@ function paintGauge(spec, cv, geo, ctx, state) {
         m.segs.forEach((sg) => { strip(cv, f, sg[0] * L, sg[1] * L, -T, T, sg[2]); tip = Math.max(tip, sg[1] * L); });
         m.zones.forEach((z) => { if (z > 0.01 && z < 0.99) strip(cv, f, z * L - 0.6, z * L + 0.6, -T, T, [2, 6, 12, 200]); });
         if (tip > 2) strip(cv, f, tip - 2, tip, -T - 1.5, T + 1.5, '#ffffff');
-        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, geo.icon ? style.ICONS[spec.id] : null);
-        else paintBarLabel(cv, geo, m, ctx, T, geo.icon ? style.ICONS[spec.id] : null);
+        const icon = geo.icon ? legible.iconDrawer(style.ICONS[spec.id], ctx.contrast) : null;
+        if (geo.label === 'along') style.paintAlong(cv, geo, m, T, ctx, pointAt, icon);
+        else paintBarLabel(cv, geo, m, ctx, T, icon);
         return Boolean(m.blink);
     }
     // the gear strip
@@ -530,7 +544,9 @@ function gaugeKey(spec, ctx, geo) {
     }
     if (spec.kind === 'ramp') return null;     // the ramp painter keeps its own pace
     const m = barModel(spec.id, ctx);
-    return [geo.key, m.label, m.value, m.segs.map((sg) => Math.round(sg[1] * 400) + sg[2]).join(','), String(m.col), t.stage,
+    // 0.9.43: only a change that shows repaints: a segmented bar by whole segments (half ones at the edges), a line by 1/160
+    const q = geo.look === 'line' || !geo.path ? 160 : 2 * Math.max(6, Math.round(geo.path.all / design.TOKENS.segPitch));
+    return [geo.key, m.label, m.value, m.segs.map((sg) => Math.round(sg[0] * q) + ':' + Math.round(sg[1] * q) + sg[2]).join(','), String(m.col), t.stage,
         m.blink ? Math.floor((ctx.now || 0) / 90) % 2 : ''].join('|') + (r.mode || '');
 }
 
@@ -590,15 +606,20 @@ function settingsSchema() {
  * G05 cluster. x, y = where the bar starts (map pixels), a = its direction. Picking one sets Shape, angle and
  * position; fine-tune from there. Measured from a photo of the cluster, so a few px off is expected.
  */
+// cluster-plus-tuned 0.9.42: measured on Sorin's photo of the G05 map area (map_backdrop.jpg): inside the
+// visible cutout, clear of the speed, range, eDrive and drive-mode texts
 const EDGES = {
-    top_l: { x: 300, y: 40, a: 0 },
-    top_r: { x: 620, y: 40, a: 0 },
-    upper_l: { x: 140, y: 175, a: -40 },
-    upper_r: { x: 820, y: 50, a: 45 },
-    lower_l: { x: 120, y: 290, a: 55 },
-    lower_r: { x: 780, y: 450, a: -60 },
-    bottom_l: { x: 270, y: 440, a: 0 },
-    bottom_r: { x: 540, y: 440, a: 0 },
+    top_l: { x: 300, y: 64, a: 0 },
+    top_r: { x: 600, y: 64, a: 0 },
+    upper_l: { x: 192, y: 196, a: -56 },
+    upper_r: { x: 716, y: 30, a: 28 },
+    lower_l: { x: 196, y: 306, a: 52 },
+    lower_r: { x: 784, y: 462, a: -48 },
+    bottom_l: { x: 380, y: 432, a: 0 },
+    bottom_r: { x: 600, y: 432, a: 0 },
+    // 0.9.48 slots: one flat bar centred at the top / bottom (label before, value after: ~480 px wide in all)
+    top: { x: 467, y: 64, a: 0 },
+    bottom: { x: 467, y: 432, a: 0 },
 };
 const EDGE_IDS = ['free'].concat(Object.keys(EDGES));
 

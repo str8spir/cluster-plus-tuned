@@ -62,7 +62,7 @@ function cutSlope(path) {
  * A segment is lit when its middle lies in one of m.segs (so two-sided "balance" bars light from the centre).
  * T: half thickness. blinkOn: the blink phase (shift point, warnings).
  */
-function paintSegments(cv, geo, m, T, blinkOn) {
+function paintSegments(cv, geo, m, T, blinkOn, strong) {
     const f = geo.field, path = geo.path, L = path.all, S = f.S, D = f.D, idx = f.idx, w = cv.w;
     const k = geo.cut === undefined ? (geo.cut = cutSlope(path)) : geo.cut;
     const n = Math.max(6, Math.round(L / design.TOKENS.segPitch)), segLen = L / n, gap = Math.max(2, segLen * design.TOKENS.segGap);
@@ -81,10 +81,14 @@ function paintSegments(cv, geo, m, T, blinkOn) {
         return rampAt(base, pos);
     };
     const tk = design.TOKENS;
-    const frameCol = mix(base ? rampAt(base, 0.6) : rgba(m.col || '#e8edf3'), [0, 0, 0, 255], 0.25);
-    frameCol[3] = tk.frame.alpha;
-    const dark = [2, 6, 12, 170];
-    const fr0 = T + tk.frame.gap, fr1 = fr0 + tk.frame.width, g1 = fr1 + tk.glow.width;
+    // 0.9.46 strong: a brighter frame, fuller unlit segments and a dark band round the bar, so it reads over the
+    // shaded sides of the map
+    const frameCol = strong ? mix(base ? rampAt(base, 0.7) : rgba(m.col || '#e8edf3'), [255, 255, 255, 255], 0.2)
+        : mix(base ? rampAt(base, 0.6) : rgba(m.col || '#e8edf3'), [0, 0, 0, 255], 0.25);
+    frameCol[3] = strong ? 255 : tk.frame.alpha;
+    const unlitA = strong ? 92 : tk.unlitAlpha;
+    const dark = strong ? [2, 5, 10, 205] : [2, 6, 12, 170];
+    const fr0 = T + tk.frame.gap, fr1 = fr0 + (strong ? tk.frame.width + 0.6 : tk.frame.width), g1 = fr1 + tk.glow.width + (strong ? 1 : 0);
     for (let j = 0; j < idx.length; j++) {
         const i = idx[j], s = S[i], d = D[i], ad = Math.abs(d);
         if (ad > g1 + 0.5) continue;
@@ -98,12 +102,13 @@ function paintSegments(cv, geo, m, T, blinkOn) {
             if (ad <= fr0 && sp >= -fr0 && sp <= L + fr0) { cv._blend(x, y, dark, 1); continue; }
             // the glow: round the lit stretch only, fading out
             const pos = c01(sp / L);
+            const out = Math.max(ad - fr1, sp < 0 ? -sp - fr1 : 0, sp > L ? sp - L - fr1 : 0);
+            if (strong) cv._blend(x, y, [2, 5, 10, Math.round(150 * c01(1 - out / (g1 - fr1)))], 1);
             if (litHi > litLo && pos >= litLo && pos <= litHi && !(m.blink && !blinkOn)) {
                 const sg = litAt(pos);
                 if (sg) {
                     const gc = colOf(pos, sg).slice();
-                    const out = Math.max(ad - fr1, sp < 0 ? -sp - fr1 : 0, sp > L ? sp - L - fr1 : 0);
-                    gc[3] = Math.round(tk.glow.alpha * c01(1 - out / tk.glow.width));
+                    gc[3] = Math.round(tk.glow.alpha * (strong ? 1.4 : 1) * c01(1 - out / tk.glow.width));
                     if (gc[3] > 2) cv._blend(x, y, gc, 1);
                 }
             }
@@ -120,7 +125,7 @@ function paintSegments(cv, geo, m, T, blinkOn) {
             if (r < 1.5) col = mix(col, '#ffffff', tk.leadingEdge);
         } else {
             const c0 = base ? rampAt(base, pos) : (m.family === 'balance' && fam ? rgba(pos < 0.5 ? fam.left : fam.right) : rgba(m.col || '#9aa4b2'));
-            col = [c0[0], c0[1], c0[2], tk.unlitAlpha];
+            col = [c0[0], c0[1], c0[2], unlitA];
         }
         cv._blend(x, y, col, c01(T + 0.5 - ad));
     }
@@ -134,11 +139,29 @@ function paintSegments(cv, geo, m, T, blinkOn) {
 }
 
 /** Text drawn on its own canvas and turned by ang (radians) about its centre (cx, cy). */
+// 0.9.48: the turned pixels are worked out once per text / size / colour / angle / sub-pixel place and kept
+// (the label of a slanted bar never changes, so a repaint only copies them: was the gauges' biggest CPU cost)
+const ROT_CACHE = new Map();
 function rotText(cv, str, cx, cy, ang, size, col, drawText, opts) {
-    const tw = Math.ceil(cv.textWidth(str, size, opts) + 8), th = Math.ceil(size * 1.6);
-    if (tw < 4) return;
+    const fx = Math.round((cx - Math.floor(cx)) * 4) / 4, fy = Math.round((cy - Math.floor(cy)) * 4) / 4;
+    const key = str + '|' + size + '|' + String(col) + '|' + ang.toFixed(4) + '|' + fx + ',' + fy + '|' + JSON.stringify(opts || {}) + '|' + (drawText.id || drawText.name || '');
+    let pix = ROT_CACHE.get(key);
+    if (!pix) {
+        pix = rotPixels(cv, str, fx, fy, ang, size, col, drawText, opts);
+        if (ROT_CACHE.size > 200) ROT_CACHE.delete(ROT_CACHE.keys().next().value);
+        ROT_CACHE.set(key, pix);
+    }
+    const ox = Math.floor(cx), oy = Math.floor(cy);
+    for (let i = 0; i < pix.length; i++) { const q = pix[i]; cv._blend(ox + q[0], oy + q[1], q[2], q[3]); }
+}
+function rotPixels(cv, str, cx, cy, ang, size, col, drawText, opts) {
+    const out = [];
+    // 0.9.46: room for the larger text and the halo of the strong looks (legible.js), the text in the middle
+    const tw0 = cv.textWidth(str, size, opts);
+    if (tw0 < 1) return out;
+    const tw = Math.ceil(tw0 * 1.15 + 24), th = Math.ceil(size * 1.9 + 12);
     const tc = new Canvas(tw, th);
-    drawText(tc, str, 4, Math.round(size * 1.15), size, col, Object.assign({}, opts, { align: 'left' }));
+    drawText(tc, str, tw / 2, Math.round(th / 2 + size * 0.36), size, col, Object.assign({}, opts, { align: 'center' }));
     const ca = Math.cos(ang), sa = Math.sin(ang), hw = tw / 2, hh = th / 2;
     const ex = Math.abs(ca) * hw + Math.abs(sa) * hh, ey = Math.abs(sa) * hw + Math.abs(ca) * hh;
     const d = tc.d;
@@ -154,9 +177,10 @@ function rotText(cv, str, cx, cy, ang, size, col, drawText, opts) {
             if (al < 2) continue;
             const c = [0, 1, 2].map((q) => (d[a + q] * d[a + 3] * wa + d[b + q] * d[b + 3] * wb + d[e + q] * d[e + 3] * we + d[g + q] * d[g + 3] * wg) / al);
             c.push(255);
-            cv._blend(px, py, c, al / 255);
+            out.push([px, py, c, al / 255]);
         }
     }
+    return out;
 }
 
 /** The direction of the path at s (radians), and the point there offset d across it. */
@@ -186,13 +210,14 @@ function paintAlong(cv, geo, m, T, ctx, pointAt, icon) {
     const mid = frameAt(geo.path, L * 0.36, sd * (T + 14), pointAt);
     let ang = mid.ang;
     if (Math.cos(ang) < -0.01 || (Math.abs(Math.cos(ang)) <= 0.01 && Math.sin(ang) > 0)) ang += Math.PI;
-    rotText(cv, m.label, mid.x + o[0], mid.y + o[1], ang, 15, ctx.COL.tagBlue, ctx.drawText, { font: 'bold', spacing: 1 });
+    const ts = geo.ts || 1;
+    if (geo.detail !== 'min') rotText(cv, m.label, mid.x + o[0], mid.y + o[1], ang, Math.round(15 * ts), ctx.COL.tagBlue, ctx.drawText, { font: 'bold', spacing: 1 });
     if (icon) {
         const e = frameAt(geo.path, L * 0.95, sd * (T + 15), pointAt);
         icon(cv, e.x - 9 + o[0], e.y - 9 + o[1], 18, ctx.COL.tagBlue);
     }
     const v = frameAt(geo.path, L * 0.78, sd * (T + 32), pointAt);
-    ctx.drawText(cv, m.value, v.x + o[2], v.y + 8 + o[3], 22, m.col, { font: 'bold', align: 'center' });
+    ctx.drawText(cv, m.value, v.x + o[2], v.y + 8 * ts + o[3], Math.round(22 * ts), m.col, { font: 'bold', align: 'center' });
 }
 
 /** Boxed gear cells: the stage letter, then 1..8 shaded green to red, the current one lit. */

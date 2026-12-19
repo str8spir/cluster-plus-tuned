@@ -1,0 +1,235 @@
+'use strict';
+/**
+ * HUD ramp (hybrid) app tests: node test/hud_ramp_tests.js (after python3 scripts/mgu_build.py --stub-sdk hud_ramp).
+ */
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { EventEmitter } = require('events');
+
+const ROOT = path.join(__dirname, '..');
+const APP = path.join(ROOT, 'apps', 'hud_ramp');
+const CM = path.join(ROOT, 'apps', 'cluster_metrics');
+const { headUnit } = require(path.join(ROOT, 'test', 'hu_mock.js'));
+
+let passed = 0;
+async function test(name, fn) { await fn(); passed++; console.log('PASS ' + name); }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** A stand-in cluster-render: ready at once, records every op. */
+function fakeCr() {
+    const made = [];
+    class FakeCr extends EventEmitter {
+        constructor(app) { super(); this.app = app; this.ready = false; this.backend = 'test'; this.targets = 'map,hud'; this.ops = []; this.n = 0; made.push(this); }
+        connect() { setImmediate(() => { this.ready = true; this.emit('ready'); }); }
+        close() { this.ready = false; }
+        image(o) { this.n++; this.ops.push(['image', this.n, o]); return this.n; }
+        effect(o) { this.ops.push(['effect', o]); return 0; }
+        pixels(ref, rects, px) { this.ops.push(['pixels', ref, rects, px.length]); return true; }
+        set(ref, o) { this.ops.push(['set', ref, o]); }
+        drop(ref) { this.ops.push(['drop', ref]); }
+    }
+    return { FakeCr, made };
+}
+
+(async () => {
+    await test('Shares its car-signal and drawing code with Cluster+ (same files, no drift)', () => {
+        ['signals.js', 'hud_ramp.js', 'units.js', 'bmw_font.js', 'lib/canvas.js', 'lib/runtime.js', 'lib/upstream/cluster_render_client.js'].forEach((f) => {
+            assert.strictEqual(fs.readFileSync(path.join(APP, f), 'utf8'), fs.readFileSync(path.join(CM, f), 'utf8'), f + ' differs from apps/cluster_metrics');
+        });
+    });
+
+    await test('Settings: short lists only, on by default, test pattern off', () => {
+        const spec = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
+        spec.settings.forEach((x) => assert(!x.steps || x.steps.length <= 25, x.key));
+        assert.strictEqual(spec.settings.find((x) => x.key === 'enabled').default, true);
+        assert.strictEqual(spec.settings.find((x) => x.key === 'hudTest').default, false);
+        assert(spec.id === 'hud_ramp' && spec.requires['cluster-render']);
+    });
+
+    await test('Draws like Redline: one picture on the HUD target, no shader, changed rows only, test pattern, held at switch-on / off', async () => {
+        const { createBackground, changedRect } = require(path.join(APP, 'hud_app'));
+        const { Settings } = require(path.join(APP, 'lib', 'runtime'));
+        const spec = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudr-'));
+        const log = { info() {}, warn() {}, error() {}, debug() {} };
+        const settings = new Settings(spec.settings, dir, log, { memoryOnly: true });
+        const { FakeCr, made } = fakeCr();
+        const rt = createBackground({ settings, log, dataDir: dir, spec, signals: null }, { ClusterRender: FakeCr });
+        try {
+            await wait(150);
+            const cr = made[0];
+            assert(cr && cr.ready);
+            cr.emit('target', 'hud', 'shown', '', '', false, false);
+            settings.set('rampTest', true);      // the demo sweep: moving data with no car
+            await wait(300);
+            const images = cr.ops.filter((o) => o[0] === 'image');
+            assert.strictEqual(images.length, 1, 'one layer');
+            assert.strictEqual(images[0][2].target, 'hud');
+            assert.strictEqual(images[0][2].klass, 'overlay');
+            assert(!cr.ops.some((o) => o[0] === 'effect'), 'never a shader on the HUD');
+            const px = cr.ops.filter((o) => o[0] === 'pixels');
+            assert(px.length >= 2, 'frames sent');
+            assert.strictEqual(px[0][2], null, 'the first frame whole');
+            assert(px.slice(1).every((o) => Array.isArray(o[2]) && o[2].length === 1), 'then only the changed part');
+            assert(/Ramp: HUD shown/.test(rt.st.status), rt.st.status);
+            // the test pattern: the whole HUD scene, once
+            settings.set('hudTest', true);
+            await wait(200);
+            const im2 = cr.ops.filter((o) => o[0] === 'image');
+            assert.strictEqual(im2.length, 2);
+            assert.deepStrictEqual([im2[1][2].x, im2[1][2].y, im2[1][2].w, im2[1][2].h], [0, 0, 800, 480]);
+            assert(/Test pattern/.test(rt.st.status));
+            settings.set('hudTest', false);
+            await wait(150);
+            // the car switching off (12): the layer dropped, none made until it's on again
+            rt.hub.live.carCondition = 12;
+            await wait(150);
+            const nImg = cr.ops.filter((o) => o[0] === 'image').length;
+            assert(cr.ops[cr.ops.length - 1][0] === 'drop' || cr.ops.slice(-3).some((o) => o[0] === 'drop'), 'dropped at switch-off');
+            assert(/switched on/.test(rt.st.status));
+            rt.hub.live.carCondition = 8;           // drive readiness starting: still held
+            await wait(150);
+            assert.strictEqual(cr.ops.filter((o) => o[0] === 'image').length, nImg);
+            rt.hub.live.carCondition = 13;          // ready
+            await wait(150);
+            assert.strictEqual(cr.ops.filter((o) => o[0] === 'image').length, nImg + 1, 'back once the car is on');
+            // the mapping guard turned the HUD off: said so, nothing drawn
+            cr.emit('target', 'hud', 'idle', '', '', false, true);
+            await wait(120);
+            assert(/turned off by cluster-render/.test(rt.st.status));
+            // parked behind BMW's content: no frames sent meanwhile
+            cr.emit('target', 'hud', 'shown', '', '', false, false);
+            await wait(120);
+            cr.emit('target', 'hud', 'parked', 'bmw', '', false, false);
+            const before = cr.ops.filter((o) => o[0] === 'pixels').length;
+            await wait(200);
+            assert.strictEqual(cr.ops.filter((o) => o[0] === 'pixels').length, before, 'no frames while parked behind BMW');
+            assert(/parked behind bmw/.test(rt.st.status));
+            // 1.0.1: a route runs -> the HUD goes back to BMW's directions for the whole route, +5 s
+            cr.emit('target', 'hud', 'shown', '', '', false, false);
+            await wait(120);
+            assert(rt.hub._demand.nav, 'route state read by default (directions drawn)');
+            settings.set('onRoute', 'yield');
+            await wait(60);
+            const imgR = cr.ops.filter((o) => o[0] === 'image').length;
+            rt.hub.isNavRouteActive = () => true;
+            await wait(150);
+            assert.strictEqual(cr.ops[cr.ops.length - 1][0], 'drop', 'dropped on a route');
+            assert(/Given way to the route/.test(rt.st.status), rt.st.status);
+            rt.hub.isNavRouteActive = () => false;
+            await wait(150);
+            assert.strictEqual(cr.ops.filter((o) => o[0] === 'image').length, imgR, 'not back at once');
+            rt.st.yieldUntil = Date.now();
+            await wait(150);
+            assert.strictEqual(cr.ops.filter((o) => o[0] === 'image').length, imgR + 1, 'back after the route');
+            settings.set('onRoute', 'keep');
+            await wait(60);
+            assert(!rt.hub._demand.nav, 'no route reads with Keep');
+            rt.hub.isNavRouteActive = () => true;
+            await wait(150);
+            assert.notStrictEqual(cr.ops[cr.ops.length - 1][0], 'drop', 'Keep the ramp: stays');
+            rt.hub.isNavRouteActive = () => false;
+            // 1.0.2 default: the ramp stays and our own turn card is drawn beside it (Redline's way)
+            settings.set('onRoute', 'arrow');
+            const turn = { kind: 'turn', dir: 'RIGHT', geom: null, exit: null, exitAngle: null, side: null, dist: '450', unit: 'm', uk: false, road: 'Example Street', lanes: null, then: null };
+            let snap = { routeActive: true, show: turn, wocHudShowing: false };
+            rt.hub.navTracker.snapshot = () => snap;
+            rt.hub.isNavRouteActive = () => true;
+            await wait(200);
+            const navImg = cr.ops.filter((o) => o[0] === 'image' && o[2].iw === 264);
+            assert.strictEqual(navImg.length, 1, 'one directions layer');
+            assert.strictEqual(navImg[0][2].target, 'hud');
+            assert(navImg[0][2].w < 264, 'shown scaled down');
+            const rampRect = rt.st.rect, nr = rt.st.nav.rect;
+            assert(nr.y >= rampRect.y + rampRect.h || nr.y + nr.h <= rampRect.y, 'clear of the ramp');
+            assert(rt.st.layer, 'ramp still on');
+            assert(/Ramp \+ directions/.test(rt.st.status), rt.st.status);
+            const navPx = () => cr.ops.filter((o) => o[0] === 'pixels' && o[1] === navImg[0][1]).length;
+            const p0 = navPx();
+            await wait(200);
+            assert.strictEqual(navPx(), p0, 'same turn: nothing sent');
+            snap = { routeActive: true, show: Object.assign({}, turn, { dist: '400' }), wocHudShowing: false };
+            await wait(200);
+            assert.strictEqual(navPx(), p0 + 1, 'distance changed: one update');
+            snap = { routeActive: false, show: null, wocHudShowing: false };
+            rt.hub.isNavRouteActive = () => false;
+            await wait(200);
+            assert(cr.ops.some((o) => o[0] === 'drop' && o[1] === navImg[0][1]), 'card dropped after the route');
+            assert(rt.st.layer, 'ramp stays');
+            assert.strictEqual(require(path.join(APP, 'hud_nav_renderer')).prepareHudText('Str. Pope\u0219ti Vest'), 'Str. Popesti Vest', 'Romanian letters kept as plain ones');
+            // off
+            settings.set('enabled', false);
+            await wait(120);
+            assert.strictEqual(cr.ops[cr.ops.length - 1][0], 'drop');
+            // changedRect
+            const a = Buffer.alloc(10 * 5 * 4), b = Buffer.from(a);
+            b[(2 * 10 + 3) * 4 + 3] = 255; b[(3 * 10 + 6) * 4] = 9;
+            assert.deepStrictEqual(changedRect(a, b, 10, 5), { x: 3, y: 2, w: 4, h: 2 });
+            assert.strictEqual(changedRect(a, a, 10, 5), null);
+        } finally {
+            rt.cleanup();
+        }
+    });
+
+    await test('1.0.6: no runaway power readings, progressive scale', () => {
+        const H = require(path.join(APP, 'hud_ramp'));
+        const o = H.optsFrom({});
+        // coasting in Sport with the regen needle up and a runaway learned factor
+        const d = H.dataFrom({ rpm: 1500, torqueNm: -40, recupPct: 80, drivePct: 3, kwPerPct: [9000, 480], hvKw: -30, stage: 'D' }, o);
+        assert(d.chargeKw <= 80 && d.elecKw <= 10 && d.engKw === 0, JSON.stringify(d));
+        const d2 = H.dataFrom({ rpm: 2000, torqueNm: 300, drivePct: 1e6, hvKw: 1e7 }, o);
+        assert(d2.elecKw <= 400 && d2.hvKw === null);
+        assert.strictEqual(o.rampScale, 'progressive');
+        const { FastKw } = require(path.join(APP, 'signals'));
+        if (FastKw) {
+            const f = new FastKw();
+            for (let i = 0; i < 200; i++) { f.needle(0, 60, i * 100); f.reading(i % 2 ? 5000 : -5000, i * 100 + 300); }
+            assert(f.theta[0] <= 2 && f.theta[1] <= 1.5, 'fit stays believable ' + f.theta);
+        }
+    });
+
+    await test('1.1.0 drawn screen (kit hu-stub): status page draws, presses switch the test pattern and move the ramp', async () => {
+        const stage = path.join(ROOT, 'dist', 'hud_ramp');
+        const { Recorder } = require(path.join(stage, 'source', 'javascript', 'kit', 'record'));
+        let drawn = [], targets = {};
+        const text = Recorder.prototype.text, clear = Recorder.prototype.clear;
+        Recorder.prototype.clear = function () { this.own = true; return clear.apply(this, arguments); };
+        Recorder.prototype.text = function (s) {
+            drawn.push(String(s));
+            (this.targets || []).forEach((g) => { targets[g.key] = g.run; });
+            return text.apply(this, arguments);
+        };
+        const { headUnit: kitHu } = require(path.join(ROOT, 'kit', 'tools', 'hu-stub.js'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudr-hu-'));
+        const errors = [];
+        const log = { info() {}, warn() {}, error: (...a) => errors.push(a.join(' ')), debug() {} };
+        const hu = kitHu(stage, { dataDir: dir, fresh: true, log, image: () => {} });
+        hu.start();
+        await wait(300);
+        const frame = async () => { drawn = []; targets = {}; await hu.loopFn(); return drawn.join(' | '); };
+        try {
+            assert.strictEqual(errors.length, 0, errors.join('; '));
+            let page = await frame();
+            assert(/HUD ramp \(hybrid\) v1/.test(page), page);
+            assert(/Test pattern: off/.test(page), page);
+            targets.test();
+            assert.strictEqual(hu.settings.get('hudTest'), true);
+            const x0 = hu.settings.get('rampX');
+            targets.xr();
+            assert(hu.settings.get('rampX') > x0, 'ramp moved right');
+            page = await frame();
+            assert(/Test pattern: on/.test(page), page);
+        } finally {
+            Recorder.prototype.text = text;
+            Recorder.prototype.clear = clear;
+        }
+    });
+
+    console.log('\nAll ' + passed + ' HUD ramp tests passed.');
+    process.exit(0);
+})().catch((err) => {
+    console.error('\nTEST FAILED:', err && err.stack ? err.stack : err);
+    process.exit(1);
+});
