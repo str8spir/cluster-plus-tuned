@@ -134,22 +134,25 @@ function createBackground(bg, opts) {
     function paintBlind(r, s) {
         if (s.blindSpot === 'off') { dropBlind(); return; }
         ['L', 'R'].forEach((k) => {
-            const b = st.blind[k], level = k === 'L' ? blind.left : blind.right;
+            const now = Date.now(), b = st.blind[k], level = blind.shown(k, now);
             if (!b.layer && !level) return;             // no layer until a warning has been seen on this side
             const nr = blindRectFor(k, r, s);
             if (!b.layer || !b.rect || b.rect.w !== nr.w) {
                 if (b.layer) st.cr.drop(b.layer);
                 b.layer = st.cr.image({ target: 'hud', klass: 'overlay', z: 2, x: nr.x, y: nr.y, w: nr.w, h: nr.h, iw: blindSpot.S, ih: blindSpot.S, fps: 5 });
                 if (!b.layer) return;
-                b.rect = nr; b.prev = null; b.key = '';
+                b.rect = nr; b.prev = null; b.key = ''; b.vis = true;
                 if (!b.cv) b.cv = new Canvas(blindSpot.S, blindSpot.S);
             } else if (b.rect.x !== nr.x || b.rect.y !== nr.y) { st.cr.set(b.layer, { x: nr.x, y: nr.y }); b.rect = nr; }
+            // flashing ('fast' amber, 'acute' red): the layer shown / hidden, no new pixels
+            const vis = blindSpot.flashOn(level, now);
+            if (vis !== b.vis) { st.cr.set(b.layer, { visible: vis }); b.vis = vis; }
             const key = String(level);
             if (key === b.key && b.prev) return;
             blindSpot.draw(b.cv, k, level);
             b.key = key;
-            const now = Buffer.from(b.cv.d.buffer, b.cv.d.byteOffset, b.cv.d.length);
-            st.cr.pixels(b.layer, null, now); b.prev = true; st.bytes += now.length;
+            const px = Buffer.from(b.cv.d.buffer, b.cv.d.byteOffset, b.cv.d.length);
+            st.cr.pixels(b.layer, null, px); b.prev = true; st.bytes += px.length;
         });
     }
     function drop() {

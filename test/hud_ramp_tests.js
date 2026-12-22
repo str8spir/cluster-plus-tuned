@@ -252,6 +252,53 @@ function fakeCr() {
         } finally { rt.cleanup(); }
     });
 
+    await test('1.1.6 blind spot: indicating towards a car = red + flashing, the car\'s urgent warning alone = amber flashing', async () => {
+        const B = require(path.join(APP, 'blind_spot'));
+        const b = new B.BlindSpot(null, null);
+        const warnL = { qualifierLaneChangeWarning: 'FUNCTION_ACTIVE', statusLaneChangeWarning: { statusLaneChangeWarningLeft: 'WARNING_LEFT', statusLaneChangeWarningRight: 'NO_WARNING_RIGHT' } };
+        b.update(warnL);
+        assert.strictEqual(b.shown('L', 1000), 'warn', 'steady amber');
+        assert.strictEqual(b.shown('R', 1000), null);
+        b.update({ statusLaneChangeWarning: { statusLaneChangeWarningLeft: 2, statusLaneChangeWarningRight: 0 } });
+        assert.strictEqual(b.shown('L', 1000), 'acute', 'no turn signals seen: the car\'s urgent warning stays red');
+        b.updateTurn({ activeFunctionIndicateDirection: 'BLINKEN_AUS' }, 1000);
+        assert.strictEqual(b.shown('L', 1000), 'fast', 'urgent warning without our indicator: amber flashing');
+        b.update(warnL);
+        b.updateTurn({ activeFunctionIndicateDirection: 'DAUERBLINKEN_LINKS' }, 2000);
+        assert.strictEqual(b.shown('L', 2500), 'acute', 'indicating left towards the car: red');
+        assert.strictEqual(b.shown('L', 2000 + B.TURN_HOLD_MS + 100), 'warn', 'indicator off: back to amber');
+        b.updateTurn({ activeFunctionIndicateDirection: 8 }, 5000);
+        assert.strictEqual(b.shown('L', 5100), 'warn', 'indicating right: left stays amber');
+        assert.strictEqual(B.turnOf({ activeFunctionIndicateDirection: 'WARNBLINKEN_MANUELL' }), 'both', 'hazards are not a side');
+        assert(B.flashOn('warn', B.FLASH_MS) && B.flashOn('acute', 0) && !B.flashOn('acute', B.FLASH_MS) && !B.flashOn('fast', B.FLASH_MS), 'flash beat');
+        // the layer is shown / hidden for the flashing, no pixels re-sent
+        const { createBackground } = require(path.join(APP, 'hud_app'));
+        const { Settings } = require(path.join(APP, 'lib', 'runtime'));
+        const spec = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudr-b2-'));
+        const log = { info() {}, warn() {}, error() {}, debug() {} };
+        const settings = new Settings(spec.settings, dir, log, { memoryOnly: true });
+        const handlers = {};
+        const signals = { watch: async (iface, inst, h) => { handlers[iface] = h; return { shutdown() {} }; } };
+        const { FakeCr, made } = fakeCr();
+        const rt = createBackground({ settings, log, dataDir: dir, spec, signals }, { ClusterRender: FakeCr });
+        try {
+            await wait(150);
+            const cr = made[0];
+            cr.emit('target', 'hud', 'shown', '', '', false, false);
+            settings.set('rampTest', true);
+            await wait(100);
+            assert(handlers['de.bmw.body.Light'] && typeof handlers['de.bmw.body.Light'].StatusFunctionsIndicators === 'function', 'watches the turn signals');
+            handlers[B.IFACE].lateralCollisionAvoidanceQualifiers(warnL);
+            handlers['de.bmw.body.Light'].StatusFunctionsIndicators({ activeFunctionIndicateDirection: 'DAUERBLINKEN_LINKS' });
+            await wait(700);
+            const ref = cr.ops.filter((o) => o[0] === 'image' && o[2].z === 2)[0][1];
+            const vis = cr.ops.filter((o) => o[0] === 'set' && o[1] === ref && o[2].visible !== undefined).map((o) => o[2].visible);
+            assert(vis.indexOf(false) >= 0 && vis.indexOf(true) >= 0, 'flashes: ' + vis);
+            assert(cr.ops.filter((o) => o[0] === 'pixels' && o[1] === ref).length <= 2, 'flashing sends no new pixels');
+        } finally { rt.cleanup(); }
+    });
+
     await test('1.1.0 drawn screen (kit hu-stub): status page draws, presses switch the test pattern and move the ramp', async () => {
         const stage = path.join(ROOT, 'dist', 'hud_ramp');
         const { Recorder } = require(path.join(stage, 'source', 'javascript', 'kit', 'record'));
