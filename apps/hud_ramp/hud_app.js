@@ -143,9 +143,11 @@ function createBackground(bg, opts) {
         } else if (n.rect.x !== nr.x || n.rect.y !== nr.y) {
             st.cr.set(n.layer, { x: nr.x, y: nr.y }); n.rect = nr;
         }
-        const key = hudNav.hudNavKey(show);
+        // 1.1.2: street names larger (navText %, default 130) and heavier (navBold), kept inside the card
+        const roadScale = Math.max(100, Math.min(160, Number(s.navText) || 130)) / 100, roadBold = s.navBold !== false;
+        const key = hudNav.hudNavKey(show) + '|' + roadScale + roadBold;
         if (key === n.key && n.prev) return true;
-        hudNav.drawHudNav(n.cv, show, { lang: 'en' });
+        hudNav.drawHudNav(n.cv, show, { lang: 'en', roadScale, roadBold });
         n.key = key;
         const now = Buffer.from(n.cv.d.buffer, n.cv.d.byteOffset, n.cv.d.length);
         if (!n.prev) { st.cr.pixels(n.layer, null, now); n.prev = Buffer.from(now); st.bytes += now.length; return true; }
@@ -217,7 +219,7 @@ function createBackground(bg, opts) {
             if (t && t.disabled) { if (st.layer) drop(); setStatus('HUD turned off by cluster-render (after display errors)'); return; }
             if (test) {
                 if (st.kind !== 'test' && !makeLayer('test', { x: 0, y: 0, w: SCENE.w, h: SCENE.h })) return;
-                const tsig = [s.rampX, s.rampY, s.rampSize, s.rampShows, s.onRoute, s.navSize, s.navX, s.navY].join(',');
+                const tsig = [s.rampX, s.rampY, s.rampSize, s.rampShows, s.onRoute, s.navSize, s.navX, s.navY, s.navText, s.navBold].join(',');
                 if (!st.prev || tsig !== st.testSig) { st.testSig = tsig; drawTestPattern(st.cur); const o = hudRamp.optsFrom(s), r = hudRamp.rectOf(o); const tc = new Canvas(r.w, r.h); new hudRamp.RampPainter(o.k).paint(tc, hudRamp.testData(Date.now(), o), o); st.cur.blit ? st.cur.blit(tc, r.x, r.y) : blit(st.cur, tc, r.x, r.y); if (routeMode() === 'arrow') { const q = navRectFor(r, s), a = [120, 200, 255, 255]; st.cur.fillRect(q.x, q.y, q.w, 2, a); st.cur.fillRect(q.x, q.y + q.h - 2, q.w, 2, a); st.cur.fillRect(q.x, q.y, 2, q.h, a); st.cur.fillRect(q.x + q.w - 2, q.y, 2, q.h, a); st.cur.text('DIRECTIONS', q.x + q.w / 2, q.y + q.h / 2 + 6, 18, a, { font: 'bold', align: 'center' }); } send(); }
                 setStatus(targetText('Test pattern'));
                 return;

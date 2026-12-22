@@ -918,12 +918,26 @@ function drawHudNav(cv, m, opts) {
     const hideRoad = Boolean(o.hideRoad || coAlert);
     const badge = !hideRoad && m.exitBadge ? prepareHudText(m.exitBadge) : '';
     const roadS = !hideRoad && m.road ? prepareHudText(m.road) : '';
-    const roadSingleSz = nL ? 22 : 24;
-    const roadWrapSz = 19;
+    // hud_ramp 1.1.2: street names can be drawn larger (roadScale, 1..1.6) and heavier (roadBold); the header grows
+    // with them and the arrow / lanes below make room, so nothing leaves the card
+    const rs = isNum(o.roadScale) ? Math.max(1, Math.min(1.6, o.roadScale)) : 1;
+    const roadSingleSz = Math.round((nL ? 22 : 24) * rs);
+    const roadWrapSz = Math.round(19 * rs);
+    const roadText = (str, x, y, size, c, opts) => {
+        if (!o.roadBold) return textOutline(cv, str, x, y, size, c, opts);
+        // a heavier stroke: the letters drawn twice, one pixel apart, inside one outline
+        textOutline(cv, str, x + 1, y, size, c, opts);
+        textOutline(cv, str, x, y, size, c, opts);
+        return cv.text(str, x + 1, y, size, c, opts);
+    };
     const badgeW = badge ? measureExitBadge(cv, badge, 17) : 0;
-    const line1Avail = maxRoadW - (badge ? badgeW + 8 : 0);
-    const singleFits = Boolean(roadS) && cv.textWidth(roadS, roadSingleSz, ROPTS) <= line1Avail;
-    const roadLines = !roadS ? [] : (singleFits ? [roadS] : wrapAscii(cv, roadS, roadWrapSz, line1Avail, ROPTS, 2));
+    const line1Avail = maxRoadW - (badge ? badgeW + 8 : 0) - (o.roadBold ? 1 : 0);
+    // one line at the largest size that fits (down to the wrap size), else two lines at the wrap size
+    let oneSz = roadSingleSz;
+    while (roadS && oneSz > roadWrapSz && cv.textWidth(roadS, oneSz, ROPTS) > line1Avail) oneSz--;
+    const singleFits = Boolean(roadS) && cv.textWidth(roadS, oneSz, ROPTS) <= line1Avail;
+    let roadLines = !roadS ? [] : (singleFits ? [roadS] : wrapAscii(cv, roadS, roadWrapSz, line1Avail, ROPTS, 2));
+    if (!singleFits && roadLines.length === 1) oneSz = roadWrapSz;
     const hasInlineHeader = Boolean(coAlert || badge || roadLines.length > 0);
     if (coAlert) {
         const pillMaxW = cv.w - 12;
@@ -939,16 +953,16 @@ function drawHudNav(cv, m, opts) {
     } else if (hasInlineHeader) {
         if (roadLines.length <= 1) {
             const txt = roadLines[0] || '';
-            const tw = txt ? cv.textWidth(txt, roadSingleSz, ROPTS) : 0;
+            const tw = txt ? cv.textWidth(txt, oneSz, ROPTS) : 0;
             const tot = badgeW + (badge && txt ? 8 : 0) + tw;
             let sx = Math.max(6, Math.round(midX - tot / 2));
             if (badge) { drawExitBadge(cv, badge, sx, 4, 26, 17); sx += badgeW + 8; }
-            if (txt) textOutline(cv, txt, sx, 25, roadSingleSz, col, ROPTS);
+            if (txt) roadText(txt, sx, Math.round(25 * rs - (roadSingleSz - oneSz) * 0.5), oneSz, col, ROPTS);
         } else {
             let sx = 6;
             if (badge) { drawExitBadge(cv, badge, sx, 4, 26, 17); sx += badgeW + 8; }
-            textOutline(cv, roadLines[0], sx, 21, roadWrapSz, col, ROPTS);
-            textOutline(cv, roadLines[1], midX, 43, roadWrapSz, withAlpha(col, 0.92), COPTS);
+            roadText(roadLines[0], sx, Math.round(21 * rs), roadWrapSz, col, ROPTS);
+            roadText(roadLines[1], midX, Math.round(43 * rs), roadWrapSz, withAlpha(col, 0.92), COPTS);
         }
     }
 
@@ -964,7 +978,7 @@ function drawHudNav(cv, m, opts) {
         const animSingleBlend = (anim && !nextRow)
             ? (1 - Math.pow(1 - Math.max(0, Math.min(1, (anim.t - 0.15) / 0.85)), 3))
             : 0;
-        const heroTop = coAlert ? (tallCoTraffic ? 60 : (medCoTraffic ? 48 : 40)) : (hasInlineHeader ? 48 : 6);
+        const heroTop = coAlert ? (tallCoTraffic ? 60 : (medCoTraffic ? 48 : 40)) : (hasInlineHeader ? Math.round(48 * rs) : 6);
         const stackedHeroBot = topLaneCy - 18;
         const singleHeroBot = (cv.h - 38) - 30;
         const heroBot = stackedLayout
@@ -977,7 +991,9 @@ function drawHudNav(cv, m, opts) {
         const arrowScale = stackedLayout
             ? (stackedScale + (singleScale - stackedScale) * animSingleBlend)
             : singleScale;
-        drawArrow(cv, m, arrowCx, arrowCy, arrowScale, col, dim);
+        // a larger street name takes room from the arrow: it shrinks by as much as its space did
+        const roomK = hasInlineHeader && !coAlert && rs > 1 ? Math.min(1, (heroBot - heroTop) / Math.max(1, heroBot - 48)) : 1;
+        drawArrow(cv, m, arrowCx, arrowCy, arrowScale * roomK, col, dim);
 
         const rx = coAlert ? 114 : 126;
         const rMax = cv.w - rx - 6;
@@ -1090,11 +1106,12 @@ function drawHudNav(cv, m, opts) {
             drawLanes(cv, m.lanes, lx, botLaneCy, lw, col, dim, ACCENT_BLUE);
         }
     } else {
-        const heroTop = coAlert ? (tallCoTraffic ? 60 : (medCoTraffic ? 48 : 42)) : (hasInlineHeader ? 50 : 8);
+        const heroTop = coAlert ? (tallCoTraffic ? 60 : (medCoTraffic ? 48 : 42)) : (hasInlineHeader ? Math.round(50 * rs) : 8);
         const heroBot = botY - 46;
         const heroCy = Math.round((heroTop + heroBot) / 2);
+        const roomK = hasInlineHeader && !coAlert && rs > 1 ? Math.min(1, (heroBot - heroTop) / Math.max(1, heroBot - 50)) : 1;
         if (th) {
-            drawArrow(cv, m, 82, heroCy, coAlert ? (tallCoTraffic ? 1.10 : (medCoTraffic ? 1.18 : 1.24)) : (hasInlineHeader ? 1.38 : 1.56), col, dim);
+            drawArrow(cv, m, 82, heroCy, roomK * (coAlert ? (tallCoTraffic ? 1.10 : (medCoTraffic ? 1.18 : 1.24)) : (hasInlineHeader ? 1.38 : 1.56)), col, dim);
             const tCx = 198;
             textOutline(cv, 'then', tCx, heroCy - 34, 20, unitCol, COPTS);
             drawArrow(cv, th, tCx, heroCy + 2, 0.62, col, dim);
@@ -1103,7 +1120,7 @@ function drawHudNav(cv, m, opts) {
                 if (gFit) textOutline(cv, gFit, tCx, heroCy + 46, 20, col, COPTS);
             }
         } else {
-            drawArrow(cv, m, midX, heroCy, coAlert ? (tallCoTraffic ? 1.22 : (medCoTraffic ? 1.28 : 1.32)) : (hasInlineHeader ? 1.48 : 1.72), col, dim);
+            drawArrow(cv, m, midX, heroCy, roomK * (coAlert ? (tallCoTraffic ? 1.22 : (medCoTraffic ? 1.28 : 1.32)) : (hasInlineHeader ? 1.48 : 1.72)), col, dim);
         }
 
         if (rawDist) {
