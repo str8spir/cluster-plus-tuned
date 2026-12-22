@@ -280,6 +280,22 @@ function driveModeOf(raw) {
     return null;
 }
 
+/** The plug-in hybrid's driving mode ('hybrid' | 'electric' | 'sport' | 'battery'), from FES (numbers 15..23 or PHEV_ names). */
+const PHEV_NUM = { 15: 'sport', 16: 'sport', 17: 'hybrid', 18: 'hybrid', 19: 'hybrid', 20: 'electric', 21: 'electric', 22: 'battery', 23: 'sport' };
+function phevModeOf(raw) {
+    let v = raw;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) v = Number(v.trim());
+    if (typeof v === 'number') return PHEV_NUM[v] || null;
+    if (typeof v !== 'string') return null;
+    const u = v.trim().toUpperCase();
+    if (u.indexOf('PHEV_') !== 0) return null;
+    if (u.indexOf('ELECTRIC') > 0) return 'electric';
+    if (u.indexOf('BATTERY') > 0) return 'battery';
+    if (u.indexOf('SPORT') > 0) return 'sport';
+    if (u.indexOf('HYBRID') > 0) return 'hybrid';
+    return null;
+}
+
 function pad2(n) {
     const v = Math.max(0, Math.min(99, Math.round(n)));
     return v < 10 ? ('0' + v) : String(v);
@@ -2458,6 +2474,9 @@ class SignalHub {
             statusFESVehicleDynamicSwitchHMI: (v) => {
                 const m = driveModeOf(v && v.actualValueModeDrivingExperience);
                 if (m) { this.live.driveMode = m; markReal(); }
+                // the plug-in hybrid's mode (Hybrid / Electric / Sport / Battery Control): the HUD ramp's eDRIVE limit
+                const ph = phevModeOf(v && v.actualValueModeDrivingExperience);
+                if (ph) this.live.phevMode = ph;
             },
             statusSwitchDriveDynamicSport2: (v) => {
                 const b = sc('boost', v && v.displayBoostPressure);
@@ -4216,6 +4235,7 @@ class SignalHub {
             recupPct: (l.recupNeedlePct !== undefined && needleFresh) ? l.recupNeedlePct : 0,
             drivePct: (l.driveNeedlePct !== undefined && needleFresh) ? l.driveNeedlePct : null,
             kwPerPct: this.fastKw.n >= 3 ? [this.fastKw.theta[0], this.fastKw.theta[1]] : null,
+            phevMode: l.phevMode || null,
         };
     }
 
@@ -4546,5 +4566,5 @@ module.exports = {
     computeFrictionBrake, computeChargingState, computeIceBatteryCharge, decodeIceStartReason,
     decodePositiveEngagement, decodeSailingState, decodeSportPowertrain, decodeBasicDataSetExtras,
     decodeDscPressure, decodeDscPedal, decodeDscRegen, bcToL100, bcEvToKmPerKwh, decodeResetOption, decodeResetLogicData,
-    flagActive, gearOf, stageOf, selectionOf, programOf, driveModeOf, decodeMDriveGearbox,
+    flagActive, gearOf, stageOf, selectionOf, programOf, driveModeOf, phevModeOf, decodeMDriveGearbox,
 };

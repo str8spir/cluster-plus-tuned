@@ -197,7 +197,7 @@ const DEFAULTS = {
     rampChargeMax: 0, rampReadout: 'auto', rampBattery: 'soc_kw', rampModeTag: true, rampGear: true,
     rampSocIcon: true, rampPalette: 'classic', rampTrack: 'dim', rampNeedle: true, rampDuringNav: 'hide', rampX: 0, rampY: 0, rampSize: 100,
     rampFps: 20, rampTest: false, rampShiftLights: 'manual', rampShiftRpm: 6000, rampChargeKw: true, rampPeak: true,
-    rampScale: 'progressive',
+    rampScale: 'car', rampEvHybrid: 20, rampEvElectric: 40, rampChargeGain: 150,
 };
 /** The ramp's settings from the app's settings values, defaults filled in. */
 function optsFrom(s) {
@@ -248,6 +248,16 @@ function dataFrom(t, o) {
     const chargeKw = clamp(Math.max(recupPct * kpp[1], hvKw !== null && hvKw < 0 ? -hvKw : 0), 0, MAX_KW);
     const chargeMax = Number(o.rampChargeMax) > 0 ? Number(o.rampChargeMax) : Math.max(20, 100 * kpp[1]);
     const regen = recupPct > 1 || t.pureRegen === true;
+    // 1.1.3 'car' scale: the flat is the car's own power gauge, 0..100 % of the system's power. The electric drive goes
+    // as far as the car lets it before the engine starts: rampEvHybrid % (20) in Hybrid / Sport / Battery Control,
+    // rampEvElectric % (40) in Electric; the car's eDRIVE needle (its share of that) sets how far. The charge follows
+    // the car's charge needle, rampChargeGain % of it, so moderate braking goes as far down as on the cluster.
+    const powerMax = Number(o.rampPowerMax) > 0 ? Number(o.rampPowerMax) : 300;
+    const evLim = clamp(Number(t.phevMode === 'electric' ? o.rampEvElectric : o.rampEvHybrid) || (t.phevMode === 'electric' ? 40 : 20), 5, 100) / 100;
+    const carElec = drivePct !== null ? drivePct / 100 * evLim : c01(elecKw / powerMax);
+    const carEng = c01(engKw / powerMax);
+    const gain = clamp(Number(o.rampChargeGain) || 150, 50, 400) / 100;
+    const carCharge = c01(Math.max(recupPct / 100, hvKw !== null && hvKw < 0 ? -hvKw / chargeMax : 0) * gain);
     let mode = '';
     if (chargeKw > 1.5) mode = regen || !engineOn ? 'REGEN' : 'CHARGE';
     else if (!engineOn && elecKw > 1) mode = 'EV';
@@ -255,7 +265,8 @@ function dataFrom(t, o) {
     else if (engineOn) mode = 'ENGINE';
     else if (t.stage && t.stage !== 'P') mode = 'EV';
     return {
-        rpm, engineOn, engKw, elecKw, chargeKw, chargeFrac: c01(chargeKw / chargeMax),
+        rpm, engineOn, engKw, elecKw, chargeKw, chargeFrac: o.rampScale === 'car' ? carCharge : c01(chargeKw / chargeMax),
+        carElec, carEng, evLim, phevMode: t.phevMode || null,
         hvKw, soc: isNum(t.soc) ? t.soc : null, mode, gear: gearOf(t), program: t.program || 'D', electric: isNum(t.soc) || drivePct !== null || hvKw !== null,
     };
 }
@@ -276,7 +287,7 @@ function gearOf(t) {
 /** A sweep for placing the gauge while parked (setting rampTest): charge, EV, boost, then the engine to the top. */
 function testData(now, o) {
     const T = 9000, p = (now % T) / T;
-    const t = { stage: 'D', program: 'D', soc: 64, kwPerPct: [0.85, 0.55] };
+    const t = { stage: 'D', program: 'D', soc: 64, kwPerPct: [0.85, 0.55], phevMode: p < 0.4 ? 'electric' : 'hybrid' };
     if (p < 0.2) { const k = Math.sin(p / 0.2 * Math.PI); Object.assign(t, { rpm: 0, gear: 4, recupPct: 90 * k, drivePct: 0, hvKw: -45 * k, pureRegen: true }); }
     else if (p < 0.4) { const k = Math.sin((p - 0.2) / 0.2 * Math.PI); Object.assign(t, { rpm: 0, gear: 3, recupPct: 0, drivePct: 95 * k, hvKw: 80 * k }); }
     else if (p < 0.55) { const k = (p - 0.4) / 0.15; Object.assign(t, { rpm: 1200 + 2000 * k, torqueNm: 250 + 200 * k, gear: 3, drivePct: 60, hvKw: 50 }); }
@@ -327,14 +338,19 @@ class RampPainter {
         const atFrac = (x) => Z + flat * c01(x);
         // 1.0.6: a progressive power scale (default), so everyday pedal use fills a good part of the flat: 25 % of the
         // power = 43 % of the flat, 50 % = 66 %. Linear: as before.
-        const lin = o.rampScale === 'linear';
+        const car = o.rampScale === 'car', lin = o.rampScale === 'linear' || car;
         const pf = (kw) => { const x = c01(kw / powerMax); return lin ? x : Math.pow(x, 0.6); };
+        const evLim = car && isNum(d.evLim) ? d.evLim : null;
 
         // the marks along the flat: every 1000 rpm, or every 50 kW / 50 hp
         let marks = [], labels = [];
         if (shows === 'rpm') {
             for (let r = 1000; r < rpmMax; r += 1000) marks.push(atFrac(r / rpmMax));
             for (let r = 0; r <= rpmMax; r += 2000) labels.push([atFrac(r / rpmMax), String(r / 1000)]);
+        } else if (car) {
+            // as on the car's gauge: 0..100 %, a mark every 10 %, numbers every 20 %
+            for (let v = 10; v < 100; v += 10) marks.push(atFrac(v / 100));
+            for (let v = 0; v <= 100; v += 20) labels.push([atFrac(v / 100), String(v)]);
         } else {
             const maxU = powerMax * pu.f, step = maxU > 350 ? 100 : 50;
             for (let v = step; v < maxU; v += step) marks.push(atFrac(pf(v / pu.f)));
@@ -359,7 +375,7 @@ class RampPainter {
         };
         const lim0 = START + 3 * k, lim1 = END - 3 * k;
         // the parts that don't move (rail, tabs, dim track, scale) drawn once per look, then copied in each frame
-        const sk = [shows, pu.label, powerMax, rpmMax, o.rampPalette, o.rampTrack, o.rampScale].join('|');
+        const sk = [shows, pu.label, powerMax, rpmMax, o.rampPalette, o.rampTrack, o.rampScale, evLim].join('|');
         if (this.bgKey !== sk || !this.bg) {
             cv.clear([0, 0, 0, 0]);
             // the rail: solid, with a tab hanging at each mark and a taller one at the zero
@@ -368,6 +384,8 @@ class RampPainter {
             strip(cv, f, Z - 1.3 * k, Z + 1.3 * k, rail1 - 0.2, st1 + 1.5 * k, P.rail);
             strip(cv, f, START, START + 2 * k, rail1 - 0.2, b1, P.rail);
             strip(cv, f, END - 2 * k, END, rail1 - 0.2, b1, P.rail);
+            // the eDRIVE limit (car scale): where the engine starts, a blue tab under the rail as on the cluster
+            if (evLim !== null && shows !== 'rpm') { const sL = atFrac(evLim); strip(cv, f, sL - 1.6 * k, sL + 1.6 * k, rail1 - 0.2, b1, P.elec); }
 
             if (o.rampTrack === 'dim') {
                 band(lim0, Z, withAlpha(P.charge, 0.16), b0, b1);
@@ -403,9 +421,10 @@ class RampPainter {
             const from = Math.max(redS, tip !== null ? tip + 1 : 0);
             if (from < lim1) strip(cv, f, from, lim1, b0 + 1.2 * k, b0 + 2.8 * k, P.red);
             // electric power as a strip under the band (its own scale: the e-motor's power, ~100 kW)
-            if (d.elecKw > 0.5) strip(cv, f, Z + 1.3 * k, Z + 1.3 * k + (lim1 - Z) * c01(d.elecKw / 100), st0, st1, P.elec);
+            if (d.elecKw > 0.5) strip(cv, f, Z + 1.3 * k, Z + 1.3 * k + (lim1 - Z) * c01(car && evLim ? d.carElec / evLim : d.elecKw / 100), st0, st1, P.elec);
         } else {
-            const e = pf(d.engKw), el = Math.max(0, pf(d.engKw + d.elecKw) - e);
+            const e = car ? c01(d.carEng || 0) : pf(d.engKw);
+            const el = car ? Math.max(0, Math.min(1, e + (d.carElec || 0)) - e) : Math.max(0, pf(d.engKw + d.elecKw) - e);
             if (e > 0.003) band(Z, atFrac(e), P.engine, b0, b1);
             if (el > 0.003) band(atFrac(e), atFrac(e + el), P.elec, b0, b1);
             if (e + el > 0.003) tip = Math.min(atFrac(e + el), lim1);
@@ -539,9 +558,9 @@ class Smoother {
         const a = 1 - Math.exp(-(now - this.t) / this.tau);
         this.t = now;
         const out = Object.assign({}, d);
-        ['rpm', 'engKw', 'elecKw', 'chargeFrac'].forEach((key) => { out[key] = this.v[key] + (d[key] - this.v[key]) * a; });
+        ['rpm', 'engKw', 'elecKw', 'chargeFrac', 'carElec', 'carEng'].forEach((key) => { if (!isNum(d[key]) || !isNum(this.v[key])) return; out[key] = this.v[key] + (d[key] - this.v[key]) * a; });
         // the rpm drops to zero at once when the engine stops (no slow fall through the scale)
-        if (!d.engineOn) { out.rpm = 0; out.engKw = 0; }
+        if (!d.engineOn) { out.rpm = 0; out.engKw = 0; out.carEng = 0; }
         out.now = now;
         this.v = out;
         return out;
@@ -550,7 +569,7 @@ class Smoother {
 
 /** A key for what the frame would show (unchanged: nothing is drawn or sent). */
 function frameKey(d, o) {
-    return [Math.round(d.rpm / 10), Math.round(d.engKw * 2), Math.round(d.elecKw * 2), Math.round(d.chargeFrac * 400),
+    return [Math.round(d.rpm / 10), Math.round(d.engKw * 2), Math.round(d.elecKw * 2), Math.round(d.chargeFrac * 400), Math.round((d.carElec || 0) * 400), Math.round((d.carEng || 0) * 400), d.evLim,
         d.mode, d.gear && d.gear.big, d.gear && d.gear.small, isNum(d.soc) ? Math.round(d.soc) : '', isNum(d.hvKw) ? Math.round(d.hvKw) : '',
         o.rampShows, o.rampPowerUnit, o.rampPowerMax, o.rampRpmMax, o.rampRedline, o.rampReadout, o.rampBattery, o.rampModeTag,
         o.rampGear, o.rampSocIcon, o.rampPalette, o.rampTrack, o.rampNeedle, o.size, d.program, d.engineOn, Math.round(d.chargeKw || 0),

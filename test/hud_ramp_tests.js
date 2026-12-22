@@ -181,13 +181,33 @@ function fakeCr() {
         assert(d.chargeKw <= 80 && d.elecKw <= 10 && d.engKw === 0, JSON.stringify(d));
         const d2 = H.dataFrom({ rpm: 2000, torqueNm: 300, drivePct: 1e6, hvKw: 1e7 }, o);
         assert(d2.elecKw <= 400 && d2.hvKw === null);
-        assert.strictEqual(o.rampScale, 'progressive');
+        assert.strictEqual(o.rampScale, 'car', '1.1.3: like the car by default');
         const { FastKw } = require(path.join(APP, 'signals'));
         if (FastKw) {
             const f = new FastKw();
             for (let i = 0; i < 200; i++) { f.needle(0, 60, i * 100); f.reading(i % 2 ? 5000 : -5000, i * 100 + 300); }
             assert(f.theta[0] <= 2 && f.theta[1] <= 1.5, 'fit stays believable ' + f.theta);
         }
+    });
+
+    await test('1.1.3 car scale: electric stops at 20 % in Hybrid and 40 % in Electric, charge follows the needle further', () => {
+        const H = require(path.join(APP, 'hud_ramp'));
+        const o = H.optsFrom({});
+        const hy = H.dataFrom({ rpm: 0, drivePct: 100, stage: 'D', phevMode: 'hybrid' }, o);
+        const ev = H.dataFrom({ rpm: 0, drivePct: 100, stage: 'D', phevMode: 'electric' }, o);
+        const half = H.dataFrom({ rpm: 0, drivePct: 50, stage: 'D', phevMode: 'electric' }, o);
+        assert(Math.abs(hy.carElec - 0.2) < 1e-9 && Math.abs(ev.carElec - 0.4) < 1e-9 && Math.abs(half.carElec - 0.2) < 1e-9, JSON.stringify([hy.carElec, ev.carElec, half.carElec]));
+        assert.strictEqual(H.dataFrom({ rpm: 0, drivePct: 100, phevMode: 'sport' }, o).evLim, 0.2, 'Sport uses the Hybrid limit');
+        const ch = H.dataFrom({ rpm: 0, recupPct: 40, drivePct: 0, stage: 'D' }, o);
+        assert(Math.abs(ch.chargeFrac - 0.6) < 1e-9, 'charge 40 % x 150 % reach = 60 % of the slope: ' + ch.chargeFrac);
+        assert.strictEqual(H.dataFrom({ rpm: 0, recupPct: 90 }, o).chargeFrac, 1);
+        const eng = H.dataFrom({ rpm: 3000, torqueNm: 300, drivePct: 50, phevMode: 'hybrid' }, o);
+        assert(eng.carEng > 0.3 && eng.carEng < 0.33, 'engine as a share of 300 kW: ' + eng.carEng);
+        // paints in both shows without trouble
+        const { Canvas } = require(path.join(APP, 'lib', 'canvas'));
+        const p = new H.RampPainter(1), cv = new Canvas(Math.round(H.W), Math.round(H.H));
+        p.paint(cv, eng, o); p.paint(cv, ev, Object.assign({}, o, { rampShows: 'rpm' }));
+        assert.strictEqual(require(path.join(APP, 'signals')).phevModeOf(20), 'electric');
     });
 
     await test('1.1.0 drawn screen (kit hu-stub): status page draws, presses switch the test pattern and move the ramp', async () => {
