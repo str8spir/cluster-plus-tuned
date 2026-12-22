@@ -2,7 +2,7 @@
   "id": "hud_ramp",
   "title": "HUD ramp (hybrid)",
   "description": "A hybrid-aware ramp gauge on the BMW iDrive 7 head-up display: engine and electric power (or rpm) on the flat, regen and charging on the slope, gear, mode and battery. Drawn the way Redline draws its HUD (a picture, never a shader), with a test pattern to check it parked.",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "str8spir",
@@ -437,23 +437,32 @@
       "group": "Blind spot"
     },
     {
-      "key": "blindSize",
-      "label": "Blind spot: size",
+      "key": "blindLX",
+      "label": "Left triangle: left / right",
       "type": "number",
-      "unit": "%",
-      "default": 100,
+      "unit": "px",
+      "default": 40,
       "steps": [
-        60,
-        70,
+        0,
+        40,
         80,
-        90,
-        100,
-        110,
         120,
-        130,
-        140,
-        150,
-        160
+        160,
+        200,
+        240,
+        280,
+        320,
+        360,
+        400,
+        440,
+        480,
+        520,
+        560,
+        600,
+        640,
+        680,
+        720,
+        760
       ],
       "group": "Blind spot",
       "when": {
@@ -461,14 +470,40 @@
       }
     },
     {
-      "key": "blindIn",
-      "label": "Blind spot: in from the sides",
+      "key": "blindLY",
+      "label": "Left triangle: up / down",
       "type": "number",
       "unit": "px",
-      "default": 0,
+      "default": 120,
       "steps": [
         0,
-        20,
+        30,
+        60,
+        90,
+        120,
+        150,
+        180,
+        210,
+        240,
+        270,
+        300,
+        330,
+        360,
+        390,
+        420
+      ],
+      "group": "Blind spot",
+      "when": {
+        "blindSpot": "auto"
+      }
+    },
+    {
+      "key": "blindLSize",
+      "label": "Left triangle: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
         40,
         60,
         80,
@@ -477,7 +512,8 @@
         140,
         160,
         180,
-        200
+        200,
+        250
       ],
       "group": "Blind spot",
       "when": {
@@ -485,23 +521,83 @@
       }
     },
     {
-      "key": "blindY",
-      "label": "Blind spot: up / down",
+      "key": "blindRX",
+      "label": "Right triangle: left / right",
       "type": "number",
       "unit": "px",
-      "default": 0,
+      "default": 680,
       "steps": [
-        -100,
-        -80,
-        -60,
-        -40,
-        -20,
         0,
-        20,
+        40,
+        80,
+        120,
+        160,
+        200,
+        240,
+        280,
+        320,
+        360,
+        400,
+        440,
+        480,
+        520,
+        560,
+        600,
+        640,
+        680,
+        720,
+        760
+      ],
+      "group": "Blind spot",
+      "when": {
+        "blindSpot": "auto"
+      }
+    },
+    {
+      "key": "blindRY",
+      "label": "Right triangle: up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 120,
+      "steps": [
+        0,
+        30,
+        60,
+        90,
+        120,
+        150,
+        180,
+        210,
+        240,
+        270,
+        300,
+        330,
+        360,
+        390,
+        420
+      ],
+      "group": "Blind spot",
+      "when": {
+        "blindSpot": "auto"
+      }
+    },
+    {
+      "key": "blindRSize",
+      "label": "Right triangle: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
         40,
         60,
         80,
-        100
+        100,
+        120,
+        140,
+        160,
+        180,
+        200,
+        250
       ],
       "group": "Blind spot",
       "when": {

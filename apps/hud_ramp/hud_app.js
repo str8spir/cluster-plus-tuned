@@ -122,15 +122,14 @@ function createBackground(bg, opts) {
             b.layer = 0; b.rect = null; b.prev = null; b.key = '';
         });
     }
-    /** Where each side's warning goes: at the HUD's left and right, level with the ramp; blindIn / blindY move them. */
+    /** Where each side's warning goes (1.1.5): anywhere on the HUD, each side its own X / Y (top left) and size. */
     function blindRectFor(side, r, s) {
-        const sc = Math.max(60, Math.min(160, Number(s.blindSize) || 100)) / 100;
+        const n = (v, d) => (isNum(Number(v)) && v !== null && v !== '' ? Number(v) : d);
+        const sc = Math.max(40, Math.min(250, n(side === 'L' ? s.blindLSize : s.blindRSize, 100))) / 100;
         const w = Math.round(blindSpot.S * sc), h = w;
-        const inset = 40 + Math.max(0, Math.min(300, Number(s.blindIn) || 0));
-        const dy = isNum(Number(s.blindY)) ? Number(s.blindY) : 0;
-        const x = side === 'L' ? inset : SCENE.w - inset - w;
-        const y = Math.max(0, Math.min(SCENE.h - h, Math.round(r.y + (r.h - h) / 2 + dy)));
-        return { x: Math.max(0, Math.min(SCENE.w - w, x)), y, w, h };
+        const x = n(side === 'L' ? s.blindLX : s.blindRX, side === 'L' ? 40 : 700);
+        const y = n(side === 'L' ? s.blindLY : s.blindRY, 120);
+        return { x: Math.max(0, Math.min(SCENE.w - w, Math.round(x))), y: Math.max(0, Math.min(SCENE.h - h, Math.round(y))), w, h };
     }
     function paintBlind(r, s) {
         if (s.blindSpot === 'off') { dropBlind(); return; }
@@ -138,7 +137,7 @@ function createBackground(bg, opts) {
             const b = st.blind[k], level = k === 'L' ? blind.left : blind.right;
             if (!b.layer && !level) return;             // no layer until a warning has been seen on this side
             const nr = blindRectFor(k, r, s);
-            if (!b.layer || b.rect.w !== nr.w) {
+            if (!b.layer || !b.rect || b.rect.w !== nr.w) {
                 if (b.layer) st.cr.drop(b.layer);
                 b.layer = st.cr.image({ target: 'hud', klass: 'overlay', z: 2, x: nr.x, y: nr.y, w: nr.w, h: nr.h, iw: blindSpot.S, ih: blindSpot.S, fps: 5 });
                 if (!b.layer) return;
@@ -263,7 +262,7 @@ function createBackground(bg, opts) {
             if (t && t.disabled) { if (st.layer) drop(); setStatus('HUD turned off by cluster-render (after display errors)'); return; }
             if (test) {
                 if (st.kind !== 'test' && !makeLayer('test', { x: 0, y: 0, w: SCENE.w, h: SCENE.h })) return;
-                const tsig = [s.rampX, s.rampY, s.rampSize, s.rampShows, s.onRoute, s.navSize, s.navX, s.navY, s.navText, s.navBold, s.blindSpot, s.blindSize, s.blindIn, s.blindY].join(',');
+                const tsig = [s.rampX, s.rampY, s.rampSize, s.rampShows, s.onRoute, s.navSize, s.navX, s.navY, s.navText, s.navBold, s.blindSpot, s.blindLX, s.blindLY, s.blindLSize, s.blindRX, s.blindRY, s.blindRSize].join(',');
                 if (!st.prev || tsig !== st.testSig) { st.testSig = tsig; drawTestPattern(st.cur); const o = hudRamp.optsFrom(s), r = hudRamp.rectOf(o); const tc = new Canvas(r.w, r.h); new hudRamp.RampPainter(o.k).paint(tc, hudRamp.testData(Date.now(), o), o); st.cur.blit ? st.cur.blit(tc, r.x, r.y) : blit(st.cur, tc, r.x, r.y); if (routeMode() === 'arrow') { const q = navRectFor(r, s), a = [120, 200, 255, 255]; st.cur.fillRect(q.x, q.y, q.w, 2, a); st.cur.fillRect(q.x, q.y + q.h - 2, q.w, 2, a); st.cur.fillRect(q.x, q.y, 2, q.h, a); st.cur.fillRect(q.x + q.w - 2, q.y, 2, q.h, a); st.cur.text('DIRECTIONS', q.x + q.w / 2, q.y + q.h / 2 + 6, 18, a, { font: 'bold', align: 'center' }); } if (s.blindSpot !== 'off') { const bc = new Canvas(blindSpot.S, blindSpot.S); ['L', 'R'].forEach((k) => { const q = blindRectFor(k, r, s); blindSpot.draw(bc, k, k === 'L' ? 'warn' : 'acute'); const sc2 = new Canvas(q.w, q.h); for (let yy = 0; yy < q.h; yy++) for (let xx = 0; xx < q.w; xx++) { const si = (Math.floor(yy * blindSpot.S / q.h) * blindSpot.S + Math.floor(xx * blindSpot.S / q.w)) * 4, di = (yy * q.w + xx) * 4; for (let c = 0; c < 4; c++) sc2.d[di + c] = bc.d[si + c]; } blit(st.cur, sc2, q.x, q.y); }); } send(); }
                 setStatus(targetText('Test pattern'));
                 return;

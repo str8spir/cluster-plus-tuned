@@ -10,14 +10,14 @@
  * says the car has the function.
  *
  *   const b = new BlindSpot(signals, log).start();   b.left / b.right: 'warn' | 'acute' | null;  b.seen
- *   draw(cv, side, level, t)   one side's picture (S x S): amber triangle with "!", red for the acute warning
+ *   draw(cv, side, level)   one side's picture (S x S): amber triangle with an arrow to that side, red for the acute warning
  *
  * Strict Node 8.16.2 (ES2017).
  */
 const IFACE = 'de.bmw.dass.driverassistanceapplications.LateralCollisionAvoidance';
 const LCW_ON = { FUNCTION_AVAILABLE: 1, FUNCTION_AVAILABLE_REDUCED: 1, FUNCTION_ACTIVE: 1, FUNCTION_ACTIVE_REDUCED: 1 };
 const LCW_ON_NO = { 1: 1, 3: 1, 9: 1, 11: 1 };
-const S = 64;           // one side's picture, px (scaled on the HUD by blindSize)
+const S = 64;           // one side's picture, px (scaled on the HUD by blindLSize / blindRSize)
 
 function levelOf(x) {
     if (typeof x === 'number') return ({ 1: 'warn', 2: 'acute', 3: 'acute' })[x] || null;
@@ -56,16 +56,19 @@ class BlindSpot {
 }
 
 const AMBER = [255, 184, 0, 255], RED = [255, 52, 40, 255], INK = [0, 0, 0, 255];
-/** One side: a warning triangle with "!" (amber; red for the acute warning), nothing for no warning. */
+/** One side: a warning triangle with an arrow to that side (amber; red for the acute warning), no text; nothing for no warning. */
 function draw(cv, side, level) {
     cv.clear([0, 0, 0, 0]);
     if (!level) return;
     const c = level === 'acute' ? RED : AMBER;
-    const m = 4, top = [S / 2, m], bl = [m, S - m - 2], br = [S - m, S - m - 2];
+    const m = 3, top = [S / 2, m], bl = [m, S - m - 1], br = [S - m, S - m - 1];
     cv.convex([top, br, bl], c);
-    // the "!" in black (see-through on the glass: it reads as a cut-out)
-    cv.convex([[S / 2 - 4, 22], [S / 2 + 4, 22], [S / 2 + 2.5, 44], [S / 2 - 2.5, 44]], INK);
-    cv.convex([[S / 2 - 3.5, 48], [S / 2 + 3.5, 48], [S / 2 + 3.5, 54], [S / 2 - 3.5, 54]], INK);
+    // the arrow, cut out in black (see-through on the glass), pointing to the side the car is on
+    const d = side === 'L' ? -1 : 1, cy = 42, cx = S / 2;
+    const tip = cx + d * 18, neck = cx + d * 3, tail = cx - d * 16;
+    cv.convex([[tip, cy], [neck, cy - 12], [neck, cy + 12]], INK);
+    const x0 = Math.min(neck, tail), x1 = Math.max(neck, tail);
+    cv.convex([[x0, cy - 5], [x1, cy - 5], [x1, cy + 5], [x0, cy + 5]], INK);
 }
 
 module.exports = { BlindSpot, decode, draw, S, IFACE };
