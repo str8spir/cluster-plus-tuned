@@ -2266,6 +2266,32 @@ function inBox(x, y, box) {
         assert.strictEqual(back[1].len, 110);
     });
 
+    await test('Designer 0.9.52: Make arc and back keeps the bar movable (no dead presses at the map edge)', () => {
+        const { Designer } = require(path.join(APP_DIR, 'designer'));
+        const W = require(path.join(APP_DIR, 'widgets'));
+        const MG = require(path.join(APP_DIR, 'map_gauges'));
+        const d = new Designer({});
+        const where = () => { const w = d.cur(), v = MG.effective(W.apply({}, [w])), spec = MG.BY_ID[w.g], geo = MG.geometry(spec, v); return MG.gaugeRect(spec, v, geo); };
+        const label0 = d.cur().label;
+        d.look(); d.look();
+        assert.strictEqual(d.cur().look, 'bar');
+        assert.strictEqual(d.cur().label, label0, 'the bar gets its text back');
+        ['up', 'down', 'left', 'right'].forEach((dir) => {
+            const m = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+            for (let n = 0; n < 6; n++) {
+                const r0 = where(); d.move(m[0], m[1]); const r1 = where();
+                const moved = r1.x !== r0.x || r1.y !== r0.y;
+                assert(moved || d.note === 'At the edge of the map', dir + ': a press moves it or says it is at the edge');
+                const o = W.overflow(d.cur());
+                assert(o.dx === 0 && o.dy === 0, 'its position is where the cluster shows it');
+            }
+        });
+        // after hitting the top edge, one press down moves it at once
+        for (let n = 0; n < 60; n++) d.move(0, -1);
+        const top = where(); d.move(0, 1);
+        assert(where().y > top.y, 'one press back down moves it');
+    });
+
     await test('Drawn screen 0.9.50 (kit hu-stub): designer page draws, a press adds a widget, the layout is saved', async () => {
         const stage = path.join(ROOT, 'dist', 'cluster_metrics');
         if (!fs.existsSync(path.join(stage, 'source', 'javascript', 'kit', 'mgu.js'))) throw new Error('build first: python3 scripts/mgu_build.py --stub-sdk cluster_metrics');

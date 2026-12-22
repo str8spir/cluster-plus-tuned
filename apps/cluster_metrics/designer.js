@@ -47,8 +47,14 @@ class Designer {
         this.ver = 0;
     }
     cur() { return this.sel >= 0 ? this.list[this.sel] : null; }
-    _commit(note) {
+    /** Every widget where the cluster really shows it (0.9.52). */
+    _settle() {
         this.list = this.list.map(W.normalize).filter(Boolean);
+        this.list.forEach((w) => { const o = W.overflow(w); w.x += o.dx; w.y += o.dy; });
+        this.list = this.list.map(W.normalize).filter(Boolean);
+    }
+    _commit(note) {
+        this._settle();
         if (this.sel >= this.list.length) this.sel = this.list.length - 1;
         this.ver++;
         this.note = note || '';
@@ -88,8 +94,10 @@ class Designer {
     look() {
         const w = this.cur();
         if (!w) return;
-        if (w.look === 'arc') { w.look = 'bar'; w.bend = 0; if (w.label === 'below') w.label = 'inline'; }
-        else { w.look = 'arc'; w.bend = 180; w.label = 'below'; }
+        // 0.9.52: back to a bar, its text as before (kept per gauge), else along a slanted bar
+        if (!this.barLabel) this.barLabel = {};
+        if (w.look === 'arc') { w.look = 'bar'; w.bend = 0; w.label = this.barLabel[w.g] || (w.angle % 180 !== 0 ? 'along' : 'inline'); }
+        else { this.barLabel[w.g] = w.label; w.look = 'arc'; w.bend = 180; w.label = 'below'; }
         this._commit();
     }
     label() {
@@ -102,9 +110,11 @@ class Designer {
     move(dx, dy) {
         const w = this.cur();
         if (!w) return;
-        const s = this.fine ? 1 : 8;
+        const s = this.fine ? 1 : 8, x0 = w.x, y0 = w.y;
         w.x += dx * s; w.y += dy * s;
         this._commit();
+        const c = this.cur();
+        if (c && c.x === x0 && c.y === y0) this.note = 'At the edge of the map';
     }
     /** f: angle | len | thick | bend; d: +1 / -1 (fine: smaller steps) */
     step(f, d) {

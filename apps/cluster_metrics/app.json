@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Gauges on the map area of the BMW iDrive 7 cluster (keeps BMW's own widgets): power, regen, brake force, battery, temperatures, g, xDrive split. Place each gauge freely with the drawn designer on the head unit: its own spot, length, thickness, angle, bar or arc; detail adapts to its size.",
-  "version": "0.9.51",
+  "version": "0.9.52",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",

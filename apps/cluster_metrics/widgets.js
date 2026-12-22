@@ -121,4 +121,17 @@ function save(dir, layout) {
     return list;
 }
 
-module.exports = { normalize, apply, fromSettings, load, save, LABELS };
+/**
+ * 0.9.52: how far the cluster pushes this widget to keep it inside the map ({ dx, dy }; 0, 0 = it sits where it says).
+ * The designer moves the widget by that much, so its position is always where it shows: no dead presses at the map's
+ * edges (a bar turned into an arc and back grew past the top and the arrows did nothing until it came back in).
+ */
+function overflow(w) {
+    const n = normalize(w);
+    if (!n) return { dx: 0, dy: 0 };
+    const v = MG.effective(apply({}, [n])), spec = MG.BY_ID[n.g], geo = MG.geometry(spec, v), rc = MG.gaugeRect(spec, v, geo);
+    const pad = geo.pad || [0, 0];
+    return { dx: rc.x - (v[k(n.g, 'x')] - pad[0]), dy: rc.y - (v[k(n.g, 'y')] - pad[1]) };
+}
+
+module.exports = { overflow, normalize, apply, fromSettings, load, save, LABELS };

@@ -13,7 +13,7 @@ made for a **BMW X5 xDrive45e (G05, plug-in hybrid)** with BMW's own cluster wid
 
 | | App | What it does | Latest |
 |---|---|---|---|
-| <img src="apps/cluster_metrics/icon.png" width="48"> | [**Cluster+ (tuned)**](#cluster-tuned) | Gauges you place freely around the map's cutout (power, brake force, oil, battery, xDrive front / rear ...), with a drawn designer on the head unit | [0.9.51](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.51) |
+| <img src="apps/cluster_metrics/icon.png" width="48"> | [**Cluster+ (tuned)**](#cluster-tuned) | Gauges you place freely around the map's cutout (power, brake force, oil, battery, xDrive front / rear ...), with a drawn designer on the head unit | [0.9.52](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.52) |
 | <img src="apps/hud_ramp/icon.png" width="48"> | [**HUD ramp (hybrid)**](#hud-ramp-hybrid) | A Redline-style ramp on the HUD: power or rpm, regen and charging, gear, battery, and the next turn | [1.1.6](https://github.com/str8spir/cluster-plus-tuned/releases/tag/hud_ramp%401.1.6) |
 
 Cluster+ (tuned) is a fork of **[chyiz's Cluster+](https://github.com/chyiz/idrive7-cluster-plus)** (GPL-3.0). All
@@ -130,6 +130,7 @@ pictures. The notes' source is `docs/releases/`, in the shape of [docs/RELEASE_N
 
 | Version | What changed | Notes |
 |---|---|---|
+| [0.9.52](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.52) | Fixed: gauges stay movable after Make arc / Make bar | [notes](docs/releases/0.9.52.md) |
 | [0.9.51](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.51) | New app icon | [notes](docs/releases/0.9.51.md) |
 | [0.9.50](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.50) | Drawn head-unit screen (shared kit): gauge designer with free widgets (length, thickness, angle, bar or arc) that scale their detail with size; drawn settings | [notes](docs/releases/0.9.50.md) |
 | [0.9.49](https://github.com/str8spir/cluster-plus-tuned/releases/tag/cluster_metrics%400.9.49) | Each gauge row gets its own angle, move, fine move and size (short lists); bar fill by the cluster GPU again by default, pictures as fallback | [notes](docs/releases/0.9.49.md) |
