@@ -21,6 +21,7 @@ const { installStockBmwFonts } = require('./bmw_font');
 const { SignalHub } = require('./signals');
 const hudRamp = require('./hud_ramp');
 const hudNav = require('./hud_nav_renderer');
+const blindSpot = require('./blind_spot');
 
 let ClusterRender = null;
 try { ClusterRender = require('./lib/upstream/cluster_render_client'); } catch (e) { ClusterRender = null; }
@@ -81,12 +82,16 @@ function createBackground(bg, opts) {
     const demandOpts = () => ({ diagVisible: false, nav: routeMode() !== 'keep' });
     hub.start();
     hub.syncDemand(settings.values, demandOpts());
+    const blind = new blindSpot.BlindSpot(bg.signals, log).start();
+    blind.onChange(() => { try { tick(); } catch (e) { /* next tick */ } });
 
     const st = {
         cr: null, layer: 0, kind: '', rect: null, cur: null, prev: null, target: null, status: 'Starting',
         painter: null, smooth: new hudRamp.Smoother(90), key: '', timer: null, bytes: 0, lastCond: undefined,
         // 1.0.2: our own directions (the HUD turn card Cluster+ drew, built on Redline's arrows), a 2nd picture
         nav: { layer: 0, rect: null, cv: null, prev: null, key: '' },
+        // 1.1.4: the blind spot warning, a small picture on each side (made at the first warning, then kept)
+        blind: { L: { layer: 0, rect: null, cv: null, prev: null, key: '' }, R: { layer: 0, rect: null, cv: null, prev: null, key: '' } },
     };
 
     const setStatus = (s) => { if (s !== st.status) { st.status = s; log.info('hud: ' + s); } };
@@ -110,7 +115,46 @@ function createBackground(bg, opts) {
         if (st.cr && n.layer) st.cr.drop(n.layer);
         n.layer = 0; n.rect = null; n.prev = null; n.key = '';
     }
+    function dropBlind() {
+        ['L', 'R'].forEach((k) => {
+            const b = st.blind[k];
+            if (st.cr && b.layer) st.cr.drop(b.layer);
+            b.layer = 0; b.rect = null; b.prev = null; b.key = '';
+        });
+    }
+    /** Where each side's warning goes: at the HUD's left and right, level with the ramp; blindIn / blindY move them. */
+    function blindRectFor(side, r, s) {
+        const sc = Math.max(60, Math.min(160, Number(s.blindSize) || 100)) / 100;
+        const w = Math.round(blindSpot.S * sc), h = w;
+        const inset = 40 + Math.max(0, Math.min(300, Number(s.blindIn) || 0));
+        const dy = isNum(Number(s.blindY)) ? Number(s.blindY) : 0;
+        const x = side === 'L' ? inset : SCENE.w - inset - w;
+        const y = Math.max(0, Math.min(SCENE.h - h, Math.round(r.y + (r.h - h) / 2 + dy)));
+        return { x: Math.max(0, Math.min(SCENE.w - w, x)), y, w, h };
+    }
+    function paintBlind(r, s) {
+        if (s.blindSpot === 'off') { dropBlind(); return; }
+        ['L', 'R'].forEach((k) => {
+            const b = st.blind[k], level = k === 'L' ? blind.left : blind.right;
+            if (!b.layer && !level) return;             // no layer until a warning has been seen on this side
+            const nr = blindRectFor(k, r, s);
+            if (!b.layer || b.rect.w !== nr.w) {
+                if (b.layer) st.cr.drop(b.layer);
+                b.layer = st.cr.image({ target: 'hud', klass: 'overlay', z: 2, x: nr.x, y: nr.y, w: nr.w, h: nr.h, iw: blindSpot.S, ih: blindSpot.S, fps: 5 });
+                if (!b.layer) return;
+                b.rect = nr; b.prev = null; b.key = '';
+                if (!b.cv) b.cv = new Canvas(blindSpot.S, blindSpot.S);
+            } else if (b.rect.x !== nr.x || b.rect.y !== nr.y) { st.cr.set(b.layer, { x: nr.x, y: nr.y }); b.rect = nr; }
+            const key = String(level);
+            if (key === b.key && b.prev) return;
+            blindSpot.draw(b.cv, k, level);
+            b.key = key;
+            const now = Buffer.from(b.cv.d.buffer, b.cv.d.byteOffset, b.cv.d.length);
+            st.cr.pixels(b.layer, null, now); b.prev = true; st.bytes += now.length;
+        });
+    }
     function drop() {
+        dropBlind();
         dropNav();
         if (st.cr && st.layer) st.cr.drop(st.layer);
         st.layer = 0; st.kind = ''; st.prev = null; st.key = '';
@@ -219,8 +263,8 @@ function createBackground(bg, opts) {
             if (t && t.disabled) { if (st.layer) drop(); setStatus('HUD turned off by cluster-render (after display errors)'); return; }
             if (test) {
                 if (st.kind !== 'test' && !makeLayer('test', { x: 0, y: 0, w: SCENE.w, h: SCENE.h })) return;
-                const tsig = [s.rampX, s.rampY, s.rampSize, s.rampShows, s.onRoute, s.navSize, s.navX, s.navY, s.navText, s.navBold].join(',');
-                if (!st.prev || tsig !== st.testSig) { st.testSig = tsig; drawTestPattern(st.cur); const o = hudRamp.optsFrom(s), r = hudRamp.rectOf(o); const tc = new Canvas(r.w, r.h); new hudRamp.RampPainter(o.k).paint(tc, hudRamp.testData(Date.now(), o), o); st.cur.blit ? st.cur.blit(tc, r.x, r.y) : blit(st.cur, tc, r.x, r.y); if (routeMode() === 'arrow') { const q = navRectFor(r, s), a = [120, 200, 255, 255]; st.cur.fillRect(q.x, q.y, q.w, 2, a); st.cur.fillRect(q.x, q.y + q.h - 2, q.w, 2, a); st.cur.fillRect(q.x, q.y, 2, q.h, a); st.cur.fillRect(q.x + q.w - 2, q.y, 2, q.h, a); st.cur.text('DIRECTIONS', q.x + q.w / 2, q.y + q.h / 2 + 6, 18, a, { font: 'bold', align: 'center' }); } send(); }
+                const tsig = [s.rampX, s.rampY, s.rampSize, s.rampShows, s.onRoute, s.navSize, s.navX, s.navY, s.navText, s.navBold, s.blindSpot, s.blindSize, s.blindIn, s.blindY].join(',');
+                if (!st.prev || tsig !== st.testSig) { st.testSig = tsig; drawTestPattern(st.cur); const o = hudRamp.optsFrom(s), r = hudRamp.rectOf(o); const tc = new Canvas(r.w, r.h); new hudRamp.RampPainter(o.k).paint(tc, hudRamp.testData(Date.now(), o), o); st.cur.blit ? st.cur.blit(tc, r.x, r.y) : blit(st.cur, tc, r.x, r.y); if (routeMode() === 'arrow') { const q = navRectFor(r, s), a = [120, 200, 255, 255]; st.cur.fillRect(q.x, q.y, q.w, 2, a); st.cur.fillRect(q.x, q.y + q.h - 2, q.w, 2, a); st.cur.fillRect(q.x, q.y, 2, q.h, a); st.cur.fillRect(q.x + q.w - 2, q.y, 2, q.h, a); st.cur.text('DIRECTIONS', q.x + q.w / 2, q.y + q.h / 2 + 6, 18, a, { font: 'bold', align: 'center' }); } if (s.blindSpot !== 'off') { const bc = new Canvas(blindSpot.S, blindSpot.S); ['L', 'R'].forEach((k) => { const q = blindRectFor(k, r, s); blindSpot.draw(bc, k, k === 'L' ? 'warn' : 'acute'); const sc2 = new Canvas(q.w, q.h); for (let yy = 0; yy < q.h; yy++) for (let xx = 0; xx < q.w; xx++) { const si = (Math.floor(yy * blindSpot.S / q.h) * blindSpot.S + Math.floor(xx * blindSpot.S / q.w)) * 4, di = (yy * q.w + xx) * 4; for (let c = 0; c < 4; c++) sc2.d[di + c] = bc.d[si + c]; } blit(st.cur, sc2, q.x, q.y); }); } send(); }
                 setStatus(targetText('Test pattern'));
                 return;
             }
@@ -248,7 +292,9 @@ function createBackground(bg, opts) {
                 const n = navSnapshot(now);
                 navOn = paintNav(n && n.routeActive && !n.wocHudShowing ? n.show : null, st.rect, s);
             } else if (st.nav.layer) dropNav();
-            setStatus(targetText(navOn ? 'Ramp + directions' : 'Ramp'));
+            paintBlind(st.rect, s);
+            const bl = blind.left || blind.right ? ' + blind spot ' + [blind.left ? 'left' : '', blind.right ? 'right' : ''].filter(Boolean).join(' / ') : '';
+            setStatus(targetText((navOn ? 'Ramp + directions' : 'Ramp') + bl));
         } catch (e) {
             if (!st.err) { st.err = true; log.warn('hud tick: ' + ((e && e.stack) || e)); }
         }
@@ -293,10 +339,11 @@ function createBackground(bg, opts) {
     settings.onChange(() => { hub.syncDemand(settings.values, demandOpts()); tick(); });
 
     return {
-        st, hub,
+        st, hub, blind,
         cleanup() {
             clearInterval(st.timer);
             try { drop(); } catch (e) { /* ignore */ }
+            blind.stop();
             if (st.cr) { st.cr.removeAllListeners(); st.cr.close(); st.cr = null; }
             hub.stop();
         },

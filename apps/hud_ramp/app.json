@@ -2,7 +2,7 @@
   "id": "hud_ramp",
   "title": "HUD ramp (hybrid)",
   "description": "A hybrid-aware ramp gauge on the BMW iDrive 7 head-up display: engine and electric power (or rpm) on the flat, regen and charging on the slope, gear, mode and battery. Drawn the way Redline draws its HUD (a picture, never a shader), with a test pattern to check it parked.",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "str8spir",
@@ -319,6 +319,10 @@
     "de.bmw.infotainment.controlelements.FrontCCU": {
       "_optional": "iDrive knob for the drawn editor (gpu_menu.js)",
       "statusRotaryEncoderState": "rs"
+    },
+    "de.bmw.dass.driverassistanceapplications.LateralCollisionAvoidance": {
+      "_optional": "the blind spot warning (lane change warning) for the HUD's side triangles",
+      "lateralCollisionAvoidanceQualifiers": "s"
     }
   },
   "screens": [
@@ -414,6 +418,95 @@
       "type": "bool",
       "default": true,
       "group": "Directions"
+    },
+    {
+      "key": "blindSpot",
+      "label": "Blind spot warning",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Show when the car warns"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Blind spot"
+    },
+    {
+      "key": "blindSize",
+      "label": "Blind spot: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160
+      ],
+      "group": "Blind spot",
+      "when": {
+        "blindSpot": "auto"
+      }
+    },
+    {
+      "key": "blindIn",
+      "label": "Blind spot: in from the sides",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        0,
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160,
+        180,
+        200
+      ],
+      "group": "Blind spot",
+      "when": {
+        "blindSpot": "auto"
+      }
+    },
+    {
+      "key": "blindY",
+      "label": "Blind spot: up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -100,
+        -80,
+        -60,
+        -40,
+        -20,
+        0,
+        20,
+        40,
+        60,
+        80,
+        100
+      ],
+      "group": "Blind spot",
+      "when": {
+        "blindSpot": "auto"
+      }
     },
     {
       "key": "navX",

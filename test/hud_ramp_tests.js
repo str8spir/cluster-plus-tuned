@@ -210,6 +210,48 @@ function fakeCr() {
         assert.strictEqual(require(path.join(APP, 'signals')).phevModeOf(20), 'electric');
     });
 
+    await test('1.1.4 blind spot: a triangle each side only once the car warns, amber / red, kept off at switch-off', async () => {
+        const { createBackground } = require(path.join(APP, 'hud_app'));
+        const B = require(path.join(APP, 'blind_spot'));
+        const { Settings } = require(path.join(APP, 'lib', 'runtime'));
+        const spec = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudr-b-'));
+        const log = { info() {}, warn() {}, error() {}, debug() {} };
+        const settings = new Settings(spec.settings, dir, log, { memoryOnly: true });
+        const handlers = {};
+        const signals = { watch: async (iface, inst, h) => { handlers[iface] = h; return { shutdown() {} }; } };
+        const { FakeCr, made } = fakeCr();
+        const rt = createBackground({ settings, log, dataDir: dir, spec, signals }, { ClusterRender: FakeCr });
+        try {
+            await wait(150);
+            const cr = made[0];
+            cr.emit('target', 'hud', 'shown', '', '', false, false);
+            settings.set('rampTest', true);
+            await wait(200);
+            const z2 = () => cr.ops.filter((o) => o[0] === 'image' && o[2].z === 2);
+            assert.strictEqual(z2().length, 0, 'no blind spot layer before a warning');
+            const h = handlers[B.IFACE] && handlers[B.IFACE].lateralCollisionAvoidanceQualifiers;
+            assert(typeof h === 'function', 'watches the lane change warning');
+            h({ qualifierLaneChangeWarning: 'FUNCTION_ACTIVE', statusLaneChangeWarning: { statusLaneChangeWarningLeft: 'WARNING_LEFT', statusLaneChangeWarningRight: 'NO_WARNING' } });
+            await wait(150);
+            assert.strictEqual(z2().length, 1, 'left only');
+            assert(z2()[0][2].x < 200, 'on the left');
+            assert.strictEqual(rt.blind.left, 'warn');
+            h({ qualifierLaneChangeWarning: 'FUNCTION_ACTIVE', statusLaneChangeWarning: { statusLaneChangeWarningLeft: 'NO_WARNING', statusLaneChangeWarningRight: 2 } });
+            await wait(150);
+            assert.strictEqual(z2().length, 2, 'right made too, left kept (empty)');
+            assert(z2()[1][2].x > 600, 'on the right');
+            assert(/blind spot right/.test(rt.st.status), rt.st.status);
+            const cv = new (require(path.join(APP, 'lib', 'canvas')).Canvas)(B.S, B.S);
+            B.draw(cv, 'R', 'acute'); const i = (50 * B.S + 20) * 4;
+            assert(cv.d[i] > 200 && cv.d[i + 1] < 120, 'acute is red');
+            B.draw(cv, 'L', 'warn');
+            assert(cv.d[i] > 200 && cv.d[i + 1] > 150, 'warning is amber');
+            B.draw(cv, 'L', null);
+            assert(cv.d.every((x) => x === 0), 'nothing when no warning');
+        } finally { rt.cleanup(); }
+    });
+
     await test('1.1.0 drawn screen (kit hu-stub): status page draws, presses switch the test pattern and move the ramp', async () => {
         const stage = path.join(ROOT, 'dist', 'hud_ramp');
         const { Recorder } = require(path.join(stage, 'source', 'javascript', 'kit', 'record'));
