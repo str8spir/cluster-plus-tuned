@@ -29,6 +29,7 @@ const hudRamp = require('./hud_ramp');
 const style = require('./gauge_style');
 const design = require('./design');
 const legible = require('./legible');
+const wedge = require('./wedge');
 
 const MAP_W = 1088, MAP_H = 480;
 const BAR_L = 200, BAR_T = 10;
@@ -220,6 +221,22 @@ const geoCache = new Map();
 
 /** A gauge's geometry from its settings: canvas size, the path inside it, the field. Cached. */
 function geometry(spec, s) {
+    // 0.9.53: the corner wedge look (wedge.js): a wedge in a cut corner, the xDrive split tab, the gear box
+    const look0 = s[key(spec.id, 'look')];
+    if ((spec.kind === 'bar' && look0 === 'wedge') || (spec.kind === 'gears' && look0 === 'mbox')) {
+        const L0 = clamp(Math.round(num(s, key(spec.id, 'len'), BAR_L)), 80, 420);
+        const kind = spec.kind === 'gears' ? 'box' : (spec.id === 'g_front' || spec.id === 'g_rear') ? 'split' : 'wedge';
+        const corner = String(s[key(spec.id, 'corner')] || 'tl');
+        const gk0 = 'w|' + kind + '|' + corner + '|' + L0;
+        const hit0 = geoCache.get(gk0);
+        if (hit0) return hit0;
+        const wg = kind === 'wedge' ? wedge.geometry(corner, L0) : kind === 'split' ? wedge.splitGeometry(L0) : wedge.boxGeometry(L0);
+        const g0 = Object.assign({}, wg, { kind: spec.kind, look: kind === 'box' ? 'mbox' : 'wedge', wkind: kind, key: gk0, origin: [0, 0], pad: [0, 0],
+            len: L0, detail: 'full', ts: 1, label: 'off', off: [0, 0, 0, 0], box: [0, 0, wg.w, wg.h] });
+        if (geoCache.size > 40) geoCache.clear();
+        geoCache.set(gk0, g0);
+        return g0;
+    }
     if (spec.kind === 'ramp') {
         const k = 0.8;
         return { kind: 'ramp', w: Math.round(hudRamp.W * k), h: Math.round(hudRamp.H * k), k, key: 'ramp' };
@@ -448,6 +465,13 @@ function paintGauge(spec, cv, geo, ctx, state) {
         state.painter.paint(cv, Object.assign({}, ctx.ramp, { now: ctx.now }), o);
         return state.painter.animating;
     }
+    if (geo.wkind === 'wedge') return wedge.paint(cv, geo, spec.id, barModel(spec.id, ctx), ctx);
+    if (geo.wkind === 'split') return wedge.paintSplit(cv, geo, ctx);
+    if (geo.wkind === 'box') {
+        const gs = gearState(ctx);
+        gs.hintIdx = gs.manual && gs.gearIdx >= 0 && gs.gearIdx < 11 && isNum(ctx.rpm) && ctx.rpm >= (ctx.shiftRpm || 6000) ? gs.gearIdx + 1 : -1;
+        return wedge.paintBox(cv, geo, gs, ctx);
+    }
     cv.clear([0, 0, 0, 0]);
     const f = geo.field, path = geo.path, L = path.all;
     if (spec.kind === 'bar' && geo.look === 'segments') {
@@ -538,6 +562,9 @@ function gearState(ctx) {
 /** A key for what a gauge would show (unchanged: not drawn again). */
 function gaugeKey(spec, ctx, geo) {
     const t = ctx.t || {}, r = ctx.ramp || {};
+    if (geo.wkind === 'wedge') return geo.key + '|' + wedge.key(geo, spec.id, barModel(spec.id, ctx), ctx);
+    if (geo.wkind === 'split') return geo.key + '|' + wedge.splitKey(geo, ctx);
+    if (geo.wkind === 'box') { const g = gearState(ctx); return [geo.key, g.index, g.prog, g.electric, Math.round((ctx.rpm || 0) / 100)].join('|'); }
     if (spec.kind === 'gears') {
         const g = gearState(ctx);
         return [geo.key, g.index, g.prog, g.electric, Math.round((ctx.rpm || 0) / 100)].join('|');

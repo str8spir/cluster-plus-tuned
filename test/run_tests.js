@@ -2273,8 +2273,8 @@ function inBox(x, y, box) {
         const d = new Designer({});
         const where = () => { const w = d.cur(), v = MG.effective(W.apply({}, [w])), spec = MG.BY_ID[w.g], geo = MG.geometry(spec, v); return MG.gaugeRect(spec, v, geo); };
         const label0 = d.cur().label;
-        d.look(); d.look();
-        assert.strictEqual(d.cur().look, 'bar');
+        d.look(); d.look(); d.look();
+        assert.strictEqual(d.cur().look, 'bar', 'bar -> arc -> wedge -> bar');
         assert.strictEqual(d.cur().label, label0, 'the bar gets its text back');
         ['up', 'down', 'left', 'right'].forEach((dir) => {
             const m = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
@@ -2290,6 +2290,44 @@ function inBox(x, y, box) {
         for (let n = 0; n < 60; n++) d.move(0, -1);
         const top = where(); d.move(0, 1);
         assert(where().y > top.y, 'one press back down moves it');
+    });
+
+    await test('Wedges 0.9.53: corner wedges, xDrive split tab and gear box drawn, kept clear of BMW widgets, M set', () => {
+        const { Designer, M_SET, CORNER_AT } = require(path.join(APP_DIR, 'designer'));
+        const W = require(path.join(APP_DIR, 'widgets'));
+        const MG = require(path.join(APP_DIR, 'map_gauges'));
+        const WG = require(path.join(APP_DIR, 'wedge'));
+        const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
+        const d = new Designer({});
+        d.mset();
+        assert.strictEqual(d.list.length, 6, 'M set: 6 widgets');
+        const s = MG.effective(W.apply({}, d.list));
+        // BMW's own widgets on the map (measured on map_backdrop.jpg): speed left, range / mode right, speed-limit sign
+        const BMW = [[0, 200, 230, 312], [800, 140, 1088, 285], [95, 448, 195, 480]];
+        const COL = { dim: [90, 90, 90, 255], icyBlue: [90, 180, 255, 255], amber: [255, 170, 0, 255], red: [226, 30, 40, 255], white: '#ffffff', orange: [255, 120, 0, 255], cyan: [0, 200, 255, 255], green: [50, 205, 110, 255] };
+        const texts = [];
+        const ctx = { t: { oilTempC: 104, coolantTempC: 70, soc: 62, hvKw: -3.6, xdriveFrontPct: 38, stage: 'D', gear: 5 }, COL, thresh: {}, brake: { fg: 0.42 }, now: 1000,
+            formatTemp: (v) => ({ text: Math.round(v) + '\u00b0C' }), units: {}, drawText: (cv, str) => texts.push(str), ramp: {} };
+        d.list.forEach((w) => {
+            const spec = MG.BY_ID[w.g], geo = MG.geometry(spec, s), rc = MG.gaugeRect(spec, s, geo);
+            assert(geo.look === 'wedge' || geo.look === 'mbox', w.g + ' look ' + geo.look);
+            BMW.forEach((b) => assert(rc.x + rc.w <= b[0] || rc.x >= b[2] || rc.y + rc.h <= b[1] || rc.y >= b[3], w.g + ' clear of BMW widget ' + b + ' (' + JSON.stringify(rc) + ')'));
+            const cv = new Canvas(geo.w, geo.h);
+            MG.paintGauge(spec, cv, geo, ctx, {});
+            let lit = 0; for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 0) lit++;
+            assert(lit > geo.w * geo.h * 0.05, w.g + ' draws');
+            assert(typeof MG.gaugeKey(spec, ctx, geo) === 'string');
+        });
+        assert(texts.indexOf('OPTIMAL') >= 0, 'oil 104 is optimal');
+        assert(texts.indexOf('WARMING') >= 0, 'coolant 70 is warming');
+        assert(texts.some((x) => /^CHARGING/.test(x)), 'battery says charging');
+        assert(texts.indexOf('F 38') >= 0 && texts.indexOf('62 R') >= 0, 'xDrive split');
+        // Corner moves a wedge to the next corner's place; look cycles to a wedge and back
+        d.pick(0); d.corner();
+        assert.strictEqual(d.cur().corner, 'tr'); assert.strictEqual(d.cur().x, CORNER_AT.tr.x);
+        const m = WG.meaning('g_oil', { segs: [[0, 0.6, 'x']], col: 'x' }, { t: { oilTempC: 130 }, COL, thresh: {} });
+        assert.strictEqual(m.state, 'HOT');
+        assert(M_SET.every((x) => W.normalize(x)), 'the M set is valid');
     });
 
     await test('Drawn screen 0.9.50 (kit hu-stub): designer page draws, a press adds a widget, the layout is saved', async () => {

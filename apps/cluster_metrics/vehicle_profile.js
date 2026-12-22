@@ -85,7 +85,10 @@ function resolveTempThresholds(settingsObj) {
     const oilWarnC = clampNum(s.oilWarnC, 118, 95, 145);
     const coolantWarnC = clampNum(s.coolantWarnC, 108, 90, 125);
     const gearboxWarnC = clampNum(s.gearboxWarnC, 105, 85, 130);
-    return { coldOilC, oilWarnC, coolantWarnC, gearboxWarnC };
+    // 0.9.53: the good ranges the corner wedges mark (OPTIMAL between them)
+    const oilOkLoC = clampNum(s.oilOkLoC, 90, 60, 120), oilOkHiC = clampNum(s.oilOkHiC, 115, 90, 140);
+    const coolOkLoC = clampNum(s.coolOkLoC, 85, 60, 110), coolOkHiC = clampNum(s.coolOkHiC, 105, 85, 125);
+    return { coldOilC, oilWarnC, coolantWarnC, gearboxWarnC, oilOkLoC, oilOkHiC, coolOkLoC, coolOkHiC };
 }
 
 function detectAnomalies(telemetry, settings, units, state, nowMs, ctxInfo) {

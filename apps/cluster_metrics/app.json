@@ -2,7 +2,7 @@
   "id": "cluster_metrics",
   "title": "Cluster+ (tuned)",
   "description": "Gauges on the map area of the BMW iDrive 7 cluster (keeps BMW's own widgets): power, regen, brake force, battery, temperatures, g, xDrive split. Place each gauge freely with the drawn designer on the head unit: its own spot, length, thickness, angle, bar or arc; detail adapts to its size.",
-  "version": "0.9.52",
+  "version": "0.9.53",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -503,6 +503,71 @@
         110,
         115,
         120
+      ],
+      "group": "Warnings"
+    },
+    {
+      "key": "oilOkLoC",
+      "label": "Oil good range from",
+      "type": "number",
+      "unit": "degC",
+      "default": 90,
+      "steps": [
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ],
+      "group": "Warnings"
+    },
+    {
+      "key": "oilOkHiC",
+      "label": "Oil good range to",
+      "type": "number",
+      "unit": "degC",
+      "default": 115,
+      "steps": [
+        100,
+        105,
+        110,
+        115,
+        120,
+        125
+      ],
+      "group": "Warnings"
+    },
+    {
+      "key": "coolOkLoC",
+      "label": "Coolant good range from",
+      "type": "number",
+      "unit": "degC",
+      "default": 85,
+      "steps": [
+        70,
+        75,
+        80,
+        85,
+        90,
+        95
+      ],
+      "group": "Warnings"
+    },
+    {
+      "key": "coolOkHiC",
+      "label": "Coolant good range to",
+      "type": "number",
+      "unit": "degC",
+      "default": 105,
+      "steps": [
+        95,
+        100,
+        105,
+        108,
+        110,
+        115
       ],
       "group": "Warnings"
     },

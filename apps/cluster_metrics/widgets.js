@@ -26,23 +26,32 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const k = (id, f) => 'mw_' + id + '_' + f;
 const LABELS = ['inline', 'along', 'above', 'below', 'off'];
+const CORNERS = ['tl', 'tr', 'bl', 'br'];
 
 /** A widget with every field present and in range; null for one that can't be drawn. */
 function normalize(w) {
     if (!w || typeof w !== 'object') return null;
     const spec = MG.BY_ID[w.g];
-    if (!spec || spec.kind !== 'bar') return null;
+    if (!spec || (spec.kind !== 'bar' && spec.kind !== 'gears')) return null;
     const n = (v, d, a, b) => clamp(isNum(Number(v)) && v !== null && v !== '' ? Number(v) : d, a, b);
-    const look = w.look === 'arc' ? 'arc' : 'bar';
-    return {
+    // 0.9.53: the gear row (strip | box) and the corner wedge look
+    if (spec.kind === 'gears') {
+        const look = w.look === 'box' ? 'box' : 'strip';
+        return { g: w.g, look, x: Math.round(n(w.x, spec.x, 0, MG.MAP_W)), y: Math.round(n(w.y, spec.y, 0, MG.MAP_H)),
+            len: Math.round(n(w.len, 200, 80, 420)), thick: 20, angle: look === 'box' ? 0 : Math.round(n(w.angle, 0, -180, 180)), bend: 0, label: 'off' };
+    }
+    const look = w.look === 'arc' ? 'arc' : w.look === 'wedge' ? 'wedge' : 'bar';
+    const out = {
         g: w.g, look,
         x: Math.round(n(w.x, spec.x, 0, MG.MAP_W)), y: Math.round(n(w.y, spec.y, 0, MG.MAP_H)),
         len: Math.round(n(w.len, look === 'arc' ? 260 : 200, 80, 420)),
         thick: Math.round(n(w.thick, 20, 12, 32) / 2) * 2,
-        angle: Math.round(n(w.angle, look === 'arc' ? 180 : 0, -180, 180)),
+        angle: look === 'wedge' ? 0 : Math.round(n(w.angle, look === 'arc' ? 180 : 0, -180, 180)),
         bend: look === 'arc' ? Math.round(n(w.bend, 180, -240, 240)) : 0,
         label: LABELS.indexOf(w.label) >= 0 ? w.label : (look === 'arc' ? 'below' : 'inline'),
     };
+    if (look === 'wedge') out.corner = CORNERS.indexOf(w.corner) >= 0 ? w.corner : 'tl';
+    return out;
 }
 
 /** The values map_gauges draws: every gauge off, then each widget's (the first one wins for a gauge used twice). */
@@ -56,7 +65,8 @@ function apply(s, layout) {
         used[w.g] = true;
         const id = w.g;
         out[k(id, 'show')] = true;
-        out[k(id, 'look')] = 'segments';
+        out[k(id, 'look')] = w.look === 'wedge' ? 'wedge' : MG.BY_ID[id].kind === 'gears' ? (w.look === 'box' ? 'mbox' : 'boxes') : 'segments';
+        out[k(id, 'corner')] = w.corner || 'tl';
         out[k(id, 'style')] = w.look === 'arc' ? 'curved' : 'straight';
         out[k(id, 'bend')] = w.bend;
         out[k(id, 'angle')] = w.angle;
