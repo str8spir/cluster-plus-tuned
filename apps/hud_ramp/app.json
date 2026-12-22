@@ -2,7 +2,7 @@
   "id": "hud_ramp",
   "title": "HUD ramp (hybrid)",
   "description": "A hybrid-aware ramp gauge on the BMW iDrive 7 head-up display: engine and electric power (or rpm) on the flat, regen and charging on the slope, gear, mode and battery. Drawn the way Redline draws its HUD (a picture, never a shader), with a test pattern to check it parked.",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "str8spir",
@@ -866,6 +866,42 @@
         140,
         150,
         160
+      ],
+      "group": "Ramp position"
+    },
+    {
+      "key": "rampDelay",
+      "label": "Delay (line the ramp up with the car)",
+      "type": "number",
+      "unit": "ms",
+      "default": 0,
+      "steps": [
+        0,
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000
+      ],
+      "group": "Ramp position"
+    },
+    {
+      "key": "rampHz",
+      "label": "Frames a second",
+      "type": "number",
+      "unit": "Hz",
+      "default": 15,
+      "steps": [
+        10,
+        15,
+        20,
+        25,
+        30
       ],
       "group": "Ramp position"
     },

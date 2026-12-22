@@ -2526,7 +2526,10 @@ class SignalHub {
                 if (typeof d === 'number' && typeof r === 'number' && d <= 254 && r <= 254) {
                     this.live.driveNeedlePct = d;
                     this.live.recupNeedlePct = r;
-                    this.live.needleT = Date.now();
+                    // hud_ramp 1.1.7: how often the car sends the power needles (smoothed, ms), shown on the HUD page
+                    const tN = Date.now(), dtN = this.live.needleT ? tN - this.live.needleT : 0;
+                    if (dtN > 0 && dtN < 3000) this.live.needleDtMs = this.live.needleDtMs ? this.live.needleDtMs * 0.8 + dtN * 0.2 : dtN;
+                    this.live.needleT = tN;
                     this.fastKw.needle(d, r, this.live.needleT);
                     markReal();
                 }

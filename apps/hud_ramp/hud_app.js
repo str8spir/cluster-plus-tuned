@@ -30,6 +30,34 @@ if (ClusterRender && ClusterRender.ClusterRender) ClusterRender = ClusterRender.
 const SCENE = { w: 800, h: 480 };
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const FPS = 15;
+const SMOOTH_MS = 40;        // 1.1.7: the ramp's own smoothing (was 90 ms): less lag, still no jitter
+const HZ = [10, 15, 20, 25, 30];  // 1.1.7: rampHz, the ramp's frames a second (15 = as before)
+const hzOf = (s) => (HZ.indexOf(Number(s && s.rampHz)) >= 0 ? Number(s.rampHz) : FPS);
+const DELAY_MAX = 1000;      // 1.1.7: rampDelay, ms (0 = off)
+
+/** 1.1.7: the delay as shown ('Off' or '0.25 s'). */
+const delayText = (v) => (Number(v) > 0 ? (Number(v) / 1000).toFixed(2) + ' s' : 'Off');
+/** 1.1.7: the delay a press away: Off <-> 0.10 s, 10 or 100 ms steps, at most 1 s. */
+function stepDelay(settings, d) {
+    const v = Number(settings.get('rampDelay')) || 0;
+    let n = v + d;
+    if (v === 0 && d > 0) n = Math.max(100, d);
+    if (n < 100) n = 0;
+    n = Math.min(1000, Math.round(n / 10) * 10);
+    if (n !== v) settings.set('rampDelay', n);
+}
+
+/** 1.1.7: the reading as it was delayMs ago, numbers blended between the two samples around then. */
+function delayed(hist, now, delayMs) {
+    const at = now - delayMs;
+    while (hist.length > 2 && hist[1].t <= at) hist.shift();
+    const a = hist[0], b = hist[1];
+    if (!a) return null;
+    if (!b || at <= a.t) return a.d;
+    const f = Math.max(0, Math.min(1, (at - a.t) / ((b.t - a.t) || 1))), out = Object.assign({}, a.d);
+    Object.keys(b.d).forEach((k) => { if (typeof a.d[k] === 'number' && typeof b.d[k] === 'number' && isFinite(a.d[k]) && isFinite(b.d[k])) out[k] = a.d[k] + (b.d[k] - a.d[k]) * f; });
+    return out;
+}
 
 /** The rectangle of one frame that changed (rows and columns), or null. */
 function changedRect(prev, now, w, h) {
@@ -87,7 +115,7 @@ function createBackground(bg, opts) {
 
     const st = {
         cr: null, layer: 0, kind: '', rect: null, cur: null, prev: null, target: null, status: 'Starting',
-        painter: null, smooth: new hudRamp.Smoother(90), key: '', timer: null, bytes: 0, lastCond: undefined,
+        painter: null, smooth: new hudRamp.Smoother(SMOOTH_MS), hist: [], key: '', timer: null, bytes: 0, lastCond: undefined,
         // 1.0.2: our own directions (the HUD turn card Cluster+ drew, built on Redline's arrows), a 2nd picture
         nav: { layer: 0, rect: null, cv: null, prev: null, key: '' },
         // 1.1.4: the blind spot warning, a small picture on each side (made at the first warning, then kept)
@@ -208,7 +236,7 @@ function createBackground(bg, opts) {
 
     function makeLayer(kind, r) {
         drop();
-        st.layer = st.cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: kind === 'test' ? 1 : FPS });
+        st.layer = st.cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: kind === 'test' ? 1 : hzOf(settings.values) });
         if (!st.layer) { setStatus('Layer refused by the client'); return false; }
         st.kind = kind; st.rect = r;
         st.cur = new Canvas(r.w, r.h); st.prev = null; st.key = '';
@@ -281,7 +309,13 @@ function createBackground(bg, opts) {
             const paused = t && (t.state === 'parked' || t.state === 'waiting' || t.state === 'unavailable');
             if (paused) { setStatus(targetText('Ramp')); return; }
             const now = Date.now();
-            const raw = s.rampTest === true ? hudRamp.testData(now, o) : hudRamp.dataFrom(hub.rampSnapshot(now), o);
+            let raw = s.rampTest === true ? hudRamp.testData(now, o) : hudRamp.dataFrom(hub.rampSnapshot(now), o);
+            // 1.1.7: an optional delay, so the ramp can be lined up with what the car shows / does
+            const delayMs = Math.max(0, Math.min(DELAY_MAX, Number(s.rampDelay) || 0));
+            if (delayMs > 0) {
+                st.hist.push({ t: now, d: raw });
+                raw = delayed(st.hist, now, delayMs) || raw;
+            } else if (st.hist.length) st.hist = [];
             const d = st.smooth.step(raw, now);
             const key = hudRamp.frameKey(d, o);
             if (key !== st.key || !st.prev || st.painter.animating) {
@@ -337,8 +371,19 @@ function createBackground(bg, opts) {
     }
 
     connect();
-    st.timer = setInterval(tick, Math.round(1000 / FPS));
-    settings.onChange(() => { hub.syncDemand(settings.values, demandOpts()); tick(); });
+    st.hz = hzOf(settings.values);
+    st.timer = setInterval(tick, Math.round(1000 / st.hz));
+    settings.onChange(() => {
+        hub.syncDemand(settings.values, demandOpts());
+        // 1.1.7: a new frame rate: the timer and the layer (its fps) anew
+        const hz = hzOf(settings.values);
+        if (hz !== st.hz) {
+            st.hz = hz; clearInterval(st.timer); st.timer = setInterval(tick, Math.round(1000 / hz));
+            if (st.kind === 'ramp') drop();
+            log.info('hud: ' + hz + ' frames a second');
+        }
+        tick();
+    });
 
     return {
         st, hub, blind,
@@ -352,4 +397,4 @@ function createBackground(bg, opts) {
     };
 }
 
-module.exports = { createBackground, changedRect, packRect, drawTestPattern, SCENE, FPS };
+module.exports = { createBackground, changedRect, packRect, drawTestPattern, delayed, hzOf, HZ, stepDelay, delayText, SCENE, FPS, SMOOTH_MS, DELAY_MAX };

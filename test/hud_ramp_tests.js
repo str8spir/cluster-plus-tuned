@@ -299,6 +299,50 @@ function fakeCr() {
         } finally { rt.cleanup(); }
     });
 
+    await test('1.1.7 delay and frame rate: the ramp shows the reading of N ms ago, Hz changes the timer and layer', async () => {
+        const A = require(path.join(APP, 'hud_app'));
+        const hist = [];
+        for (let t = 0; t <= 1000; t += 66) hist.push({ t, d: { carElec: t / 1000, mode: 'x' } });
+        const v = A.delayed(hist.slice(), 1000, 300);
+        assert(Math.abs(v.carElec - 0.7) < 0.01, 'reading of 300 ms ago: ' + v.carElec);
+        assert.strictEqual(v.mode, 'x');
+        assert.strictEqual(A.hzOf({ rampHz: 25 }), 25);
+        assert.strictEqual(A.hzOf({ rampHz: 7 }), 15, 'unknown rate: 15');
+        assert(A.SMOOTH_MS <= 50, 'less own smoothing');
+        const M = A;
+        const vals = { rampDelay: 0 }, st = { get: (k) => vals[k], set: (k, x) => { vals[k] = x; } };
+        M.stepDelay(st, 10); assert.strictEqual(vals.rampDelay, 100, 'Off + 10 ms = 0.1 s');
+        M.stepDelay(st, 10); assert.strictEqual(vals.rampDelay, 110);
+        M.stepDelay(st, -100); assert.strictEqual(vals.rampDelay, 0, 'below 0.1 s = Off');
+        for (let i = 0; i < 20; i++) M.stepDelay(st, 100);
+        assert.strictEqual(vals.rampDelay, 1000, 'at most 1 s');
+        assert.strictEqual(M.delayText(250), '0.25 s');
+        // in the app: a delay holds the ramp back, a new rate makes a new layer with that fps
+        const { Settings } = require(path.join(APP, 'lib', 'runtime'));
+        const spec = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudr-d-'));
+        const log = { info() {}, warn() {}, error() {}, debug() {} };
+        const settings = new Settings(spec.settings, dir, log, { memoryOnly: true });
+        const { FakeCr, made } = fakeCr();
+        const rt = A.createBackground({ settings, log, dataDir: dir, spec }, { ClusterRender: FakeCr });
+        try {
+            await wait(150);
+            const cr = made[0];
+            cr.emit('target', 'hud', 'shown', '', '', false, false);
+            settings.set('rampTest', true);
+            settings.set('rampDelay', 500);
+            await wait(300);
+            assert(rt.st.hist.length > 2, 'keeps the last readings');
+            settings.set('rampHz', 25);
+            await wait(200);
+            const imgs = cr.ops.filter((o) => o[0] === 'image' && o[2].z === 0);
+            assert.strictEqual(imgs[imgs.length - 1][2].fps, 25, 'the new layer runs at 25 fps');
+            settings.set('rampDelay', 0);
+            await wait(150);
+            assert.strictEqual(rt.st.hist.length, 0, 'delay off: nothing kept');
+        } finally { rt.cleanup(); }
+    });
+
     await test('1.1.0 drawn screen (kit hu-stub): status page draws, presses switch the test pattern and move the ramp', async () => {
         const stage = path.join(ROOT, 'dist', 'hud_ramp');
         const { Recorder } = require(path.join(stage, 'source', 'javascript', 'kit', 'record'));
