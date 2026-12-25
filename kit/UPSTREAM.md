@@ -10,6 +10,8 @@ Every one of our head-unit apps draws its screen with this kit, not with BMW's l
 
 Commit: `ae2776251708a2aa32d6a78d62c9c619931f39ba` (2026-12-19)
 
+`runtime/diag.js` and `runtime/condition.js` are from the later commit `c54e900` (the sleep-guard fix, #348).
+
 ## Why this kit
 
 It is what M Vitals, Redline, Fault Scanner and the other idrive7-apps run, and they already work in the X5:
