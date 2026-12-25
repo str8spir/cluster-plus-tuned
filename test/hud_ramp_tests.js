@@ -380,6 +380,35 @@ function fakeCr() {
         }
     });
 
+    await test('sleep guard: silent once the head unit powers down, even with a stale "driving" state (idrive7-apps #348)', async () => {
+        const { Diag } = require(path.join(ROOT, 'apps', 'hud_ramp', 'lib', 'upstream', 'diag.js'));
+        const realNow = Date.now;
+        let now = 1e12, cond, power, sent = 0;
+        const signals = {
+            watch: async (iface, inst, h) => { if (/VehicleCondition/.test(iface)) cond = h; else power = h; return { shutdown() {} }; },
+            proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true), call: async () => { sent++; return 'NO_ERROR'; },
+        };
+        Date.now = () => now;
+        try {
+            const d = new Diag(signals, { info() {}, warn() {} });
+            await d.init();
+            await new Promise((r) => setImmediate(r));
+            cond.VehicleCondition({ statusConditionVehicle: 10 });
+            now += 600000;
+            assert.strictEqual(d.parked(), false, 'driving: requests go out');
+            power.powerStateDetailed('COMMUNICATION_MODE_USER_OFF');
+            now += 600000;
+            assert.strictEqual(d.parked(), false, 'only the screen off while driving: requests go out');
+            power.powerStateDetailed('POWERDOWN_MODE_USER_OFF');
+            now += 61000;
+            assert.strictEqual(d.parked(), true, 'powering down: held');
+            assert.strictEqual(await d.physical(0x07, 0x22, [0xDD, 0x68]), null);
+            assert.strictEqual(sent, 0, 'nothing sent');
+            power.powerStateDetailed('FULL_ON_USER_ON');
+            assert.strictEqual(d.parked(), false, 'on again: requests go out');
+        } finally { Date.now = realNow; }
+    });
+
     console.log('\nAll ' + passed + ' HUD ramp tests passed.');
     process.exit(0);
 })().catch((err) => {

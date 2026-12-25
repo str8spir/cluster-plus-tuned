@@ -35,18 +35,18 @@
       "source": "idrive7-apps",
       "upstreamPath": "kit/runtime/diag.js",
       "localPath": "apps/cluster_metrics/lib/upstream/diag.js",
-      "commit": "1c0d5d202ac18e57feb42a9d4ae89f6942d87fad",
-      "upstreamSha256": "6bb572979855e44b1bcd82dd0682c25fe60fbe4509a1093653951b8d7bdba4b5",
-      "sha256": "6bb572979855e44b1bcd82dd0682c25fe60fbe4509a1093653951b8d7bdba4b5",
+      "commit": "c54e900",
+      "upstreamSha256": "fe928acda8c6d0642d7a92dcb62625971fa5d96f376849a3897f7a153a1fb701",
+      "sha256": "fe928acda8c6d0642d7a92dcb62625971fa5d96f376849a3897f7a153a1fb701",
       "license": "MIT"
     },
     {
       "source": "idrive7-apps",
       "upstreamPath": "kit/runtime/condition.js",
       "localPath": "apps/cluster_metrics/lib/upstream/condition.js",
-      "commit": "1c0d5d202ac18e57feb42a9d4ae89f6942d87fad",
-      "upstreamSha256": "e5aba0fc7a3883d7c7e090400a1eff664cd608adfb8e61e0dd26ffbd6a58cdca",
-      "sha256": "e5aba0fc7a3883d7c7e090400a1eff664cd608adfb8e61e0dd26ffbd6a58cdca",
+      "commit": "c54e900",
+      "upstreamSha256": "def436b655b5661e188a0801daf8c78fad5678504c33396d1828ce5a3ad8ad2a",
+      "sha256": "def436b655b5661e188a0801daf8c78fad5678504c33396d1828ce5a3ad8ad2a",
       "license": "MIT"
     },
     {
